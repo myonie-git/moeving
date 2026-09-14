@@ -1,0 +1,17 @@
+{
+  "schema": "moeving-platform-v1",
+  "name": "a100_sxm_8x",
+  "description": "8x NVIDIA A100 SXM4 80GB, NVLink/NVSwitch, vLLM 0.18 fused_experts (BF16)",
+  "kind": "nvlink_endpoint",
+  "world_size": 8,
+  "platform_id": "a100_sxm8",
+  "card": "a100",
+  "data_tag": "a100",
+  "fused_root": "fused018",
+  "fabric_calibration": [
+    "nvlink_a100/microcalibration_1.json",
+    "nvlink_a100/microcalibration_2.json",
+    "nvlink_a100/microcalibration_3.json"
+  ],
+  "contract": {"phase_release": "rank_ready", "schedule": "settled"}
+}

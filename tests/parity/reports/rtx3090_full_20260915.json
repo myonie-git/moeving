@@ -1,0 +1,10 @@
+{
+  "bundle": "<derived>/rtx3090_exam_bundle_v1",
+  "platform": "rtx3090_pcie_8x",
+  "questions": 60,
+  "arms": 1054,
+  "max_abs_diff_ns": 0.4999723434448242,
+  "max_rel_diff": 3.6013316656009284e-08,
+  "tolerance_ns": 0.5,
+  "ok": true
+}

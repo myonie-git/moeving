@@ -1,0 +1,364 @@
+"""Platform assembly: calibrated profiles -> a step evaluator.
+
+A *platform* binds the three calibrated pieces of the evaluator described in
+the paper (Section 4.2) to one hardware/software stack:
+
+* the fused expert-computation model ``G`` (a per-card wave profile),
+* the Dispatch/Combine completion operators ``Phi_D``/``Phi_C`` (an endpoint
+  model fitted on NVLink microcalibrations, or a NUMA host-staging resource
+  graph solved with the whole-path fluid solver on PCIe),
+* the per-layer recurrence with the ``rank_ready`` release and ``settled``
+  schedule contract.
+
+Platforms are declared as JSON files under ``profiles/platforms`` so that a new
+machine only needs new calibration files, not new code.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import statistics
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from moeving.evaluator.comm.ready_time import (
+    EndpointRates,
+    LinearRowLocalStageCost,
+    NvlinkEndpointPhaseModel,
+    ReadyTimeNvlinkCostModel,
+)
+from moeving.evaluator.compute.wave_core import Fused018WaveCoreCost
+from moeving.evaluator.contract import (
+    V3_FROZEN_CONTRACT_ID,
+    V3_FUSED018_WAVE_SCORER_ID,
+    FrozenV3Scorer,
+)
+from moeving.evaluator.incremental import IncrementalScorer
+from moeving.evaluator.lowering import RoutedStepTrace
+from moeving.evaluator.model import MoEModelSpec
+from moeving.evaluator.model_profiles import load_model_profile
+from moeving.evaluator.placement_state import PlacementState
+from moeving.evaluator.platform_pcie import PcieBindingSpec, PcieProfile, build_pcie_profile
+from moeving.evaluator.work import MappedStepWork
+
+PROFILE_ROOT = Path(__file__).with_name("profiles")
+PLATFORM_DIR = PROFILE_ROOT / "platforms"
+PLATFORM_SCHEMA = "moeving-platform-v1"
+
+
+def sha256_file(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# NVLink endpoint fabric: fitted once per platform from the microcalibration
+# files (uniform and receive-hot all-to-all patterns).
+# ---------------------------------------------------------------------------
+
+
+def _fit_line(xs: Sequence[float], ys: Sequence[float]) -> tuple[float, float]:
+    if len(xs) < 2 or len(xs) != len(ys):
+        raise ValueError("line fit requires at least two paired samples")
+    design = np.column_stack([np.ones(len(xs)), np.asarray(xs, dtype=np.float64)])
+    intercept, slope = np.linalg.lstsq(design, np.asarray(ys, dtype=np.float64), rcond=None)[0]
+    slope = max(0.0, float(slope))
+    intercept = max(0.0, statistics.median(y - slope * x for x, y in zip(xs, ys, strict=True)))
+    return intercept, slope
+
+
+def fabric_samples(paths: Sequence[str | Path]) -> list[dict[str, object]]:
+    """Concatenate the ``fabric.samples`` rows of every microcalibration file."""
+
+    samples: list[dict[str, object]] = []
+    for path in paths:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        samples.extend(dict(sample) for sample in payload["fabric"]["samples"])
+    return samples
+
+
+def fit_nvlink_fabric(paths: Sequence[str | Path]) -> dict[str, float]:
+    """Fit endpoint rates and startups from uniform / receive-hot A2A samples."""
+
+    samples = fabric_samples(paths)
+    uniform = [s for s in samples if s["pattern"] == "uniform"]
+    receive_hot = [s for s in samples if s["pattern"] == "receive_hot"]
+    if len(uniform) < 2 or len(receive_hot) < 2:
+        raise ValueError("fabric calibration needs uniform and receive_hot samples")
+    uniform_startup, uniform_slope = _fit_line(
+        [float(s["max_recv_remote_bytes"]) for s in uniform],
+        [float(s["rank_max_ms"]) * 1e6 for s in uniform],
+    )
+    scalar_startup, scalar_slope = _fit_line(
+        [float(s["total_remote_bytes"]) for s in uniform],
+        [float(s["rank_max_ms"]) * 1e6 for s in uniform],
+    )
+    receive_startup, receive_slope = _fit_line(
+        [float(s["max_recv_remote_bytes"]) for s in receive_hot],
+        [float(s["rank_max_ms"]) * 1e6 for s in receive_hot],
+    )
+    return {
+        "multi_endpoint_bytes_per_ns": 1.0 / max(uniform_slope, 1e-12),
+        "single_destination_rx_bytes_per_ns": 1.0 / max(receive_slope, 1e-12),
+        "aggregate_bytes_per_ns": 1.0 / max(scalar_slope, 1e-12),
+        "multi_startup_ns": uniform_startup,
+        "single_destination_startup_ns": receive_startup,
+        "scalar_startup_ns": scalar_startup,
+    }
+
+
+def endpoint_phase_model(fabric: Mapping[str, float]) -> NvlinkEndpointPhaseModel:
+    """The regime-keyed endpoint operator used for both Dispatch and Combine."""
+
+    multi = EndpointRates(
+        float(fabric["multi_endpoint_bytes_per_ns"]),
+        float(fabric["multi_endpoint_bytes_per_ns"]),
+        active_startup_ns=float(fabric["multi_startup_ns"]),
+    )
+    single_destination = EndpointRates(
+        float(fabric["multi_endpoint_bytes_per_ns"]),
+        float(fabric["single_destination_rx_bytes_per_ns"]),
+        active_startup_ns=float(fabric["single_destination_startup_ns"]),
+    )
+    return NvlinkEndpointPhaseModel(
+        rates_by_regime={
+            "multi": multi,
+            "single_source": multi,
+            "single_edge": multi,
+            "single_destination": single_destination,
+            "zero": multi,
+        },
+        source_sharing=True,
+    )
+
+
+def wave_core(
+    card: str, data_tag: str, fused_root: str | Path | None = None
+) -> tuple[Fused018WaveCoreCost, dict[str, dict[str, str]]]:
+    """Load the calibrated fused-kernel wave model for one card."""
+
+    root = PROFILE_ROOT / "fused018" if fused_root is None else Path(fused_root)
+    files = {
+        "node_profiles": root / "node_profiles.json",
+        "wave_profiles": root / "evaluator_wave_profiles_vllm018.json",
+        "selector": root / "results" / f"{data_tag}fused018_cfg.jsonl",
+        "measurement": root / "results" / f"{data_tag}fused018_time.jsonl",
+    }
+    core = Fused018WaveCoreCost(
+        card=card,
+        node_profile_path=files["node_profiles"],
+        wave_profile_path=files["wave_profiles"],
+        selector_path=files["selector"],
+        measurement_path=files["measurement"],
+    )
+    return core, {name: {"path": str(p), "sha256": sha256_file(p)} for name, p in files.items()}
+
+
+def build_nvlink_platform(
+    *,
+    card: str = "a100",
+    data_tag: str | None = None,
+    platform_id: str = "a100_sxm8",
+    calibration_paths: Sequence[str | Path] | None = None,
+    fused_root: str | Path | None = None,
+) -> tuple[FrozenV3Scorer, dict[str, Any]]:
+    """V3 outer contract + fused wave core + fitted NVLink endpoint operator."""
+
+    data_tag = card if data_tag is None else data_tag
+    if calibration_paths is None:
+        calibration_paths = sorted((PROFILE_ROOT / "nvlink_a100").glob("microcalibration_*.json"))
+    calibration_paths = [Path(p) for p in calibration_paths]
+    fabric = fit_nvlink_fabric(calibration_paths)
+    endpoint = endpoint_phase_model(fabric)
+    core, fused_files = wave_core(card, data_tag, fused_root)
+    estimator = ReadyTimeNvlinkCostModel(
+        platform_id=platform_id,
+        profile_id=f"moeving-{platform_id}-settled-v3-fused018-wave-core",
+        core=core,
+        dispatch=endpoint,
+        combine=endpoint,
+        local=LinearRowLocalStageCost(),
+        phase_release_contract="rank_ready",
+        schedule_contract="settled",
+    )
+    scorer = FrozenV3Scorer(
+        scorer_id=V3_FUSED018_WAVE_SCORER_ID,
+        contract_id=V3_FROZEN_CONTRACT_ID,
+        purpose="performance_evaluation",
+        estimator=estimator,
+    )
+    provenance = {
+        "platform_id": platform_id,
+        "profile_id": estimator.profile_id,
+        "calibration": {str(p): sha256_file(p) for p in calibration_paths},
+        "fabric": fabric,
+        "fused_profiles": fused_files,
+    }
+    return scorer, provenance
+
+
+# ---------------------------------------------------------------------------
+# Platform façade
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Platform:
+    """A calibrated evaluator for one hardware/software stack.
+
+    ``score`` is the number the paper reports: the predicted latency of the
+    step's MoE path (Eq. 2) in nanoseconds.  ``incremental`` returns the
+    scorer the optimizer uses to price single-expert moves exactly.
+    """
+
+    name: str
+    kind: str
+    world_size: int
+    spec: dict[str, Any]
+    provenance: dict[str, Any] = field(default_factory=dict)
+    _shared: FrozenV3Scorer | None = None
+    _per_model: dict[str, PcieProfile] = field(default_factory=dict)
+    _specs: dict[str, MoEModelSpec] = field(default_factory=dict)
+
+    # -- construction -------------------------------------------------------
+    @classmethod
+    def load(cls, name: str | Path, **overrides: Any) -> Platform:
+        """Load ``profiles/platforms/<name>.json`` (or a JSON path)."""
+
+        path = Path(name)
+        if not path.is_file():
+            path = PLATFORM_DIR / f"{name}.json"
+        spec = json.loads(path.read_text(encoding="utf-8"))
+        if spec.get("schema") != PLATFORM_SCHEMA:
+            raise ValueError(f"unsupported platform schema {spec.get('schema')!r}")
+        spec.update(overrides)
+        return cls.from_spec(spec)
+
+    @classmethod
+    def from_spec(cls, spec: Mapping[str, Any]) -> Platform:
+        kind = str(spec["kind"])
+        platform = cls(
+            name=str(spec["name"]),
+            kind=kind,
+            world_size=int(spec["world_size"]),
+            spec=dict(spec),
+        )
+        if kind == "nvlink_endpoint":
+            fused_root = PROFILE_ROOT / str(spec.get("fused_root", "fused018"))
+            calibration = [PROFILE_ROOT / p for p in spec["fabric_calibration"]]
+            scorer, provenance = build_nvlink_platform(
+                card=str(spec["card"]),
+                data_tag=str(spec.get("data_tag", spec["card"])),
+                platform_id=str(spec.get("platform_id", spec["name"])),
+                calibration_paths=calibration,
+                fused_root=fused_root,
+            )
+            platform._shared = scorer
+            platform.provenance = provenance
+        elif kind == "pcie_numa_wpf":
+            platform.provenance = {
+                "binding": "pcie_numa_wpf_v1",
+                "core_profile": str(PROFILE_ROOT / str(spec["core_profile"])),
+                "core_profile_sha256": sha256_file(PROFILE_ROOT / str(spec["core_profile"])),
+            }
+        else:
+            raise ValueError(f"unknown platform kind {kind!r}")
+        return platform
+
+    @staticmethod
+    def available() -> tuple[str, ...]:
+        return tuple(sorted(p.stem for p in PLATFORM_DIR.glob("*.json")))
+
+    # -- models ---------------------------------------------------------------
+    def model_spec(self, model: str | MoEModelSpec) -> MoEModelSpec:
+        if isinstance(model, MoEModelSpec):
+            return model
+        if model not in self._specs:
+            self._specs[model] = load_model_profile(model)
+        return self._specs[model]
+
+    def scorer(self, model: str | MoEModelSpec) -> FrozenV3Scorer | PcieProfile:
+        """The bound scorer for ``model`` (shared on NVLink, per shape on PCIe)."""
+
+        if self.kind == "nvlink_endpoint":
+            assert self._shared is not None
+            return self._shared
+        spec = self.model_spec(model)
+        key = spec.name
+        if key not in self._per_model:
+            shape_by_model = self.spec.get("shape_by_model", {})
+            model_id = model if isinstance(model, str) else spec.name
+            shape = shape_by_model.get(model_id, model_id)
+            binding = PcieBindingSpec(
+                card=str(self.spec["card"]),
+                shape=str(shape),
+                core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
+                host_bytes_per_ns=float(self.spec["host_bytes_per_ns"]),
+                endpoint_bytes_per_ns=float(self.spec["endpoint_bytes_per_ns"]),
+                node_by_rank=tuple(int(n) for n in self.spec["node_by_rank"]),
+                topology=str(self.spec.get("topology", "numa")),
+                solver=str(self.spec.get("solver", "exact")),
+                fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
+                exact_backend=str(self.spec.get("exact_backend", "python")),
+            )
+            self._per_model[key] = build_pcie_profile(binding, spec)
+        return self._per_model[key]
+
+    # -- evaluation -----------------------------------------------------------
+    def lower(self, trace: RoutedStepTrace, owners: np.ndarray, tag: str = "candidate") -> MappedStepWork:
+        """Lower (routed step, placement) to the hardware-independent work."""
+
+        return PlacementState(trace, owners).to_work(tag)
+
+    def score_work(self, model: str | MoEModelSpec, work: MappedStepWork) -> float:
+        """Predicted MoE-path latency (ns) for already-lowered work."""
+
+        spec = self.model_spec(model)
+        scorer = self.scorer(model)
+        if isinstance(scorer, PcieProfile):
+            return float(scorer.score_with(spec, work, "exact"))
+        return float(scorer.score(spec, work))
+
+    def score(
+        self,
+        model: str | MoEModelSpec,
+        trace: RoutedStepTrace,
+        owners: np.ndarray,
+        tag: str = "candidate",
+    ) -> float:
+        """Predicted MoE-path latency (ns) of ``owners`` on ``trace``."""
+
+        return self.score_work(model, self.lower(trace, owners, tag))
+
+    def incremental(
+        self, model: str | MoEModelSpec, trace: RoutedStepTrace, owners: np.ndarray
+    ) -> IncrementalScorer:
+        """Exact incremental pricer over a mutable placement state."""
+
+        return IncrementalScorer(self.scorer(model), self.model_spec(model), PlacementState(trace, owners))
+
+
+def load_platform(name: str | Path, **overrides: Any) -> Platform:
+    return Platform.load(name, **overrides)
+
+
+__all__ = [
+    "PLATFORM_DIR",
+    "PROFILE_ROOT",
+    "Platform",
+    "build_nvlink_platform",
+    "endpoint_phase_model",
+    "fabric_samples",
+    "fit_nvlink_fabric",
+    "load_platform",
+    "sha256_file",
+    "wave_core",
+]

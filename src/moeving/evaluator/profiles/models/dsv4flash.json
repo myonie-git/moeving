@@ -1,0 +1,12 @@
+{
+  "activation_dtype_bytes": 2,
+  "hidden_size": 4096,
+  "intermediate_size": 2048,
+  "name": "dsv4flash",
+  "num_experts": 256,
+  "num_layers": 43,
+  "output_dtype_bytes": 2,
+  "schema": "routeweaver-moe-model-profile-v1",
+  "top_k": 6,
+  "weight_dtype_bytes": 2
+}
