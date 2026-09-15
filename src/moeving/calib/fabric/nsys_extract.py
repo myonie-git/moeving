@@ -557,6 +557,7 @@ def summarize_trials(cases: Sequence[Mapping[str, Any]]) -> dict[str, float]:
 
 
 __all__ = [
+    "cases_from_capture",
     "CASES_SCHEMA",
     "DEFAULT_RANGE_PATTERN",
     "KernelEnvelope",
@@ -579,3 +580,48 @@ __all__ = [
     "summarize_trials",
     "write_cases",
 ]
+
+
+# -------------------------------------------------------- our own capture
+def cases_from_capture(
+    sqlite_path: str | Path,
+    capture_path: str | Path,
+    *,
+    kernel_name: str = SENDRECV_KERNEL,
+) -> dict[str, Any]:
+    """Phase cases of one ``moeving-calibrate fabric pcie-capture`` run.
+
+    ``sqlite_path`` is the Nsight Systems SQLite export of the wrapped
+    torchrun; ``capture_path`` the capture JSON the run wrote (scenario
+    catalog with the traffic matrices, calibration split, runtime).  Kernel
+    envelopes are attributed through the ``moeving|scenario|phase|trial|rank``
+    NVTX ranges; the median trial per phase becomes one case.
+    """
+
+    capture = json.loads(Path(capture_path).read_text(encoding="utf-8"))
+    world = int(capture["world"])
+    rows_by_scenario = {name: definition["rows_sr"] for name, definition in capture["scenarios"].items()}
+    calibration = list(capture.get("calibration_scenarios") or [name for name, d in capture["scenarios"].items() if d.get("split") == CALIBRATION_SPLIT])
+    envelopes = extract_sendrecv_envelopes(sqlite_path, kernel_name=kernel_name)
+    if not envelopes:
+        raise NsysExtractError("no SendRecv envelopes found in the capture (were the NVTX ranges and CUDA trace enabled?)")
+    provenance = {
+        "source": "moeving-calibrate fabric pcie-capture",
+        "capture_sha256": _sha256(Path(capture_path)),
+        "sqlite_sha256": _sha256(Path(sqlite_path)),
+        "runtime": capture.get("runtime"),
+        "rows": capture.get("rows"),
+        "trials": capture.get("trials"),
+        "node_by_rank": capture.get("node_by_rank"),
+        "stagger_us": {name: d.get("stagger_us_r") for name, d in capture["scenarios"].items()},
+        "envelopes": len(envelopes),
+    }
+    return phase_cases_from_envelopes(
+        envelopes,
+        world=world,
+        row_bytes=int(capture["row_bytes"]),
+        rows_by_scenario=rows_by_scenario,
+        calibration_scenarios=calibration,
+        provenance=provenance,
+        scenario_order=list(capture["scenarios"]),
+    )

@@ -44,6 +44,7 @@ from moeving.evaluator.lowering import RoutedStepTrace
 from moeving.evaluator.model import MoEModelSpec
 from moeving.evaluator.model_profiles import load_model_profile, model_id_for_name
 from moeving.evaluator.placement_state import PlacementState
+from moeving.evaluator.platform_graph import GraphBindingSpec, build_graph_profile, load_graph_spec
 from moeving.evaluator.platform_mesh import MeshBindingSpec, build_mesh_profile
 from moeving.evaluator.platform_pcie import (
     PcieBindingSpec,
@@ -296,6 +297,21 @@ class Platform:
                 "card_profile": str(platform.card_profile),
                 "card_profile_sha256": sha256_file(platform.card_profile),
             }
+        elif kind == "resource_graph_wpf":
+            graph = spec["graph"]
+            if not isinstance(graph, Mapping):
+                graph = load_graph_spec(_resolve_data_path(str(graph), base_dir))
+                platform.spec["graph"] = graph
+            else:
+                graph = load_graph_spec(graph)
+            if int(graph["world"]) != platform.world_size:
+                raise ValueError("graph world does not match the platform world_size")
+            platform.provenance = {
+                "binding": "resource_graph_wpf_v1",
+                "graph": str(spec["graph"]) if not isinstance(spec["graph"], Mapping) else "inline",
+                "card_profile": str(platform.card_profile),
+                "card_profile_sha256": sha256_file(platform.card_profile),
+            }
         else:
             raise ValueError(f"unknown platform kind {kind!r}")
         return platform
@@ -358,6 +374,17 @@ class Platform:
                     world=int(self.spec["world_size"]),
                 )
                 self._per_model[key] = build_mesh_profile(binding, spec)
+            elif self.kind == "resource_graph_wpf":
+                binding = GraphBindingSpec(
+                    graph=self.spec["graph"],
+                    card=str(self.spec["card"]),
+                    shape=str(shape),
+                    core_profile=str(self.card_profile),
+                    solver=str(self.spec.get("solver", "k3")),
+                    fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
+                    exact_backend=str(self.spec.get("exact_backend", "python")),
+                )
+                self._per_model[key] = build_graph_profile(binding, spec)
             else:
                 binding = PcieBindingSpec(
                     card=str(self.spec["card"]),

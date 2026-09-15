@@ -41,12 +41,16 @@ change = scorer.apply_swap(layer=0, expert_a=3, expert_b=17)   # AppliedChange: 
 
 | Platform | Compute model | Communication operator | Calibration files |
 |---|---|---|---|
-| `a100_sxm_8x` (8x A100 SXM4, NVLink) | fused wave profile, card `a100` | endpoint model with regime rates fitted on uniform / receive-hot A2A samples | `profiles/fused018/*` (2026-09-04 23:10 batch), `profiles/nvlink_a100/microcalibration_{1,2,3}.json` |
-| `rtx3090_pcie_8x` (8x RTX 3090, PCIe, host staging, two NUMA domains) | fused wave profile, card `rtx3090` (350 W) | NUMA host-shm resource graph, port-equal-share whole-path fluid, exact event calendar | `profiles/pcie_rtx3090/fused018_rtx3090_350w.json` |
-| `wafer_4x4_16` (4x4 mesh of one-tile dies, 16 ranks) | fused wave profile, card `a100` (the simulator's core) | port-aware whole-path fluid on the XY link graph, three-round solver (`K3`), 160 B/ns links, 30 ns per hop, 100 ns startup | `profiles/mesh/wafer_core_a100_2310.json`, `profiles/mesh/pap_4x4_16rank_reference_endpoint_map.json` |
+| `a100_sxm_8x` (8x A100 SXM4, NVLink) | fused wave profile, card `a100` (`profiles/cards/a100.json`) | endpoint model with regime rates fitted on uniform / receive-hot A2A samples | `profiles/nvlink_a100/microcalibration_{1,2,3}.json` |
+| `rtx3090_pcie_8x` (8x RTX 3090, PCIe, host staging, two NUMA domains) | fused wave profile, card `rtx3090` (350 W, `profiles/cards/rtx3090.json`) | NUMA host-shm resource graph, port-equal-share whole-path fluid, exact event calendar | host rate 19.183 B/ns fitted on `calib/data/pcie_rtx3090` |
+| `wafer_4x4_16` (4x4 mesh of one-tile dies, 16 ranks) | fused wave profile, card `a100` (the simulator's core) | port-aware whole-path fluid on the XY link graph, three-round solver (`K3`), 160 B/ns links, 30 ns per hop, 100 ns startup | `profiles/mesh/pap_4x4_16rank_reference_endpoint_map.json` |
+| any `resource_graph_wpf` JSON | any card profile | whole-path fluid on a declarative resource graph (`platform_graph.py`) | written by `moeving-calibrate topology` |
 
 Profiles carry their own `schema_version` and source sha256 fields.  They are
-produced by the calibration package (`calib/`, to be added) and only read here.
+produced by the calibration package (`moeving-calibrate`, see `docs/calib.md`) and only read here.
+Every card ships as one compact profile `profiles/cards/<card>.json`; a platform
+JSON names its card profile (`card_profile`) and, for NVLink, carries the fitted
+endpoint rates inline (`fabric`) or the microcalibration files to fit them from.
 
 ## Parity with the frozen paper stack
 

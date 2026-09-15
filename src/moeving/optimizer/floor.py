@@ -40,6 +40,7 @@ from moeving.evaluator.compute.rank_service import FusedWaveRankCore
 from moeving.evaluator.lowering import RoutedStepTrace
 from moeving.evaluator.lowering import assignments_by_home as _assignments_by_home
 from moeving.evaluator.model import MoEModelSpec
+from moeving.evaluator.platform_graph import rank_rate_bounds
 from moeving.evaluator.platform_mesh import mesh_port_graph, rank_link_rates
 from moeving.evaluator.platform_pcie import PcieProfile
 
@@ -883,6 +884,32 @@ def extract_floor_params_mesh(
     )
 
 
+def extract_floor_params_graph(
+    profile: PcieProfile, model: MoEModelSpec, experts_per_rank: int
+) -> FloorParams:
+    """Optimistic floor constants for a declarative resource-graph binding."""
+
+    spec = profile.spec
+    card_profile, shape_key = _card_profile_and_shape(profile)
+    bucket, overhead, rho, hull = _wave_core_floor(card_profile, shape_key, model, experts_per_rank)
+    tx, rx = rank_rate_bounds(spec.spec_dict)
+    return FloorParams(
+        tx_bytes_per_ns=tx,
+        rx_bytes_per_ns=rx,
+        dispatch_row_bytes=model.dispatch_row_bytes,
+        combine_row_bytes=model.combine_row_bytes,
+        overhead_a_ns=float(overhead["a_ns"]),
+        overhead_b_ns_per_row=float(overhead["b_ns_per_row"]),
+        rho_ns_per_assignment=rho,
+        floor_hull_lines=hull,
+        experts_per_rank=experts_per_rank,
+        provenance=(
+            f"wave:{spec.card}:{shape_key}:bucket{bucket}:"
+            f"{wave_profile_sha256(spec.core_profile_path)[:12]}|graph tx{tx:.0f} rx{rx:.0f}"
+        ),
+    )
+
+
 def floor_params_for(platform, model, trace: RoutedStepTrace) -> FloorParams:
     """Floor constants for ``platform``'s bound scorer (dispatches on the platform kind)."""
 
@@ -896,4 +923,6 @@ def floor_params_for(platform, model, trace: RoutedStepTrace) -> FloorParams:
         return extract_floor_params_pcie(profile, spec, experts_per_rank)
     if kind == "mesh_portaware_wpf":
         return extract_floor_params_mesh(profile, spec, experts_per_rank)
+    if kind == "resource_graph_wpf":
+        return extract_floor_params_graph(profile, spec, experts_per_rank)
     raise ValueError(f"no floor extractor for platform kind {kind!r}")

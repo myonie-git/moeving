@@ -135,6 +135,13 @@ from moeving.evaluator.platform import (
     fit_nvlink_fabric,
     load_platform,
 )
+from moeving.evaluator.platform_graph import (
+    GraphBindingSpec,
+    build_graph_profile,
+    build_graph_wpf,
+    graph_spec_from_model,
+    load_graph_spec,
+)
 from moeving.evaluator.platform_mesh import (
     MeshBindingSpec,
     build_mesh_profile,
@@ -184,6 +191,7 @@ __all__ = [
     "LayerwiseCriticalRankComposer",
     "LinearRowLocalStageCost",
     "MappedStepWork",
+    "GraphBindingSpec",
     "MeshBindingSpec",
     "MoEModelSpec",
     "MoveUndo",
@@ -234,6 +242,8 @@ __all__ = [
     "WholePathFlow",
     "WholePathFluidSolution",
     "assignments_by_home",
+    "build_graph_profile",
+    "build_graph_wpf",
     "build_mesh_profile",
     "build_mesh_wpf",
     "build_numa_wpf",
@@ -249,6 +259,8 @@ __all__ = [
     "from_legacy_descriptor_v0",
     "load_evaluation_manifest",
     "load_mapped_step_work",
+    "graph_spec_from_model",
+    "load_graph_spec",
     "load_model_profile",
     "load_platform",
     "mesh_port_graph",
