@@ -112,7 +112,7 @@ from moeving.evaluator.incremental import (
     RankCoreQuery,
     WaveRankCore,
 )
-from moeving.evaluator.lowering import RoutedStepTrace
+from moeving.evaluator.lowering import RoutedStepTrace, assignments_by_home
 from moeving.evaluator.model import (
     ElementwiseOperator,
     ExpertProgram,
@@ -132,6 +132,12 @@ from moeving.evaluator.platform import (
     build_nvlink_platform,
     fit_nvlink_fabric,
     load_platform,
+)
+from moeving.evaluator.platform_mesh import (
+    MeshBindingSpec,
+    build_mesh_profile,
+    build_mesh_wpf,
+    mesh_port_graph,
 )
 from moeving.evaluator.platform_pcie import (
     PcieBindingSpec,
@@ -173,6 +179,7 @@ __all__ = [
     "LayerwiseCriticalRankComposer",
     "LinearRowLocalStageCost",
     "MappedStepWork",
+    "MeshBindingSpec",
     "MoEModelSpec",
     "MoveUndo",
     "NvlinkEndpointPhaseModel",
@@ -222,6 +229,9 @@ __all__ = [
     "WaveRankCore",
     "WholePathFlow",
     "WholePathFluidSolution",
+    "assignments_by_home",
+    "build_mesh_profile",
+    "build_mesh_wpf",
     "build_numa_wpf",
     "build_frozen_v3_scorers",
     "build_nvlink_platform",
@@ -237,6 +247,7 @@ __all__ = [
     "load_mapped_step_work",
     "load_model_profile",
     "load_platform",
+    "mesh_port_graph",
     "model_id_for_name",
     "predict_fused_vllm018_wave_rank",
     "solve_exact_port_fluid",

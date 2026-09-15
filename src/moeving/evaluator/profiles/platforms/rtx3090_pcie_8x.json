@@ -7,7 +7,16 @@
   "card": "rtx3090",
   "core_profile": "pcie_rtx3090/fused018_rtx3090_350w.json",
   "topology": "numa",
-  "node_by_rank": [0, 0, 0, 0, 1, 1, 1, 1],
+  "node_by_rank": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1
+  ],
   "host_bytes_per_ns": 19.183346345154888,
   "endpoint_bytes_per_ns": 25.0,
   "solver": "exact",
@@ -19,5 +28,9 @@
     "hunyuan_hy3": "hy3",
     "dsv4flash": "dsv4flash_tk6"
   },
-  "contract": {"phase_release": "rank_ready", "schedule": "settled"}
+  "contract": {
+    "phase_release": "rank_ready",
+    "schedule": "settled"
+  },
+  "report_solver": "exact"
 }

@@ -130,3 +130,18 @@ class RoutedStepTrace:
 
         owners = np.arange(self.num_experts, dtype=np.int64) % self.world_size
         return np.tile(owners, (self.num_layers, 1))
+
+
+def assignments_by_home(trace: RoutedStepTrace, layer: int) -> np.ndarray:
+    """``a[e, s]``: assignments of expert ``e`` contributed by home rank ``s``.
+
+    A token's home rank is the rank that holds its hidden state; an expert
+    hosted on its dominant home rank keeps those rows local.  Used by the
+    locality seed, the LP floor and the resource-directed candidate family.
+    """
+
+    a_es = np.zeros((trace.num_experts, trace.world_size), dtype=np.int64)
+    flat = trace.routes_lxk[layer].ravel()
+    homes = np.repeat(trace.home_x, trace.top_k)
+    np.add.at(a_es, (flat, homes), 1)
+    return a_es

@@ -9,7 +9,7 @@ component by component:
 | Component | Package | Status |
 |---|---|---|
 | Placement evaluator | `moeving.evaluator` | assembled; number-preserving against the frozen paper stack (see `docs/evaluator.md`) |
-| Placement optimizer | `moeving.optimizer` | next |
+| Placement optimizer | `moeving.optimizer` | assembled; one search for all three platforms, deterministic mode, replica phase, global-swap baseline (see `docs/optimizer.md`) |
 | Calibration package | `calib/` | planned |
 | vLLM extensions and runtime | `vllm_ext/`, `moeving.runtime` | planned |
 | Routing-trace datasets | Hugging Face | planned |
@@ -19,6 +19,14 @@ component by component:
 ```bash
 pip install -e ".[fast,dev]"      # numba speeds up the PCIe solvers; optional
 pytest -q
+```
+
+## Optimize a placement
+
+```python
+from moeving.optimizer import optimize
+plan = optimize(platform, "qwen235b", trace, start=trace.block_owner_baseline(), budget_s=5.0, workers=16, replicas=2)
+plan.owners, plan.hosts, plan.routes, plan.predicted_ns
 ```
 
 ## Evaluate a placement

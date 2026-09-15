@@ -152,6 +152,29 @@ class ReplicaPlacementState:
         for rank in np.unique(old_ranks):
             self.reroute(layer, expert, positions[old_ranks == rank], int(rank))
 
+    def install_layer(self, layer: int, hosts_ew: np.ndarray, route_flat: np.ndarray) -> None:
+        """Overwrite one layer's copies and assignment table (e.g. from a saved plan)."""
+
+        trace = self.trace
+        hosts = np.asarray(hosts_ew, dtype=bool)
+        flat = np.asarray(route_flat, dtype=np.int64).ravel()
+        if hosts.shape != (trace.num_experts, trace.world_size):
+            raise ValueError("hosts_ew must have shape [experts, world]")
+        if flat.shape != (trace.num_tokens * trace.top_k,):
+            raise ValueError("route_flat must have tokens * top_k entries")
+        routes = trace.routes_lxk[layer].ravel()
+        if not hosts[routes, flat].all():
+            raise ValueError("route_flat sends an assignment to a rank without a copy")
+        self.hosts_lew[layer] = hosts
+        self.route_flat_l[layer] = flat.astype(np.int16)
+        routed = np.zeros((trace.num_experts, trace.world_size), dtype=np.int64)
+        np.add.at(routed, (routes, flat), 1)
+        self.routed_lew[layer] = routed
+        self.resident_lw[layer] = hosts.sum(axis=0).astype(np.int64)
+        hits, traffic = self.rebuild_layer(layer)
+        self.hits_lxw[layer] = hits
+        self.traffic_lww[layer] = traffic
+
     # ----------------------------------------------------------- validation
     def rebuild_layer(self, layer: int) -> tuple[np.ndarray, np.ndarray]:
         trace = self.trace

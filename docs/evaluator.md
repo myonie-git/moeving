@@ -43,6 +43,7 @@ change = scorer.apply_swap(layer=0, expert_a=3, expert_b=17)   # AppliedChange: 
 |---|---|---|---|
 | `a100_sxm_8x` (8x A100 SXM4, NVLink) | fused wave profile, card `a100` | endpoint model with regime rates fitted on uniform / receive-hot A2A samples | `profiles/fused018/*` (2026-09-04 23:10 batch), `profiles/nvlink_a100/microcalibration_{1,2,3}.json` |
 | `rtx3090_pcie_8x` (8x RTX 3090, PCIe, host staging, two NUMA domains) | fused wave profile, card `rtx3090` (350 W) | NUMA host-shm resource graph, port-equal-share whole-path fluid, exact event calendar | `profiles/pcie_rtx3090/fused018_rtx3090_350w.json` |
+| `wafer_4x4_16` (4x4 mesh of one-tile dies, 16 ranks) | fused wave profile, card `a100` (the simulator's core) | port-aware whole-path fluid on the XY link graph, three-round solver (`K3`), 160 B/ns links, 30 ns per hop, 100 ns startup | `profiles/mesh/wafer_core_a100_2310.json`, `profiles/mesh/pap_4x4_16rank_reference_endpoint_map.json` |
 
 Profiles carry their own `schema_version` and source sha256 fields.  They are
 produced by the calibration package (`calib/`, to be added) and only read here.
@@ -62,9 +63,7 @@ placement figures; the recorded reports are under `tests/parity/reports/`:
 
 * `moeving[fast]` installs numba for the compiled PCIe solvers (`comm/numba_*`).
   Without it, the pure-Python reference solvers are used (identical numbers, slower).
-* The wafer-scale mesh backend (`mesh/`, `comm/mesh.py`) ships with the
-  package but is only exercised by the wafer-scale platform, which is not part
-  of the first release.
+* The wafer-scale platform (`platform_mesh.py`, `mesh/`, `comm/mesh.py`) defaults to the 4x4 mesh (16 ranks); the 2x4 (8 ranks) graph of the early bake-offs is still available through `MeshBindingSpec(world=8)`.
 
 ## What was deliberately left out
 

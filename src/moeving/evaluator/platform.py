@@ -43,7 +43,13 @@ from moeving.evaluator.lowering import RoutedStepTrace
 from moeving.evaluator.model import MoEModelSpec
 from moeving.evaluator.model_profiles import load_model_profile, model_id_for_name
 from moeving.evaluator.placement_state import PlacementState
-from moeving.evaluator.platform_pcie import PcieBindingSpec, PcieProfile, build_pcie_profile
+from moeving.evaluator.platform_mesh import MeshBindingSpec, build_mesh_profile
+from moeving.evaluator.platform_pcie import (
+    PcieBindingSpec,
+    PcieProfile,
+    build_pcie_profile,
+    predict_recurrent_ns,
+)
 from moeving.evaluator.work import MappedStepWork
 
 PROFILE_ROOT = Path(__file__).with_name("profiles")
@@ -263,9 +269,9 @@ class Platform:
             )
             platform._shared = scorer
             platform.provenance = provenance
-        elif kind == "pcie_numa_wpf":
+        elif kind in ("pcie_numa_wpf", "mesh_portaware_wpf"):
             platform.provenance = {
-                "binding": "pcie_numa_wpf_v1",
+                "binding": "pcie_numa_wpf_v1" if kind == "pcie_numa_wpf" else "mesh_portaware_wpf_v1",
                 "core_profile": str(PROFILE_ROOT / str(spec["core_profile"])),
                 "core_profile_sha256": sha256_file(PROFILE_ROOT / str(spec["core_profile"])),
             }
@@ -278,12 +284,17 @@ class Platform:
         return tuple(sorted(p.stem for p in PLATFORM_DIR.glob("*.json")))
 
     # -- models ---------------------------------------------------------------
-    def model_spec(self, model: str | MoEModelSpec) -> MoEModelSpec:
+    def model_spec(self, model: str | Path | Mapping[str, Any] | MoEModelSpec) -> MoEModelSpec:
+        """Resolve a model id, JSON path, profile mapping or spec to a ``MoEModelSpec``."""
+
         if isinstance(model, MoEModelSpec):
             return model
-        if model not in self._specs:
-            self._specs[model] = load_model_profile(model)
-        return self._specs[model]
+        if isinstance(model, Mapping):
+            return load_model_profile(model)
+        key = str(model)
+        if key not in self._specs:
+            self._specs[key] = load_model_profile(model)
+        return self._specs[key]
 
     def calibrated_shape(self, model: str | MoEModelSpec) -> str:
         """Name of the calibrated expert shape for ``model`` on this platform.
@@ -313,19 +324,31 @@ class Platform:
         key = spec.name
         if key not in self._per_model:
             shape = self.calibrated_shape(model)
-            binding = PcieBindingSpec(
-                card=str(self.spec["card"]),
-                shape=str(shape),
-                core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
-                host_bytes_per_ns=float(self.spec["host_bytes_per_ns"]),
-                endpoint_bytes_per_ns=float(self.spec["endpoint_bytes_per_ns"]),
-                node_by_rank=tuple(int(n) for n in self.spec["node_by_rank"]),
-                topology=str(self.spec.get("topology", "numa")),
-                solver=str(self.spec.get("solver", "exact")),
-                fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
-                exact_backend=str(self.spec.get("exact_backend", "python")),
-            )
-            self._per_model[key] = build_pcie_profile(binding, spec)
+            if self.kind == "mesh_portaware_wpf":
+                binding = MeshBindingSpec(
+                    card=str(self.spec["card"]),
+                    shape=str(shape),
+                    core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
+                    route=str(self.spec.get("route", "xy")),
+                    solver=str(self.spec.get("solver", "k3")),
+                    fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
+                    world=int(self.spec["world_size"]),
+                )
+                self._per_model[key] = build_mesh_profile(binding, spec)
+            else:
+                binding = PcieBindingSpec(
+                    card=str(self.spec["card"]),
+                    shape=str(shape),
+                    core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
+                    host_bytes_per_ns=float(self.spec["host_bytes_per_ns"]),
+                    endpoint_bytes_per_ns=float(self.spec["endpoint_bytes_per_ns"]),
+                    node_by_rank=tuple(int(n) for n in self.spec["node_by_rank"]),
+                    topology=str(self.spec.get("topology", "numa")),
+                    solver=str(self.spec.get("solver", "exact")),
+                    fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
+                    exact_backend=str(self.spec.get("exact_backend", "python")),
+                )
+                self._per_model[key] = build_pcie_profile(binding, spec)
         return self._per_model[key]
 
     # -- evaluation -----------------------------------------------------------
@@ -340,7 +363,16 @@ class Platform:
         spec = self.model_spec(model)
         scorer = self.scorer(model)
         if isinstance(scorer, PcieProfile):
-            return float(scorer.score_with(spec, work, "exact"))
+            solver = str(self.spec.get("report_solver", scorer.spec.solver))
+            if solver == scorer.spec.solver == "k3":
+                # the bound K3 operator is the compiled twin when numba is
+                # installed (bit-identical to the Python reference, ~50x faster)
+                return float(
+                    predict_recurrent_ns(
+                        scorer.estimator.dispatch, work, scorer.core_ns_lr(work), spec.dispatch_row_bytes
+                    )
+                )
+            return float(scorer.score_with(spec, work, solver))
         return float(scorer.score(spec, work))
 
     def score(

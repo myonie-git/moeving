@@ -1,0 +1,14 @@
+{
+  "schema": "routeweaver-pap-endpoint-map-v1",
+  "description": "Rank order follows the reference wafer chiplet id y + x * 2 on a 2x4 RouteWeaver mesh.",
+  "tiles": [
+    [0, 0, 0],
+    [4, 1, 0],
+    [1, 0, 1],
+    [5, 1, 1],
+    [2, 0, 2],
+    [6, 1, 2],
+    [3, 0, 3],
+    [7, 1, 3]
+  ]
+}
