@@ -65,8 +65,9 @@ def _search_layers(args) -> list[_LayerResult]:
             pass
     profile, spec, trace = _CTX["profile"], _CTX["spec"], _CTX["trace"]
     config: SearchConfig = _CTX["config"]
-    owners = np.array(_CTX["owners"], dtype=np.int64, copy=True)
-    scorer = IncrementalScorer(profile, spec, PlacementState(trace, owners), naive_full_step=config.naive_full_step_pricing)
+    # the priced scorer is built once in the parent and inherited copy-on-write
+    # through fork; a worker only ever touches the layers it owns
+    scorer: IncrementalScorer = _CTX["scorer"]
     epr = trace.num_experts // trace.world_size
     out: list[_LayerResult] = []
     for layer in layers:
@@ -135,13 +136,15 @@ def optimize_step(
 
         floor_params = floor_params_for(platform, model, trace)
     clock0 = time.perf_counter()
-    start_ns = float(platform.score_work(model, PlacementState(trace, owners0).to_work("start")))
+    scorer = IncrementalScorer(profile, spec, PlacementState(trace, owners0), naive_full_step=config.naive_full_step_pricing)
+    start_ns = float(scorer.score_exact("start"))
     _CTX.clear()
     _CTX.update(
         profile=profile,
         spec=spec,
         trace=trace,
         owners=owners0,
+        scorer=scorer,
         config=config,
         replica_config=replicas,
         extra_seeds={k: np.asarray(v, dtype=np.int64) for k, v in (extra_seeds or {}).items()} or None,
