@@ -150,12 +150,37 @@ def scenario_catalog(
     return catalog
 
 
-def nsys_command(capture_prefix: str, world: int, script_args: Sequence[str]) -> str:
-    """The Nsight Systems wrapper that produces the SQLite export the extractor reads."""
+def strip_option(argv: Sequence[str], name: str) -> list[str]:
+    """``argv`` without ``name`` and its value (``--name value`` or ``--name=value``)."""
+
+    out: list[str] = []
+    skip = False
+    for arg in argv:
+        if skip:
+            skip = False
+            continue
+        if arg == name:
+            skip = True
+            continue
+        if arg.startswith(name + "="):
+            continue
+        out.append(arg)
+    return out
+
+
+def nsys_command(capture_prefix: str, world: int, script_args: Sequence[str], *, python: str | None = None) -> str:
+    """The Nsight Systems wrapper that produces the SQLite export the extractor reads.
+
+    torchrun is launched through ``python -m torch.distributed.run`` of the
+    interpreter that prints the command (or ``python``), so the ranks run on
+    the calibration environment rather than whatever ``torchrun`` is on PATH.
+    """
 
     inner = " ".join(
         [
-            "torchrun",
+            python or sys.executable,
+            "-m",
+            "torch.distributed.run",
             "--standalone",
             f"--nproc_per_node={world}",
             "-m",
@@ -352,10 +377,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(json.dumps({"schema": CAPTURE_SCHEMA, "world": world, "row_bytes": args.row_bytes, "scenarios": catalog}, indent=1))
             return 0
-        passthrough = [a for a in (argv if argv is not None else sys.argv[1:]) if a != "--nsys-command" and a != args.nsys_command]
+        passthrough = strip_option(strip_option(list(argv if argv is not None else sys.argv[1:]), "--nsys-command"), "--world")
         if "--output" not in passthrough:
             passthrough += ["--output", f"{args.nsys_command}.json"]
-        print(nsys_command(args.nsys_command, world, [a for a in passthrough if not a.startswith("--world")]))
+        print(nsys_command(args.nsys_command, world, passthrough))
         return 0
     if args.output is None:
         parser.error("--output is required when running the collectives")
@@ -376,6 +401,7 @@ __all__ = [
     "rank_max_ledger",
     "receive_hot_matrix",
     "scenario_catalog",
+    "strip_option",
     "send_hot_matrix",
     "stagger_vector",
     "uniform_matrix",

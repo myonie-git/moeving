@@ -52,11 +52,26 @@ def package_versions(python: str | None = None, names: Sequence[str] = ("torch",
         return {}
 
 
+def smi_selector(device: int = 0) -> str:
+    """The ``nvidia-smi -i`` selector of torch device ``device``.
+
+    ``CUDA_VISIBLE_DEVICES`` remaps torch's device indices; its entries are
+    physical indices or GPU UUIDs, both of which nvidia-smi accepts.
+    """
+
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    if visible:
+        entries = [v.strip() for v in visible.split(",") if v.strip()]
+        if 0 <= int(device) < len(entries):
+            return entries[int(device)]
+    return str(int(device))
+
+
 def nvidia_smi_identity(device: int = 0) -> dict[str, str]:
     keys = ("name", "uuid", "driver_version", "vbios_version", "clocks.max.sm", "power.limit", "memory.total", "pcie.link.gen.max", "compute_cap")
     try:
         out = subprocess.run(
-            ["nvidia-smi", "-i", str(device), f"--query-gpu={','.join(keys)}", "--format=csv,noheader"],
+            ["nvidia-smi", "-i", smi_selector(device), f"--query-gpu={','.join(keys)}", "--format=csv,noheader"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -95,4 +110,4 @@ def collect(*, device: int = 0, python: str | None = None, argv: Sequence[str] |
     }
 
 
-__all__ = ["collect", "hashed_hostname", "image_digest", "nvidia_smi_identity", "package_versions", "sha256_file", "utc_now"]
+__all__ = ["collect", "hashed_hostname", "image_digest", "nvidia_smi_identity", "package_versions", "sha256_file", "smi_selector", "utc_now"]

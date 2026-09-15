@@ -381,7 +381,7 @@ def test_capture_catalog_only_cli(capsys: pytest.CaptureFixture[str]) -> None:
     assert pcie_capture.main(["--nsys-command", "cap", "--world", "8", "--trials", "3"]) == 0
     command = capsys.readouterr().out.strip()
     assert command.startswith("nsys profile --trace=cuda,nvtx")
-    assert "torchrun --standalone --nproc_per_node=8 -m moeving.calib.fabric.pcie_capture" in command
+    assert "-m torch.distributed.run --standalone --nproc_per_node=8 -m moeving.calib.fabric.pcie_capture" in command
     assert "--trials 3" in command and "--output cap.json" in command
 
 
@@ -393,3 +393,18 @@ def test_capture_rank_max_ledger() -> None:
     }
     ledger = pcie_capture.rank_max_ledger(capture)
     assert ledger["BAL"]["dispatch"] == 2.0 * 1e6 and ledger["BAL"]["combine"] == 1.0 * 1e6
+
+
+def test_nsys_command_strips_wrapper_options_and_uses_this_interpreter(capsys):
+    import sys
+
+    from moeving.calib.fabric.pcie_capture import main as capture_main
+    from moeving.calib.fabric.pcie_capture import nsys_command, strip_option
+
+    assert strip_option(["--world", "4", "--rows", "8", "--world=2", "x"], "--world") == ["--rows", "8", "x"]
+    line = nsys_command("cap", 4, ["--rows", "8"])
+    assert line.startswith("nsys profile") and "--export=sqlite" in line
+    assert f"{sys.executable} -m torch.distributed.run --standalone --nproc_per_node=4 -m moeving.calib.fabric.pcie_capture --rows 8" in line
+    assert capture_main(["--nsys-command", "cap", "--world", "4", "--rows", "256"]) == 0
+    printed = capsys.readouterr().out.strip()
+    assert " 4 " not in printed.split("pcie_capture")[1] and "--output cap.json" in printed

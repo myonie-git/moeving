@@ -22,15 +22,15 @@ from typing import Any
 STEADY_BAND = 0.03
 
 
-def smi_sample(device: int = 0) -> list[float]:
-    """``[sm_mhz, power_w, temp_c]`` from nvidia-smi (NaN when unavailable)."""
+def smi_sample(selector: str = "0") -> list[float]:
+    """``[sm_mhz, power_w, temp_c]`` of the GPU ``selector`` (index or UUID); NaN when unavailable."""
 
     try:
         out = subprocess.run(
             [
                 "nvidia-smi",
                 "-i",
-                str(device),
+                str(selector),
                 "--query-gpu=clocks.sm,power.draw,temperature.gpu",
                 "--format=csv,noheader,nounits",
             ],
@@ -56,6 +56,8 @@ def settle_time(trace: Sequence[dict[str, Any]], band: float = STEADY_BAND) -> t
             settle = float(trace[i]["t"])
             break
     steady = float(statistics.median(mh[-max(3, len(mh) // 4) :]))
+    if not steady > 0:
+        raise ValueError("the clock probe read no SM clock (nvidia-smi selector does not match the CUDA device?)")
     return settle, steady
 
 
@@ -70,9 +72,13 @@ def probe(seconds: float = 300.0, interval: float = 5.0, device: int = 0) -> dic
 
     import torch
 
+    from moeving.calib.provenance import smi_selector
+
     dev = torch.device("cuda", device)
     torch.cuda.set_device(dev)
     props = torch.cuda.get_device_properties(dev)
+    uuid = getattr(props, "uuid", None)
+    selector = f"GPU-{uuid}" if uuid and not str(uuid).startswith("GPU-") else (str(uuid) if uuid else smi_selector(device))
     heat = torch.randn(4096, 4096, dtype=torch.bfloat16, device=dev) * 0.02
     out = torch.empty_like(heat)
     trace: list[dict[str, Any]] = []
@@ -84,13 +90,15 @@ def probe(seconds: float = 300.0, interval: float = 5.0, device: int = 0) -> dic
         torch.cuda.synchronize()
         el = time.time() - t0
         if el >= nxt:
-            mhz, pw, tp = smi_sample(device)
+            mhz, pw, tp = smi_sample(selector)
             trace.append({"t": round(el, 1), "sm_mhz": mhz, "power_w": pw, "temp_c": tp})
             print(f"  t={el:6.1f}s  clk={mhz:7.1f}MHz  {pw:6.1f}W  {tp:5.1f}C", flush=True)
             nxt = el + interval
     settle, steady = settle_time(trace)
     return {
         "device": props.name,
+        "uuid": str(uuid) if uuid else None,
+        "smi_selector": selector,
         "sm": props.multi_processor_count,
         "cc": f"{props.major}.{props.minor}",
         "probe_seconds": seconds,

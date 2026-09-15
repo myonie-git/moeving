@@ -19,6 +19,7 @@ import numpy as np
 
 from moeving.calib.compute.fit_wave import FIT_RATIOS, t_of
 from moeving.calib.compute.validate_dense import DenseGate
+from moeving.calib.provenance import smi_selector
 
 
 @dataclass(frozen=True)
@@ -59,7 +60,7 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
         query = _smi(
             [
                 "-i",
-                str(device),
+                smi_selector(device),
                 "--query-gpu=name,uuid,driver_version,persistence_mode,clocks.max.sm,clocks.sm,power.limit,ecc.mode.current,pcie.link.gen.current,pcie.link.width.current",
                 "--format=csv,noheader",
             ]

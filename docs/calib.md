@@ -91,14 +91,16 @@ needs three ranks; `--uniform-only` for two).
 moeving-calibrate fabric numa --output numa.json          # host domains -> CUDA_VISIBLE_DEVICES order
 export CUDA_VISIBLE_DEVICES=$(moeving-calibrate fabric numa --print-only)
 moeving-calibrate fabric pcie-capture --nsys-command cap --world 8 --node-by-rank 0,0,0,0,1,1,1,1
-#   prints the `nsys profile ... torchrun ...` line; run it, then export the SQLite
+#   prints the `nsys profile ... <this python> -m torch.distributed.run ...` line (run it from the
+#   environment that has torch and NCCL); nsys writes cap.sqlite next to cap.nsys-rep
 moeving-calibrate fabric pcie-extract --sqlite cap.sqlite --capture cap.json --output cases.json
 moeving-calibrate fabric pcie --cases cases.json --numa numa.json \
     --card rtx3090 --card-profile cards/rtx3090.json --name my_pcie_box --output my_pcie_box.json
 ```
 
 The capture runs balanced, receive-hot, send-hot, intra/cross-domain and
-staggered-release scenarios under Nsight; the extractor takes the
+staggered-release scenarios under Nsight (the chain was exercised end to end
+on a local 8x RTX 3090 host: capture, SQLite export, extraction, fit); the extractor takes the
 `ncclDevKernel_SendRecv` envelope of every rank through the NVTX ranges and
 CUDA correlation ids; the fit is the deterministic log-grid search of the
 shared host-staging rate (the shipped 19.183 B/ns is reproduced bit for bit
