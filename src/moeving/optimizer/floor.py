@@ -145,8 +145,11 @@ def extract_floor_params(
     rx = max(rate.rx_bytes_per_ns for rate in rates)
 
     epr = trace.num_experts // trace.world_size
-    signature = (model.hidden_size, _intermediate_size(model, layer))
-    shape = core._signatures[signature]
+    signature = (model.hidden_size, _intermediate_size(model, layer), int(model.top_k))
+    try:
+        shape = core._signatures[signature]
+    except KeyError as exc:
+        raise ValueError(f"no wave calibration for expert shape {signature} (hidden, inter, top_k)") from exc
     buckets = sorted(bucket for candidate, bucket in core._selectors if candidate == shape)
     bucket = _selector_bucket(epr, buckets)
     intermediate = _intermediate_size(model, layer)
