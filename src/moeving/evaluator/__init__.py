@@ -119,7 +119,11 @@ from moeving.evaluator.model import (
     GemmOperator,
     MoEModelSpec,
 )
-from moeving.evaluator.model_profiles import builtin_model_profiles, load_model_profile
+from moeving.evaluator.model_profiles import (
+    builtin_model_profiles,
+    load_model_profile,
+    model_id_for_name,
+)
 from moeving.evaluator.placement_state import LOWERING_CONTRACT, MoveUndo, PlacementState
 from moeving.evaluator.platform import (
     PLATFORM_DIR,
@@ -233,6 +237,7 @@ __all__ = [
     "load_mapped_step_work",
     "load_model_profile",
     "load_platform",
+    "model_id_for_name",
     "predict_fused_vllm018_wave_rank",
     "solve_exact_port_fluid",
     "solve_exact_wpf",

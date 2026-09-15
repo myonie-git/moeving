@@ -41,7 +41,7 @@ from moeving.evaluator.contract import (
 from moeving.evaluator.incremental import IncrementalScorer
 from moeving.evaluator.lowering import RoutedStepTrace
 from moeving.evaluator.model import MoEModelSpec
-from moeving.evaluator.model_profiles import load_model_profile
+from moeving.evaluator.model_profiles import load_model_profile, model_id_for_name
 from moeving.evaluator.placement_state import PlacementState
 from moeving.evaluator.platform_pcie import PcieBindingSpec, PcieProfile, build_pcie_profile
 from moeving.evaluator.work import MappedStepWork
@@ -285,6 +285,24 @@ class Platform:
             self._specs[model] = load_model_profile(model)
         return self._specs[model]
 
+    def calibrated_shape(self, model: str | MoEModelSpec) -> str:
+        """Name of the calibrated expert shape for ``model`` on this platform.
+
+        Accepts a model id (``"qwen235b"``), a model name (``"qwen3-235b-a22b"``)
+        or a ``MoEModelSpec``; ``shape_by_model`` in the platform JSON maps ids
+        to the shape names of the packaged wave profile.
+        """
+
+        shape_by_model: dict[str, str] = dict(self.spec.get("shape_by_model", {}))
+        candidates = [model] if isinstance(model, str) else []
+        spec = self.model_spec(model)
+        candidates.append(spec.name)
+        candidates.append(model_id_for_name(spec.name) or spec.name)
+        for candidate in candidates:
+            if candidate in shape_by_model:
+                return shape_by_model[candidate]
+        return candidates[-1]
+
     def scorer(self, model: str | MoEModelSpec) -> FrozenV3Scorer | PcieProfile:
         """The bound scorer for ``model`` (shared on NVLink, per shape on PCIe)."""
 
@@ -294,9 +312,7 @@ class Platform:
         spec = self.model_spec(model)
         key = spec.name
         if key not in self._per_model:
-            shape_by_model = self.spec.get("shape_by_model", {})
-            model_id = model if isinstance(model, str) else spec.name
-            shape = shape_by_model.get(model_id, model_id)
+            shape = self.calibrated_shape(model)
             binding = PcieBindingSpec(
                 card=str(self.spec["card"]),
                 shape=str(shape),

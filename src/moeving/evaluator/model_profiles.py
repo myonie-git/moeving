@@ -67,13 +67,32 @@ _MODEL_ALIASES = {
 }
 
 
+MODEL_PROFILE_DIR = Path(__file__).with_name("profiles") / "models"
+
+
+def model_id_for_name(name: str) -> str | None:
+    """Map a model *name* (``MoEModelSpec.name``) back to its short profile id."""
+
+    key = str(name).lower()
+    for model_id, payload in _BUILTIN_MODELS.items():
+        if str(payload["name"]).lower() == key or model_id == key:
+            return model_id
+    if key in _MODEL_ALIASES:
+        return _MODEL_ALIASES[key]
+    for path in sorted(MODEL_PROFILE_DIR.glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if str(payload.get("name", "")).lower() == key or path.stem == key:
+            return path.stem
+    return None
+
+
 def builtin_model_profiles() -> tuple[str, ...]:
     """Return the stable short names accepted by :func:`load_model_profile`."""
 
     return tuple(sorted(_BUILTIN_MODELS))
-
-
-MODEL_PROFILE_DIR = Path(__file__).with_name("profiles") / "models"
 
 
 def load_model_profile(

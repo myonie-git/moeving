@@ -47,3 +47,16 @@ def test_all_ready_baseline_delays_to_the_last_ready_rank() -> None:
     assert delayed.done_ns_r == tuple(v + 10.0 for v in aligned.done_ns_r)
     assert delayed.details["ready_skew_ns"] == 10.0
     assert baseline.name.startswith("all_ready(")
+
+
+def test_pcie_platform_accepts_model_specs_and_names() -> None:
+    platform = Platform.load("rtx3090_pcie_8x")
+    spec = platform.model_spec("qwen235b")
+    assert platform.calibrated_shape("qwen235b") == "qwen235b"
+    assert platform.calibrated_shape(spec) == "qwen235b"
+    assert platform.calibrated_shape("qwen3-235b-a22b") == "qwen235b"
+    assert platform.calibrated_shape("deepseek671b") == "ds671b"
+    trace = _trace(spec, tokens=16)
+    by_id = platform.score("qwen235b", trace, trace.block_owner_baseline())
+    by_spec = platform.score(spec, trace, trace.block_owner_baseline())
+    assert by_id == pytest.approx(by_spec, rel=0)
