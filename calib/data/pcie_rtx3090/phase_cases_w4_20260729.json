@@ -1,0 +1,933 @@
+{
+ "schema": "moeving-phase-cases-v1",
+ "world": 4,
+ "row_bytes": 8192,
+ "kernel": "ncclDevKernel_SendRecv",
+ "release_convention": "per-rank SendRecv kernel start minus the earliest start of the phase",
+ "actual_convention": "latest SendRecv kernel end minus the earliest start of the phase",
+ "trial_selection": "single representative Nsight capture per scenario",
+ "calibration_scenarios": [
+  "BAL",
+  "BAL_CONTROL"
+ ],
+ "cases": [
+  {
+   "id": "BAL/dispatch",
+   "scenario": "BAL",
+   "phase": "dispatch",
+   "split": "calibration",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    863296.0,
+    860181.0,
+    855526.0
+   ],
+   "actual_ns": 2681494.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "BAL-r0-p0-s0",
+   "purpose": "balanced reference",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "BAL/combine",
+   "scenario": "BAL",
+   "phase": "combine",
+   "split": "calibration",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    51298.0,
+    9792.0,
+    67138.0
+   ],
+   "actual_ns": 1940371.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "BAL-r0-p0-s0",
+   "purpose": "balanced reference",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "BAL_CONTROL/dispatch",
+   "scenario": "BAL_CONTROL",
+   "phase": "dispatch",
+   "split": "calibration",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    401564.0,
+    0.0,
+    1388.0,
+    692056.0
+   ],
+   "actual_ns": 1996356.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "BAL_CONTROL-r0-p0-s0",
+   "purpose": "byte-identical A/A noise control",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "BAL_CONTROL/combine",
+   "scenario": "BAL_CONTROL",
+   "phase": "combine",
+   "split": "calibration",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    2276.0,
+    101049.0,
+    178226.0
+   ],
+   "actual_ns": 1938434.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "BAL_CONTROL-r0-p0-s0",
+   "purpose": "byte-identical A/A noise control",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "COMPUTE_R2/dispatch",
+   "scenario": "COMPUTE_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    641204.0,
+    0.0,
+    793319.0,
+    858746.0
+   ],
+   "actual_ns": 2452487.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "COMPUTE_R2-r0-p0-s0",
+   "purpose": "rank 2 compute concentration at fixed aggregate work",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "COMPUTE_R2/combine",
+   "scenario": "COMPUTE_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    23562.0,
+    1068989.0,
+    145115.0
+   ],
+   "actual_ns": 2009599.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "COMPUTE_R2-r0-p0-s0",
+   "purpose": "rank 2 compute concentration at fixed aggregate work",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "COUPLED_R2/dispatch",
+   "scenario": "COUPLED_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     512,
+     256
+    ],
+    [
+     256,
+     0,
+     512,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    799131.0,
+    782604.0,
+    829274.0
+   ],
+   "actual_ns": 2596081.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "COUPLED_R2-r0-p0-s0",
+   "purpose": "receive-driven core rows follow H destination margins",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "COUPLED_R2/combine",
+   "scenario": "COUPLED_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     256,
+     256
+    ],
+    [
+     256,
+     0,
+     256,
+     256
+    ],
+    [
+     512,
+     512,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    46556.0,
+    577912.0,
+    247700.0
+   ],
+   "actual_ns": 1886171.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "COUPLED_R2-r0-p0-s0",
+   "purpose": "receive-driven core rows follow H destination margins",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "EARLY_WAIT_R2/dispatch",
+   "scenario": "EARLY_WAIT_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    1119968.0,
+    1571710.0,
+    0.0,
+    1572877.0
+   ],
+   "actual_ns": 3120380.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "EARLY_WAIT_R2-r0-p0-s0",
+   "purpose": "rank 2 reaches Dispatch 2000 us before its peers",
+   "arrival_delay_us_by_rank": [
+    2000,
+    2000,
+    0,
+    2000
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "EARLY_WAIT_R2/combine",
+   "scenario": "EARLY_WAIT_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    818.0,
+    84274.0,
+    0.0,
+    83255.0
+   ],
+   "actual_ns": 1922767.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "EARLY_WAIT_R2-r0-p0-s0",
+   "purpose": "rank 2 reaches Dispatch 2000 us before its peers",
+   "arrival_delay_us_by_rank": [
+    2000,
+    2000,
+    0,
+    2000
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "ENDPOINT_R2/dispatch",
+   "scenario": "ENDPOINT_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     512,
+     256
+    ],
+    [
+     256,
+     0,
+     512,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    927541.0,
+    0.0,
+    703649.0,
+    162763.0
+   ],
+   "actual_ns": 2278724.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "ENDPOINT_R2-r0-p0-s0",
+   "purpose": "rank 2 receive endpoint concentration at fixed source ledgers",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "ENDPOINT_R2/combine",
+   "scenario": "ENDPOINT_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     256,
+     256
+    ],
+    [
+     256,
+     0,
+     256,
+     256
+    ],
+    [
+     512,
+     512,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    114422.0,
+    0.0,
+    216105.0,
+    17958.0
+   ],
+   "actual_ns": 1891725.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "ENDPOINT_R2-r0-p0-s0",
+   "purpose": "rank 2 receive endpoint concentration at fixed source ledgers",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "JOINT_R2/dispatch",
+   "scenario": "JOINT_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     512,
+     256
+    ],
+    [
+     256,
+     0,
+     512,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    643279.0,
+    893503.0,
+    840961.0,
+    0.0
+   ],
+   "actual_ns": 2468134.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "JOINT_R2-r0-p0-s0",
+   "purpose": "rank 2 compute and endpoint hotspots combined",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "JOINT_R2/combine",
+   "scenario": "JOINT_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     256,
+     256,
+     256
+    ],
+    [
+     256,
+     0,
+     256,
+     256
+    ],
+    [
+     512,
+     512,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    0.0,
+    48656.0,
+    1120766.0,
+    67245.0
+   ],
+   "actual_ns": 2216481.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "JOINT_R2-r0-p0-s0",
+   "purpose": "rank 2 compute and endpoint hotspots combined",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "LATE_R2/dispatch",
+   "scenario": "LATE_R2",
+   "phase": "dispatch",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    809891.0,
+    0.0,
+    2315094.0,
+    857497.0
+   ],
+   "actual_ns": 3233176.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "LATE_R2-r0-p0-s0",
+   "purpose": "rank 2 reaches Dispatch 2000 us late",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    2000,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "LATE_R2/combine",
+   "scenario": "LATE_R2",
+   "phase": "combine",
+   "split": "heldout",
+   "rows_sr": [
+    [
+     0,
+     512,
+     256,
+     256
+    ],
+    [
+     512,
+     0,
+     256,
+     256
+    ],
+    [
+     256,
+     256,
+     0,
+     512
+    ],
+    [
+     256,
+     256,
+     512,
+     0
+    ]
+   ],
+   "release_ns_r": [
+    46980.0,
+    0.0,
+    345470.0,
+    312471.0
+   ],
+   "actual_ns": 1966342.0,
+   "trial": 0,
+   "trial_count": 1,
+   "source_capture": "LATE_R2-r0-p0-s0",
+   "purpose": "rank 2 reaches Dispatch 2000 us late",
+   "arrival_delay_us_by_rank": [
+    0,
+    0,
+    2000,
+    0
+   ],
+   "device_r": [
+    0,
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "provenance": {
+  "campaign": "local-w4-imbalance-formal-20260729-2245",
+  "files_sha256": {
+   "analysis.json": "f7471f3c989343127728b80f7c2ea488e8eac4856a37ceb4c5808a1d1bc53d0b",
+   "nsys/BAL.json": "f96a37081e9f78aa6624b2e65dfda3d3031355a98307f97cbcd4a8055f106cd4",
+   "nsys/BAL_CONTROL.json": "7b52b52e3b197b2381274cba73fa609d0669571e81b50c381b514e454ba95a08",
+   "nsys/COMPUTE_R2.json": "0b8c767a3c832b9c7c60b65542c49c544c74b61d8c8ee70aeb261cf87ca9ca77",
+   "nsys/COUPLED_R2.json": "809b41c7d08b4b116b1275cfc5a1ce4ccbd8c5dbab3c18fb88b479bf427f11e5",
+   "nsys/EARLY_WAIT_R2.json": "f4131bf0b8d185e1114ed55cab4283e014b473fa34b024ee39ba2ffed909e198",
+   "nsys/ENDPOINT_R2.json": "b91f1ec7a31622da6a8765a3138ca4576bda48918afcffa3e5ac51dbf6d013a9",
+   "nsys/JOINT_R2.json": "5bca216560849d0ff1e53ae7c60efaca39ac504844b04ff24fd8e965f0793806",
+   "nsys/LATE_R2.json": "c6718b3cc612921e5aa48421fc1ea0920dbf7239258a77e854b64ade522f42b9"
+  },
+  "converter": "moeving.calib.fabric.nsys_extract.cases_from_legacy_campaign",
+  "runtime": {
+   "torch": "2.10.0+cu128",
+   "cuda": "12.8",
+   "nccl": "(2, 27, 5)",
+   "world_size": 4,
+   "nccl_environment": {
+    "NCCL_IB_DISABLE": "1",
+    "NCCL_NVLS_ENABLE": "0",
+    "NCCL_P2P_DISABLE": "1"
+   }
+  },
+  "clock": {
+   "lock_enabled": true,
+   "target_mhz": 1800
+  },
+  "written_utc": "2026-07-29T14:48:31.457330+00:00",
+  "hardware": {
+   "gpus": "4x NVIDIA GeForce RTX 3090 (one host, no peer-to-peer links; NCCL forced through host shared memory)",
+   "driver_version": "560.35.03",
+   "sm_clock_lock_mhz": 1800,
+   "nsight": "shared-time-base Nsight Systems capture, one representative capture per scenario"
+  },
+  "description": "Controlled four-GPU all-to-all phase panel (eight scenarios x dispatch/combine) used to fit the shared host-staging service rate of the paper's 8x RTX 3090 platform; BAL and its byte-identical BAL_CONTROL are the calibration split, every other scenario is held out."
+ }
+}

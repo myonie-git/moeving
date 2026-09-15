@@ -1,0 +1,517 @@
+FUSED018 top-k 6 SUPPLEMENT -- RTX 5090 (data tag rtx5090)
+===========================================================
+TIMEZONE: all wall-clock stamps are Asia/Shanghai (UTC+08:00) unless marked
+"instance-local". The rented box ran on UTC (UTC+08 = UTC + 8h).
+
+SCOPE
+-----
+Benchmarks the two DeepSeek-V4 shapes as separate top-k-6 shapes
+(dsv4flash_tk6, dsv4pro_tk6) with two benches, plus an in-session top-k-8
+control on the SAME host and SAME session, so that the tk6-vs-tk8 comparison
+is internally free of cross-host confounds. All four runs (gate, main matrix,
+tk8 control, K=48/64 extension) come from ONE rental.
+
+RENTALS ATTEMPTED
+-----------------
+Budget: max 3 rentals, spend cap $3.00, expected ~$0.5, price cap $1.5/h.
+USED: 1 rental. No rotation was needed -- the first host passed the gate.
+
+RENTAL #1  (PASSED THE GATE -- all results come from this machine)
+  instance / contract   <id>
+  offer id              <id>
+  machine_id            <id>
+  host_id               <id>            (not on the 125728/580011/214845 blacklist)
+  geolocation           Taiwan, TW
+  cpu_name              AMD Ryzen 9 9950X 16-Core Processor      <-- Zen 5 desktop
+                        (same CPU model as the host that passed the 5090 gate
+                         in the RTX5090_K64Q30B leg, machine <id>)
+  cpu_cores (vast)      30
+  cpu_cores_effective   30.0
+  cpu_ram               96482 MB
+  gpu_frac              1.00   <-- EXCLUSIVE machine, no CPU contention from
+                                   neighbours. Per the brief this is the
+                                   decisive property for the launch-floor test.
+  nproc inside container 30  (lscpu: Thread(s) per core 1, Core(s) per socket 30,
+                              NUMA node0 CPU(s) 0-29)
+  verification          verified
+  reliability2          0.9875162
+  hosting_type          None (community)
+  mobo_name             Vesta-8F-GPU-Node
+  os_version            24.04
+  gpu                   NVIDIA GeForce RTX 5090, 32607 MiB, 170 SM, cc 12.0
+                        shared_memory_per_block_optin 101376 B
+                        torch reports total_memory 31.36 GiB
+  driver                580.159.03  (>= 570 required: MET); CUDA UMD 13.0
+  disk                  100 GB requested (overlay 100G, 1% used); offer had 1279 GB
+  inet_down             867.8 Mbps
+  price                 dph_base $0.42/h, dph_total $0.4446296296296296/h
+                        storage_cost $0.17733/h-unit, storage_total_cost $0.0246296/h
+  image                 myonie/routeweaver-moe@sha256:
+                        b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+  onstart               mkdir -p /workspace/results
+  connection            DIRECT (public <ip> port 42853). No jump host
+                        needed; SSH connected on the FIRST attempt and no
+                        `vastai attach ssh` key re-attach was required (the
+                        publickey quirk documented in the K64Q30B leg did not
+                        recur here).
+
+DEVIATION FROM THE VENUE SPEC (declared, with evidence it is immaterial)
+------------------------------------------------------------------------
+The brief asks for "power limit 575 W". This card reports:
+    Current Power Limit   : 600.00 W
+    Requested Power Limit : 600.00 W
+    Default Power Limit   : 600.00 W
+    Min Power Limit       : 400.00 W
+    Max Power Limit       : 600.00 W
+i.e. 600 W, not 575 W. (The K64Q30B host had Current 575 / Default 600 / Max
+600.) Lowering it was ATTEMPTED and refused by the host:
+    nvidia-smi -pl 575
+    -> "Failed to set power management limit for GPU 00000000:01:00.0:
+        Insufficient Permissions"   (rc=4; limit stayed 600.00 W)
+The deviation is in the PERMISSIVE direction (a higher ceiling), and three
+independent measurements show the ceiling never binds, so it cannot have
+changed any number in this leg:
+  1. Soak probe, 300 s of continuous load: peak power draw 521.65 W, i.e.
+     53 W BELOW even the 575 W reference cap and 78 W below this card's 600 W.
+  2. nvidia-smi under load at t=248 s: Average Power Draw 513.66 W, P1.
+  3. rtx5090_tk6_perf_under_load.txt, Clocks Event Reasons at t=248 s, all
+     "Not Active": SW Power Cap NOT active, HW Slowdown NOT active, HW Power
+     Brake NOT active, HW/SW Thermal Slowdown NOT active.
+Since the workload never reaches 575 W, a 575 W vs 600 W cap is not a
+distinguishing variable for these measurements. Every other venue requirement
+was met exactly: verified, gpu_frac 1.00, driver 580.159.03 >= 570, disk 100 GB,
+$0.4446/h <= $1.50/h.
+
+VENUE SELECTION NOTE
+--------------------
+Preferred venue (host <id> / machine <id>, the Taiwan Ryzen 9 9950X that
+passed the gate in the K64Q30B leg) was searched FIRST and returned 0 offers
+(`machine_id=49358 rentable=true` -> []). Fell back to the open spec and ranked
+the verified RTX 5090 pool by SINGLE-THREAD CPU strength (desktop Ryzen 9 /
+Core i9 preferred over many-core server parts), requiring gpu_frac == 1.00.
+Search: gpu_name=RTX_5090 num_gpus=1 verified=true rentable=true
+        disk_space>=100 dph_total<=1.5   -> 44 offers, 41 after blacklist.
+Filters then applied: gpu_frac == 1.00, driver major >= 570, gpu_max_power
+>= 575, disk >= 100 GB, dph_total <= 1.5, verified, reliability2 >= 0.95
+-> 7 candidates. Ranked list:
+  score 125  offer <id>  Ryzen 9 9950X   gfrac 1.00  $0.4212/h  Taiwan   <-- TAKEN
+  score 125  offer <id>  Ryzen 9 7900X   gfrac 1.00  $0.9614/h  Czechia  (backup)
+  score 118  offer <id>  Ryzen 7 9700X   gfrac 1.00  $0.4561/h  Chile
+  score 108  offer <id>  Ryzen 5 7500F   gfrac 1.00  $1.0739/h  France
+  score  60  offer <id>  Core i9-9900K   gfrac 1.00  $0.5922/h  Hungary
+  score  60  offer <id>  Core Ultra 9 285K gfrac 1.00 $0.9361/h Canada
+  score  60  offer <id>  Core i9-13900KF gfrac 1.00  $0.9614/h  Czechia
+34 offers were rejected; the dominant reason was gpu_frac < 1 (EPYC/Xeon server
+parts at gpu_frac 0.111-0.25, i.e. 4-9 tenants sharing the host CPU -- exactly
+the configuration that produced the launch-floor artifact). The failed 5090
+host from the earlier leg (offer <id>, EPYC 9V74, gpu_frac 0.25) was in
+the pool and was rejected by the gpu_frac filter.
+NOTE the two offers with gpu_max_power == 575 and strong single-thread CPUs
+(48062097 i9-13900KF, 48515309 Core Ultra 9 285K) were available; 47700659 was
+preferred because gpu_max_power 600 is the card's MAX-limit field (the
+gate-passing K64Q30B host also reported Max 600) and single-thread strength
+plus exclusivity, not the power ceiling, is what the gate tests. See the
+DEVIATION section for why the realised 600 W current limit is immaterial.
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm BEFORE any measurement)
+------------------------------------------------------------------------
+  NVIDIA GeForce RTX 5090 170 101376 2.10.0+cu128 0.18.0 3.6.0
+  cc 12 0  mem_GB 31.36  cuda 12.8
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 170 SMs -- all as required.
+  VERIFIED FLAG: PASS.
+
+SCRIPTS (uploaded unedited; md5 local == remote verified before running)
+-------------------------------------------------------------------------
+MID-TASK SCRIPT REVISION: the coordinator issued an urgent fix for
+bench_fused018_tk6.py while this instance was still pulling its image, i.e.
+BEFORE any of steps 1-5 had started. v1 (d99ddcb999a76a89100403366b300763),
+the md5 named in the original brief, raises `NameError: name 'tk' is not
+defined` in run_shape's ratio block. v2 fixes only the ratio cap, which now
+reads SHAPES[name][3]:
+    for ratio in (1.0, 1.5, 3.0, min(8.0, float(SHAPES[name][3]))):
+v2 was therefore used for EVERY run in this leg, including the smoke gate; v1
+was never uploaded and never executed on this instance. The v2 fix is
+confirmed live in the data: the tk6 ratio rows are r=1.0/1.5/3.0/6.0 (6.0, not
+8.0), and no run produced a Traceback.
+
+  bench_fused018_tk6.py       local = remote = da0a77982f4326bcc1d731d7dc9a639c
+                              MATCH (== coordinator v2; supersedes the brief's
+                              v1 d99ddcb999a76a89100403366b300763)
+  bench_fused018_k64_tk6.py   local = remote = d8a224933532ffc913da7b267e14d82b
+                              MATCH (== expected)
+  probe_clock_settle.py       local = remote = 1cd034b280aa5e57de6248588f0ff270
+                              MATCH (== expected)
+No script was edited by this agent.
+
+EXIT CODES
+----------
+`python ... 2>&1 | tee log` makes `$?` the status of tee, so ${PIPESTATUS[0]}
+was captured for every run into a sidecar file on the instance
+(/workspace/results/stepN.exit) and is reported below. The sidecar files were
+NOT retrieved. Every log was additionally grepped for "Traceback" and "CELLERR".
+(The probe log is the one exception: PROBE_EXIT=0 was appended as a final line
+INSIDE rtx5090_tk6_clock_settle.log, so that retrieved file carries one extra
+trailing line beyond the probe's own output.)
+
+STEP 1 -- CPU-FLOOR SMOKE GATE (run BEFORE the soak probe, on a COLD GPU)
+-------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --shapes dsv4flash_tk6 --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_tk6 \
+      2>&1 | tee /workspace/results/smoke_tk6.log
+ORDER NOTE: the gate ran before the soak probe as the brief directs. The gate
+command specifies --soak-seconds 0, so it is independent of the probe, and a
+cold card is the harsher test.
+BENCH_EXIT (PIPESTATUS[0]) = 0 ; "ALL DONE" present ; no Traceback ; 0 CELLERR.
+66 time rows written, 15 of them grid.
+
+gate numbers, shape dsv4flash_tk6, exp=grid, from smoke_tk6_time.jsonl:
+  K=1  A=1    cold.med = 5.809600e-05 s =   58.10 us
+               threshold 1.30 x 53 us   =   68.90 us   -> PASS
+  K=32 A=32   cold.med = 1.014896e-03 s = 1014.90 us
+               threshold 1.15 x 1020 us = 1173.00 us   -> PASS
+  GATE RESULT: PASS (both conditions)
+
+context (not thresholds): the two reference numbers are exactly this card's
+own 2026-08-28 top-k-8 dsv4flash grid values in rtx5090fused018_time.jsonl
+(K=1 A=1 cold 52.74 us; K=32 A=32 cold 1019.90 us). The tk6 K=32 A=32 result
+(1014.90 us) is marginally BELOW the tk8 reference, i.e. top-k 6 is not slower,
+as the brief requires.
+full gate grid for the record (cold.med us / warm.med us / w-over-c):
+  K=1  A=1      58.10 /  112.38 / 1.934      K=4  A=64   157.70 /  148.82 / 0.944
+  K=1  A=4      57.58 /  118.72 / 2.062      K=8  A=8    284.67 /  269.87 / 0.948
+  K=1  A=16     57.38 /  178.29 / 3.107      K=8  A=32   296.29 /  282.10 / 0.952
+  K=1  A=64     67.98 /  130.82 / 1.924      K=16 A=16   526.02 /  501.68 / 0.954
+  K=2  A=2      88.10 /  308.26 / 3.499      K=16 A=64   538.66 /  516.35 / 0.959
+  K=2  A=8      88.40 /  122.50 / 1.386      K=32 A=32  1014.90 /  976.26 / 0.962
+  K=2  A=32     97.47 /  320.38 / 3.287
+  K=4  A=4     152.10 /  286.10 / 1.881
+  K=4  A=16    153.60 /  146.34 / 0.953
+smoke_tk6* files were deleted on the instance and NOT retrieved, as instructed.
+
+STEP 2 -- SOAK CALIBRATION
+--------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/rtx5090_tk6_clock_settle.json \
+      2>&1 | tee /workspace/results/rtx5090_tk6_clock_settle.log
+PROBE_EXIT (PIPESTATUS[0]) = 0
+result JSON
+  settle_s 5.1 | steady_mhz 2962.0 | peak_mhz 3000.0 | steady_over_peak 0.987
+  final_temp_c 77.0 | final_power_w 521.65
+  RECOMMEND --soak-seconds 17        <-- used VERBATIM in steps 3 and 5
+trace shape: 300 MHz / 16.4 W / 42 C at t=0.1 s -> 3000 MHz / 494.6 W / 60 C by
+t=5.1 s -> oscillating 2940-2985 MHz for the rest of the 300 s, power climbing
+slowly 494 -> 522 W, temperature 60 -> 77 C. No collapse, no thermal cliff.
+(The K64Q30B host settled to 2820 MHz at 69 C; this host holds a HIGHER steady
+clock, 2962 MHz, at a warmer 77 C.)
+
+second-shell capture at about t=240 s (actually t=248 s), from a separate SSH
+session while the probe was still running:
+  nvidia-smi -q -d PERFORMANCE,CLOCK,POWER \
+      > /workspace/results/rtx5090_tk6_perf_under_load.txt
+  spot values at that instant: 2940 MHz SM, 514.05 W, 76 C, 100 % util, P1
+  file contents: Performance State P1; SM/Graphics clock 2940 MHz;
+  Memory 13801 MHz; Average Power Draw 513.66 W; Current Power Limit 600.00 W;
+  ALL Clocks Event Reasons "Not Active" (Idle, Applications Clocks Setting,
+  SW Power Cap, HW Slowdown, HW Thermal Slowdown, HW Power Brake Slowdown,
+  Sync Boost, SW Thermal Slowdown, Display Clock Setting).
+
+STEP 3 -- MAIN MATRIX, TOP-K 6
+-------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --out-prefix /workspace/results/rtx5090fused018_tk6 --soak-seconds 17 \
+      2>&1 | tee /workspace/results/rtx5090_tk6_run.log
+--max-a               left at DEFAULT 131072. NOT lowered.
+--shapes              left at default = dsv4flash_tk6,dsv4pro_tk6
+BENCH_EXIT (PIPESTATUS[0]) = 0
+META    {"device": "NVIDIA GeForce RTX 5090", "sm": 170, "torch": "2.10.0+cu128",
+         "cuda": "12.8", "vllm": "0.18.0", "soak_s": 17.0, "heat_every": 4,
+         "heat_iters": 4}
+soak confirmation     log line 2: "SOAK 17.0s done clk=2977"
+shape banners         2 / 2 expected:
+                        line   3  "===== dsv4flash_tk6 ====="
+                        line 167  "===== dsv4pro_tk6 ====="
+terminator            "ALL DONE" present (count 1)
+Traceback             none
+row counts            time 306  (expected 306)  OK   -- 153 dsv4flash_tk6
+                                                        153 dsv4pro_tk6
+                      cfg    8  (expected   8)  OK
+                      kern  20  (expected  20)  OK
+topk field            6 on every tk6 row
+CELLERR TAXONOMY      0 (zero). No CELLERR line of any class was emitted, so
+                      the taxonomy is empty.
+run wall time         ~3 min 20 s (22:10:12 -> ~22:13:3x)
+
+POST-CHECK (on the instance, from the FULL run, not the smoke run)
+  grid dsv4flash_tk6 K=32 A=32
+      cold.med = 1.015536e-03 s = 1015.54 us  <= 1173.00 us  -> PASS
+      warm.med = 977.42 us, warm/cold = 0.962
+      vs the gate's own 1014.90 us: +0.06 %. NO DEGRADATION.
+  grid dsv4flash_tk6 K=1 A=1
+      cold.med = 58.34 us  <= 68.90 us  -> PASS
+      vs the gate's 58.10 us: +0.4 %. NO DEGRADATION.
+
+STEP 4 -- TOP-K 8 CONTROL (same session, same host, same card state)
+---------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --shapes dsv4flash,dsv4pro --max-a 8192 --soak-seconds 0 \
+      --out-prefix /workspace/results/rtx5090fused018_tk8ctl \
+      2>&1 | tee /workspace/results/rtx5090_tk8ctl_run.log
+BENCH_EXIT (PIPESTATUS[0]) = 0
+META    soak_s 0.0 (as specified), otherwise identical to step 3
+shape banners         2 / 2:  line   2  "===== dsv4flash ====="
+                              line 145  "===== dsv4pro ====="
+terminator            "ALL DONE" present (count 1)
+Traceback             none
+row counts            time 264   -- 132 dsv4flash, 132 dsv4pro
+                      cfg    8
+                      kern  16
+                      (fewer rows than step 3 because --max-a 8192 truncates
+                       the high-A tail of the grid; the brief set no expected
+                       count for this run and only asked that it be reported)
+topk field            8 on every one of the 264 rows -- confirms this really is
+                      the top-k-8 control and not a mislabelled tk6 rerun
+CELLERR TAXONOMY      0 (zero). Empty taxonomy.
+
+STEP 5 -- K=48/64 EXTENSION, TOP-K 6
+-------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64_tk6.py \
+      --out-prefix /workspace/results/rtx5090fused018_tk6k64 --soak-seconds 17 \
+      2>&1 | tee /workspace/results/rtx5090_tk6k64_run.log
+BENCH_EXIT (PIPESTATUS[0]) = 0
+META    soak_s 17.0 ; soak line "SOAK 17.0s done clk=2985"
+shape banners         2 / 2:  line  3  "===== dsv4flash_tk6 k64 ====="
+                              line 38  "===== dsv4pro_tk6 k64 ====="
+terminator            "ALL DONE" present (count 1)
+Traceback             none
+row counts            time 54  (expected 54)  OK  -- 27 dsv4flash_tk6
+                                                     27 dsv4pro_tk6
+                      cfg   6  (expected  6)  OK
+                      kern  4  (expected  4)  OK
+topk field            6 on every one of the 54 rows
+CELLERR TAXONOMY      0 (zero). Empty taxonomy.
+
+CELLERR SUMMARY ACROSS THE WHOLE LEG
+------------------------------------
+  step 1 gate      0
+  step 3 tk6       0
+  step 4 tk8ctl    0
+  step 5 tk6k64    0
+  TOTAL            0.  No CELLERR of any class was produced, so there is no
+  taxonomy to report. Nothing was retried or tuned.
+
+CLOCKS  (field name is clock_khz; the values are MHz)
+-----------------------------------------------------
+  run            n rows   min    median   max
+  step 3 tk6       306    2835    2970    3022
+  step 4 tk8ctl    264    2670    2985    3022
+  step 5 tk6k64     54    2812    2947    3015
+The soak probe's steady state was 2962 MHz. All three runs have medians at or
+above 2947 MHz, i.e. at or above sustained-serving clocks, and the maxima
+(3022 MHz) exceed the probe's 300 s peak of 3000 MHz. The step-4 minimum of
+2670 MHz is the single lowest sample in the leg; it occurs in the control run,
+which deliberately ran with --soak-seconds 0 from an idle card, so its first
+cells were measured before the clock had fully ramped. This is a property of
+the control's own specification, not of the host.
+
+WARM/COLD (CPU launch-floor health, all rows)
+---------------------------------------------
+  step 3 tk6      worst warm/cold = 1.709   (dsv4flash_tk6 grid K=1 A=4)
+  step 4 tk8ctl   worst warm/cold = 1.783
+  step 5 tk6k64   worst warm/cold = 1.006
+The elevated warm/cold values are confined to the K=1/K=2 micro-cells, where
+the warm protocol enqueues back-to-back calls with NO ballast at all and a
+~58 us kernel cannot outrun the host issue path on any machine. The gate the
+brief specifies is on COLD, which is ballast-shielded, and cold is healthy
+everywhere. For calibration: on the 2026-08-28 5090 reference host the SAME
+cell (dsv4flash grid K=1 A=1, top-k 8) recorded warm/cold = 16.823
+(cold 52.74 us, warm 887.20 us). This host's 1.70 is roughly 10x better than
+the accepted reference, so no launch-floor contamination is present.
+Every step-5 row is <= 1.006, i.e. no K=48/64 cell is CPU-bound at all.
+
+QUICK-LOOK TABLE -- cold.med, tk6 shape vs tk8 control
+-------------------------------------------------------
+Both columns come from THIS host and THIS session, so the ratio is free of
+cross-host confounds. cold.med in microseconds.
+
+CELL AVAILABILITY CAVEAT (stated because it changes what the table can show):
+the brief asked for the GRID cells (K=8,A=1024), (K=16,A=4096) and
+(K=32,A=4096). This bench's grid samples A on a per-K geometric ladder, and
+only (K=16, A=4096) is actually on it:
+    K=8  grid A: 8, 32, 128, 512, 2048, 8192, 16384, 32768      -> no A=1024
+    K=16 grid A: 16, 64, 256, 1024, 4096, 16384, 32768, 65536   -> A=4096 present
+    K=32 grid A: 32, 128, 512, 2048, 8192, 32768, 65536, 131072 -> no A=4096
+Therefore:
+  * (K=8, A=1024)  is reported from the `dist`/uniform experiment, which is the
+    only experiment in either file that samples that exact (K, A). Its
+    protocol is identical to grid apart from the experiment label.
+  * (K=32, A=4096) is NOT SAMPLED anywhere in either file, by any experiment
+    (grid, fine8, fine1, dist, ratio, resident). It is reported as the two
+    bracketing grid cells (K=32, A=2048) and (K=32, A=8192) instead.
+    No value has been interpolated or invented.
+
+  shape      exp    K    A      tk6_cold_us  tk8_cold_us   tk6/tk8
+  ---------------------------------------------------------------
+  dsv4flash  dist    8   1024        393.22       409.60    0.9600
+  dsv4flash  grid   16   4096       1303.55      1397.50    0.9328
+  dsv4flash  grid   32   2048       1284.50      1338.37    0.9597   <- bracket lo
+  dsv4flash  grid   32   8192       2501.50      2689.17    0.9302   <- bracket hi
+  dsv4pro    dist    8   1024        958.53       992.26    0.9660
+  dsv4pro    grid   16   4096       3044.35      3174.50    0.9590
+  dsv4pro    grid   32   2048       3132.45      3209.33    0.9760   <- bracket lo
+  dsv4pro    grid   32   8192       6049.79      6308.86    0.9589   <- bracket hi
+
+Reading (statement of fact, no pass/fail judgement): every ratio is below 1,
+i.e. the top-k-6 shape is 2.4-7.0 % faster than the top-k-8 shape at the same
+(K, A) on the same card in the same session. That is the expected direction,
+since the weight geometry is unchanged and only the per-row stages (id tensor,
+act_and_mul, moe_sum, align) shrink from 8 slots to 6.
+
+TIMELINE (Asia/Shanghai, 2026-09-04)
+------------------------------------
+21:27:54  pre-flight; local script md5s checked; 15 target filenames verified
+          ABSENT in results/
+21:29:45  credit before recorded (23.064694894176796); sibling snapshot taken
+          (49862154 RTX 3090 leg, 49862241 H100 leg) -- neither ever touched
+21:29:5x  machine <id> searched: 0 offers. Verified 5090 pool (44 offers)
+          ranked by single-thread CPU with gpu_frac == 1.00 required.
+21:30:00  create instance -> contract <id> (--login composed inside a
+          python subprocess; token never on a command line)
+21:30:05  instance start_date (instance-local 13:30:05 UTC)
+21:30:1x  watchdog_instance.sh <id> 5400 launched; launcher PID 4041955,
+          real watchdog PID 4041956 located by argv.
+          Max exposure 5400 s x $0.4446/h = $0.67.
+21:30:34  loading, docker login stage
+21:31:07  loading, image pull begins
+21:37:19  pull layer "5a7813e071bf: Already exists"
+21:49:25  "3d5c3410eb43: Pull complete"
+21:54     coordinator's v2 script fix received; local bench_fused018_tk6.py
+          already carried v2 (md5 da0a77982f4326bcc1d731d7dc9a639c). Steps 3/4
+          had not started, so v2 was simply used for the whole leg.
+21:58:14  actual_status created
+21:59:02  actual_status RUNNING; direct port 42853 published.
+          Image pull ~27.5 min.
+21:59:3x  DIRECT SSH connected on the first attempt (30 threads visible)
+22:00:1x  nvidia-smi / power limit / lscpu captured;
+          nvidia-smi -pl 575 attempted -> Insufficient Permissions (rc=4)
+22:00:2x  stack probe PASS (170 SM, 2.10.0+cu128 / 0.18.0 / 3.6.0)
+22:01:2x  three scripts scp'd; md5 local == remote on all three
+22:01:39  CPU-FLOOR GATE start
+22:02:04  GATE end -> PASS (58.10 us / 1014.90 us), BENCH_EXIT=0
+22:02:1x  smoke_tk6* deleted on the instance
+22:02:13  (instance-local 14:02:13 UTC) a foreign file
+          a100_tk6_perf_under_load.txt appeared in /workspace/results -- see
+          ANOMALY below
+22:02:38  soak probe launched
+22:06:48  perf_under_load captured from a second shell at t=248 s
+22:07:54  probe done -> RECOMMEND --soak-seconds 17
+22:10:12  step 3 (main tk6 matrix) start
+22:13:3x  step 3 "ALL DONE", exit 0; on-instance verification 306/8/20 rows,
+          0 CELLERR, 2 banners; post-check 1015.54 us PASS
+22:14:33  step 4 (tk8 control) start
+22:15:5x  step 4 "ALL DONE", exit 0
+22:17:01  step 4 verified 264/8/16 rows, 0 CELLERR, all topk=8
+22:17:16  step 5 (K=48/64 tk6) start
+22:18:47  step 5 "ALL DONE", exit 0; 54/6/4 rows, 0 CELLERR
+22:19:2x  absence of all 15 target filenames RE-verified locally; remote md5s
+          taken; scp back; local md5s taken -> 15/15 MATCH
+22:19:55  instance metadata + credit sampled (credit 20.06291423317697,
+          contaminated by the two sibling legs)
+22:20:08  vastai destroy instance <id> -y
+22:20:1x  confirmed gone from `vastai show instances` (remaining ids were
+          49863591 and 49865627, both sibling legs)
+22:20:2x  watchdog killed by exact PID 4041956 AFTER re-reading its argv
+          (/proc/4041956/cmdline == "bash .../watchdog_instance.sh <id>
+          5400"). Sibling watchdogs 4083758 (49863591) and 4187763 (49865627)
+          were left running and untouched. No pkill by name was ever used.
+Instance lifetime: 50.05 min (21:30:05 start_date -> 22:20:08 destroy).
+
+ANOMALY -- FOREIGN WRITE INTO THIS INSTANCE (reported, not hidden)
+------------------------------------------------------------------
+At instance-local 14:02:13 UTC (22:02:13 +08) a file named
+    /workspace/results/a100_tk6_perf_under_load.txt   (4693 bytes)
+appeared in this instance's results directory. It was not written by this
+agent. Investigation:
+  * Its contents are an nvidia-smi dump of THIS box (Driver Version 580.159.03,
+    Attached GPUs 1, GPU 00000000:01:00.0, Performance State P8, 42 C idle) --
+    i.e. an RTX 5090, not an A100. So a sibling leg (the concurrently running
+    A100 leg, which shares this account's SSH key) mis-targeted this instance
+    and ran its own read-only perf capture here.
+  * `nvidia-smi -q` opens no CUDA context and does no GPU work.
+  * The write landed at 14:02:13, which is 9 s AFTER the gate finished
+    (14:02:04) and 25 s BEFORE the soak probe started (14:02:38), so it does
+    not overlap any timed measurement.
+  * The dump itself records P8 / 42 C / idle, independently confirming the GPU
+    was doing nothing at that instant.
+  * `nvidia-smi --query-compute-apps` was checked at three points during the
+    leg (during the probe, after step 5, and at teardown). The only compute
+    process ever present was this agent's own PID; at the end of step 5 the
+    list was empty.
+CONCLUSION: no measurement in this leg is affected. The file was NOT retrieved
+and is not part of the outputs. Flagging it because a sibling leg is evidently
+able to reach the wrong instance, and a future collision could land on a
+timed window rather than a gap.
+
+COST
+----
+Per-instance, metered rate x lifetime (the method the brief requires; the
+account-wide credit delta is contaminated by the two sibling legs):
+  lifetime 50.05 min = 0.8342 h
+  0.8342 h x $0.4446296/h dph_total = $0.3709    <-- headline figure
+  0.8342 h x $0.4200000/h dph_base  = $0.3503    (GPU-only component)
+This is an UPPER BOUND: vast does not bill GPU time during the image pull, and
+27.5 of the 50.05 minutes were pull. The GPU-billed portion (21:59 -> 22:20,
+~21 min = 0.35 h) is about $0.147 of GPU cost plus storage over the full
+lifetime.
+Budget: 1 of 3 rentals used; $0.37 of the $3.00 cap; expectation was ~$0.5.
+RAW ACCOUNT CREDIT (NOT attributable to this leg alone)
+  credit before   23.064694894176796   (21:29:45 +08)
+  credit at 22:19:55  20.06291423317697
+  delta 3.0018 -- dominated by the RTX 3090 and H100 sibling legs billing the
+  same account throughout, including an H100 at $2.474/h. Use the $0.3709
+  metered figure for this leg.
+
+OUTPUTS RETRIEVED (md5 identical remote vs local, 15/15)
+---------------------------------------------------------
+5bb8cbf889e01087cc6bf047e887a909  rtx5090fused018_tk6_time.jsonl      306 rows
+05c63e5ee643d9a70af4653062248844  rtx5090fused018_tk6_cfg.jsonl         8 rows
+ab76ff7229b49a2f9b6f2fef2e5d259d  rtx5090fused018_tk6_kern.jsonl       20 rows
+e056427e29fe74efa14168a603a75524  rtx5090fused018_tk8ctl_time.jsonl   264 rows
+85e8526c8e0bd6e8e1c75c7c4da662ec  rtx5090fused018_tk8ctl_cfg.jsonl      8 rows
+7d20d3f04ec6cd3a661f2e1073abad66  rtx5090fused018_tk8ctl_kern.jsonl    16 rows
+940b9de3df678925faf61ec411d3025f  rtx5090fused018_tk6k64_time.jsonl    54 rows
+2acdc1e006e1f0c1928d4c06f1b363f4  rtx5090fused018_tk6k64_cfg.jsonl      6 rows
+25a294e48a5d44765cb69db2ff9ccf47  rtx5090fused018_tk6k64_kern.jsonl     4 rows
+a2f9996c9874fc06cc33da7b519ae89e  rtx5090_tk6_run.log
+98def975c4d1dc896a46fc608b40a24b  rtx5090_tk8ctl_run.log
+90e71a0221ffc38c2b31193340140604  rtx5090_tk6k64_run.log
+7ca1cef42e4eee3c73cca533a8605b22  rtx5090_tk6_clock_settle.json
+72d95a646775b430e445f7700742326e  rtx5090_tk6_clock_settle.log
+94802532ab4d30172f15e74cc4a7ec5c  rtx5090_tk6_perf_under_load.txt
+All fifteen written to <local>
+OVERWRITE CHECK: all fifteen names were verified ABSENT twice -- once at
+pre-flight (21:27:54) and again immediately before the scp (22:19:2x). No
+existing results file was overwritten by this leg.
+NOT RETRIEVED: smoke_tk6* (deleted on the instance after the gate, per the
+brief), step3.exit / step4.exit / step5.exit (exit-code sidecars), and the
+foreign a100_tk6_perf_under_load.txt.
+
+NOTES
+-----
+* Benign (NOT CELLERR) log noise present in the run logs: vLLM "Using default
+  MoE config. Performance might be sub-optimal! Config file not found at
+  ...E={1,8,16,32},N={2048,3072},device_name=NVIDIA_GeForce_RTX_5090.json"
+  (fused_moe.py:<port>), one torch profiler UserWarning about clearing events
+  per cycle, and one FutureWarning on self_cuda_time_total.
+* The Docker Hub token was read from ~/.docker/config.json and composed into
+  the --login argument INSIDE a python subprocess. It was never placed on a
+  command line, echoed, logged, or written to any file; subprocess stdout and
+  stderr were scrubbed of the token and of every prefix of it of length >= 4
+  before display.
+* No script was edited. GPU timing was never run on the local machine.
+* No pass/fail judgement on the physics is made in this receipt.

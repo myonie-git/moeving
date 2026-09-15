@@ -21,7 +21,6 @@ from typing import NamedTuple, Protocol
 from moeving.evaluator.comm.ready_time import (
     LinearRowLocalStageCost,
 )
-from moeving.evaluator.compute.wave_core import Fused018WaveCoreCost, _intermediate_size
 from moeving.evaluator.contract import FrozenV3Scorer
 from moeving.evaluator.model import MoEModelSpec
 from moeving.evaluator.placement_state import MoveUndo, PlacementState
@@ -42,38 +41,6 @@ class RankCoreQuery(Protocol):
     ) -> float: ...
 
 
-class WaveRankCore:
-    """Adapter over ``Fused018WaveCoreCost``'s single-rank evaluation.
-
-    It calls the same ``_rank_time_ns`` the Core's ``estimate`` loops over, so
-    per-rank values match the frozen binding exactly; the adapter-consistency
-    gate in the unit tests catches any drift of that private seam.
-    """
-
-    def __init__(self, core: Fused018WaveCoreCost) -> None:
-        self._core = core
-
-    def layer_key(self, model: MoEModelSpec, layer: int) -> object:
-        return (model.hidden_size, _intermediate_size(model, layer))
-
-    def rank_time_ns(
-        self,
-        model: MoEModelSpec,
-        layer: int,
-        counts: Sequence[int],
-        received_rows: int,
-        resident_slots: int,
-    ) -> float:
-        latency_ns, _ = self._core._rank_time_ns(
-            model=model,
-            layer=layer,
-            counts=counts,
-            received_rows=received_rows,
-            selector_experts=resident_slots,
-        )
-        return latency_ns
-
-
 class AppliedChange(NamedTuple):
     """One committed single-layer change (a move chain scored atomically).
 
@@ -91,8 +58,6 @@ class AppliedChange(NamedTuple):
 
 
 def _resolve_rank_core(core: object) -> RankCoreQuery:
-    if isinstance(core, Fused018WaveCoreCost):
-        return WaveRankCore(core)
     if hasattr(core, "rank_time_ns") and hasattr(core, "layer_key"):
         return core  # type: ignore[return-value]
     raise TypeError(

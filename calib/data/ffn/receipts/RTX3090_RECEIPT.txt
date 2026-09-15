@@ -1,0 +1,198 @@
+================================================================================
+FUSED018 TRANSFERABILITY CAMPAIGN -- RTX 3090 (Ampere consumer, sm_86)
+Receipt / provenance record
+================================================================================
+ALL TIMESTAMPS ARE Asia/Singapore (+08) unless suffixed "Z" (= UTC).
+Local clock is +08 (verified via timedatectl: Asia/Singapore, NTP synced).
+
+--------------------------------------------------------------------------------
+1. PROCUREMENT
+--------------------------------------------------------------------------------
+Provider                 vast.ai
+Instance ID              <id>
+Offer / ask ID           39295081
+Host ID                  <id>
+Machine ID               <id>
+Geolocation              Thailand, TH
+Public IP                <ip>
+Verified flag            verified        (field "verification" == "verified")
+Reliability2             0.9989481       (highest among candidate offers)
+is_vm_deverified         False
+Price $/h (at search)    0.21379629629629632
+Price $/h (as billed)    0.2225925925925926   (dph_total on the live instance)
+  - dph_base             0.21333333333333335
+  - storage_cost         0.06666666666666665  ($/mo per GB basis)
+Bandwidth pricing        $2.6667/TB down, $4.0000/TB up
+Disk requested           100 GB
+gpu_frac                 1.0   <-- DEDICATED whole machine, no co-tenant GPU sharing
+                                   (selected deliberately: this campaign measures
+                                    us-scale kernel times and clock settle behaviour,
+                                    so co-tenant PCIe/CPU/memory contention was
+                                    treated as a data-quality risk)
+
+Blacklisted hosts 125728 / 580011 / 214845 were excluded from the candidate set.
+Pre-existing instances at start: NONE (`vastai show instances --raw` -> [])
+
+--------------------------------------------------------------------------------
+2. HARDWARE / STACK  (GATE A)
+--------------------------------------------------------------------------------
+GPU                      NVIDIA GeForce RTX 3090
+Driver version           590.48.01
+nvidia-smi CUDA version  13.1
+SM count                 82
+Compute capability       cc 8.6  (sm_86)
+Total memory             24576 MiB (nvidia-smi) / 24092 MiB (torch total_memory)
+smem_optin               101376 B  ( = 99 KiB )
+                         >>> A100 reference: 166912 B (163 KiB). Ratio 0.607. <<<
+Max SM clock             2100 MHz (nvidia-smi clocks.max.sm)
+Power limit              250.00 W   <-- NOT the stock 350 W 3090 cap; host-limited
+Persistence mode         Enabled
+CPU                      11th Gen Intel(R) Core(TM) i5-11400 @ 2.60GHz  (12 threads)
+Host RAM                 62 GiB
+Container hostname       6191c1c1fa8f
+
+venv /opt/moe-compare/env-vllm -- verbatim probe output:
+  NVIDIA GeForce RTX 3090 82 cc8.6 24092 MiB smem_optin 101376
+  2.10.0+cu128 0.18.0 3.6.0
+  (torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0 -- all as required)
+
+Image (private Docker Hub, ~37 GB):
+  myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+  Registry login was composed inside a python subprocess; the token never entered
+  any argv visible to the transcript, any log, or any file on disk or on the host.
+
+--------------------------------------------------------------------------------
+3. SCRIPTS SHIPPED  (md5 verified local == remote, unmodified)
+--------------------------------------------------------------------------------
+bench_fused018.py         7c4715d04de7c49c34060fe7cc857311
+bench_fused018_floor.py   49f4d67144ed30153236fa741ee9d9ec
+probe_clock_settle.py     1cd034b280aa5e57de6248588f0ff270
+All three md5s matched the values specified in the task order, and matched again
+after upload to /workspace on the remote host. No script was edited.
+
+--------------------------------------------------------------------------------
+4. PROTOCOL PARAMETER ACTUALLY USED
+--------------------------------------------------------------------------------
+SOAK VALUE USED          --soak-seconds 17
+Source                   probe_clock_settle.py emitted "RECOMMEND --soak-seconds 17"
+                         (= int(settle_s * 1.5 + 10) with settle_s = 5.2)
+Confirmed in run log     "SOAK 17.0s done clk=1605"
+Confirmed in META        "soak_s": 17.0
+Matrix                   DEFAULT, unreduced. All 5 shapes, --max-a left at its
+                         default 131072 (A=131072 cells were in fact reached).
+
+--------------------------------------------------------------------------------
+5. SSH ROUTE
+--------------------------------------------------------------------------------
+Route used               vast.ai jump host, first attempt, no fallback needed
+  ssh -i ~/.ssh/vast.ai -p <port> root@<ip>
+  -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+Direct route             NOT used. direct_port_start/-end were -1 for the whole
+                         rental; the container's 22/tcp was published on
+                         <ip>:<port> but the jump host worked on the first
+                         try, so the direct route was never exercised.
+Proxy                    NOT needed. vast.ai API and SSH were both reachable
+                         directly; `proxy_on` was never invoked.
+Key recovery procedure   Not needed (no key rejection, no detach/attach/reboot).
+
+--------------------------------------------------------------------------------
+6. TIMELINE  (+08)
+--------------------------------------------------------------------------------
+23:41:39   Pre-flight: 0 pre-existing instances; credit read; offers searched
+23:44:42   create instance -> new_contract 48911243
+23:44:43   watchdog_instance.sh <id> 7200 launched, PID 193816
+23:44:44   instance start_date
+23:44:44 - 23:54:21   image load (37 GB pull + unpack) = 9 min 37 s
+23:54:21   actual_status -> running
+23:55:19   GATE A: nvidia-smi (RTX 3090 confirmed)
+~23:56     GATE A: device-properties probe (smem_optin 101376)
+~23:56-23:58 GATE A: smoke (qwen235b, --max-a 2048) -> rc 0, "ALL DONE"
+23:58      smoke outputs deleted (rm -f /workspace/results/smoke_*)
+23:58:24   GATE B: probe_clock_settle.py --seconds 300 starts       (15:58:24Z)
+00:03:24   probe rc=0; floor bench starts IMMEDIATELY on the hot card (16:03:24Z)
+00:04:17   GATE B complete, floor rc=0                              (16:04:17Z)
+00:10:45   GATE C: full campaign starts, --soak-seconds 17          (16:10:45Z)
+00:25:33   GATE C complete, rc=0, "ALL DONE"                        (16:25:33Z)
+           GATE C wall time = 14 min 48 s
+00:28-00:29 scp retrieval of 7 files + md5 verification
+00:29:51   vastai destroy instance <id> -y   -> confirmed absent
+00:30      watchdog killed by exact PID 193816 (never pkill-by-name)
+
+Total rental wall time   ~45.1 min (23:44:44 -> 00:29:51)
+Watchdog budget          7200 s; expiry would have been ~01:44:43. Never fired.
+
+--------------------------------------------------------------------------------
+7. COST
+--------------------------------------------------------------------------------
+Credit before (23:41:39) 32.725994677916674
+Credit after  (00:30)    31.673067095316526
+Raw account delta        1.052927582600148
+
+*** The raw delta is NOT this campaign's cost. *** A second, concurrently running
+vast.ai instance that this campaign did NOT create (id 48911200, RTX 5090, host
+<id>, $0.5204/h, stuck in "loading" for ~46 min) was billing against the same
+account over the same window. See section 9.
+
+This campaign's own spend, itemised:
+  compute + disk   45.1 min @ $0.2226/h                    = $0.1673
+  image pull       ~37 GB down @ $2.6667/TB                = $0.0964
+  ------------------------------------------------------------------
+  ESTIMATED TOTAL                                          ~ $0.264
+Spend cap $2.00 -- not approached. Expected ~$0.3 -- matched.
+ONE instance was created, as instructed.
+
+--------------------------------------------------------------------------------
+8. ARTIFACTS RETRIEVED  (md5 verified remote == local, all 7)
+--------------------------------------------------------------------------------
+into <local>
+  5f348ae28b46b41eb93df413f07cc19f  rtx3090fused018_time.jsonl    (765 rows)
+  58ca1bef7f012a230c9e99dda313064c  rtx3090fused018_cfg.jsonl     ( 20 rows)
+  db49782d906f5ec1e0def4b07b148040  rtx3090fused018_kern.jsonl    ( 50 rows)
+  73a8c0de0a27d67711f76073e288ae5f  rtx3090fused018_floor.jsonl   (285 rows)
+  fcaa0aa080cee5ef4dc7ac429431d6ef  rtx3090_clock_settle.json
+  30569cafebc40dc3422ce60275caba00  rtx3090_run.log
+  d3ecc2548a8a355fd0e7790659f493b4  clock_settle.log
+
+FILENAME COLLISION -- HANDLED, NOTHING LOST:
+  The task order stated "None of these exist locally". That was true for six of
+  the seven, but rtx3090_run.log ALREADY EXISTED locally: 846 bytes, mtime
+  2026-07-28 17:04:21 +08, md5 28b08b0922ec5e4fca5f3ddb694175b0. It belongs to a
+  different and much older campaign (bench_ffn.py era; its body references
+  "empirical bf16 peak = 70.7 TFLOP/s" and "rows=results/rtx3090.jsonl").
+  Rather than clobber it, it was preserved byte-identically (cp -p) as
+      rtx3090_run.log.pre_fused018_20260728.bak   md5 28b08b0922ec5e4fca5f3ddb694175b0
+  before the new log was written to the requested name. No other target collided.
+
+--------------------------------------------------------------------------------
+9. OUT-OF-SCOPE INSTANCE OBSERVED -- NOT TOUCHED
+--------------------------------------------------------------------------------
+At teardown, `vastai show instances` listed a second instance that this campaign
+did not create and deliberately did NOT destroy:
+  id 48911200 | RTX 5090 | compute_cap 1200 (sm_120) | host <id> | machine <id>
+  $0.5204/h | verified | started 2026-08-27 23:44:21 +08
+  image: the SAME private image myonie/routeweaver-moe@sha256:b11847c6...
+  onstart: the SAME "mkdir -p /workspace/results"
+  status at 00:30: still "actual_status": loading, status_msg "Pulling from
+  myonie/routeweaver-moe" -- i.e. stuck pulling for ~46 minutes.
+It was absent from the pre-flight listing at 23:41:39 and appeared at 23:44:21,
+~21 s before this campaign's own create call returned. This campaign issued
+exactly ONE create call, which returned exactly ONE contract id (48911243).
+
+OWNERSHIP RESOLVED -- it belongs to a concurrent SIBLING campaign, not to a
+leak or a stray:
+  (a) a separate watchdog process is already supervising it --
+      PID 192958 = "watchdog_instance.sh <id> 7200" -- which this campaign
+      did not start (this campaign's watchdog was PID 193816 / id 48911243,
+      and was killed by exact PID after teardown);
+  (b) sibling artefacts from a parallel transferability run were being written
+      into this same results/ directory during this campaign's window:
+      rtxpro6000_clock_settle.json and rtxpro6000_clock_settle.log, mtime 00:23.
+So the same operator is fanning this FUSED018 transferability campaign across
+several architectures at once (sm_86 here, sm_120 on the RTX 5090, plus an
+RTX PRO 6000 leg). 48911200 was therefore correctly left untouched: it is
+another leg's machine, it has its own billing safety net, and destroying it
+would have destroyed a sibling's in-flight work.
+NOTE FOR THE OPERATOR: that leg was still stuck in "Pulling from
+myonie/routeweaver-moe" after ~46 minutes, which is past the 40-minute
+loading-abort threshold this campaign was given. Its owner may want to check it.
+================================================================================

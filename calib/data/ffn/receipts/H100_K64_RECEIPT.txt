@@ -1,0 +1,317 @@
+FUSED018 K=48/64 EXTENSION -- H100 procurement + execution receipt
+================================================================================
+Campaign      : FUSED018 K>32 extension (K in {48,64}, resident slots 48/64,
+                ragged dists at new K, kern subset, selector bands e_local
+                32/48/64) -- extends the calibrated domain past the 32-slot
+                edge where DeepSeek-671B on 8 ranks sits.
+Bench script  : bench_fused018_k64.py
+                md5 a4e7bbac242c97bfd6f0da8ba7779445
+                LOCAL  a4e7bbac242c97bfd6f0da8ba7779445  (computed before upload)
+                REMOTE a4e7bbac242c97bfd6f0da8ba7779445  (/workspace/, after scp)
+                -> IDENTICAL. Script NOT modified, NOT edited on either end.
+Knobs         : DEFAULTS ONLY. Command line was exactly
+                  /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+                      --out-prefix /workspace/results/h100fused018_k64
+                No --soak-seconds, no --heat-* flags, --max-a left at 131072.
+
+TIMEZONE NOTE
+-------------
+Wall-clock times below are given as LOCAL (Asia/Shanghai, UTC+8, the cbicr-21
+clock) with the UTC equivalent in parentheses. The instance's own clock ran UTC
+(nvidia-smi banner read "Fri Sep  4 05:36:14 2026"), consistent with UTC+8.
+Calendar date 2026-09-04 in both zones.
+
+VENUE SELECTION (2026-09-04 13:29 +08 / 05:29 UTC)
+--------------------------------------------------
+`vastai show instances --raw` before touching anything: [] -- ZERO pre-existing
+instances. Nothing of anyone else's was running at selection time. (An A100
+sibling leg, instance <id> / host <id> / Czechia, appeared ~13:31 +08 and
+was NEVER touched; my watchdog was ID-scoped to 49825425 only.)
+
+Board of rentable 1-GPU H100s with gpu_ram>=79 GB at selection time (13 offers,
+client-side filtered on the gpu_name STRING containing "H100" -- the documented
+`gpu_name=H100_SXM` quoting trap was avoided entirely):
+
+  offer      host    machine  gpu_name    $/h     rel     verif     disk   cuda  down Mb/s  egress $/GB  geo
+  40179473   456754  59378    H100 SXM    1.735   0.9982  verified    59   12.4     615.6   0.0026     Washington, US   [disk 59 GB < 100 required; cuda_max_good 12.4 < 12.8 -> INELIGIBLE]
+  47931040   635709  146377   H100 NVL    2.535   0.9895  verified   313   13.2     164.0   0.0026     Netherlands, NL  [NVL not SXM]
+  48184678   415248  148032   H100 SXM    2.537   0.9889  verified   385   13.0     331.1   0.0026     Japan, JP
+  48666234   584587  145098   H100 NVL    2.803   0.9466  verified  2209   13.2    7826.7   0.0104     Romania, RO      [rel < 0.97]
+  49825321   534865  108616   H100 NVL    2.895   0.9912  verified   427   13.0    9128.8   0.0000     Virginia, US     [NVL not SXM]
+  49516575   3497    147981   H100 PCIE   2.934   0.7836  verified   620   13.3    2674.2   0.0117     Czechia, CZ      [rel 0.78]
+  41555531   214845  140932   H100 SXM    2.951   0.9047  verified  1074   13.2    8721.8   0.0391     Czechia, CZ      [BLACKLISTED host <id> sticky DVFS; rel 0.90]
+  49751344   598051  148477   H100 PCIE   3.068   0.9852  verified   440   13.2    8886.1   0.0026     UAE              [PCIe not SXM]
+  48204013   598051  148116   H100 PCIE   3.073   0.9920  verified   286   13.0    7855.1   0.0026     UAE              [PCIe not SXM]
+  49467275   332010  142073   H100 SXM    3.137   0.9759  verified   350   13.0     544.7   0.0130     Taiwan, TW
+  48704103   214845  148671   H100 SXM    3.177   0.9832  verified  1383   13.3    8834.9   0.0378     Czechia, CZ      [BLACKLISTED host <id>]
+  36346574   260094  100511   H100 SXM    4.260   0.9987  verified  1686   13.0   13846.2   0.0000     , US             <== CHOSEN
+  36346709   260094  57753    H100 SXM    5.975   0.9975  verified  2037   13.0   13667.0   0.0000     , US             [same known-good host, 40% dearer]
+
+Blacklisted hosts 125728 / 580011 did not appear. Host <id> (the second
+known-good venue) had NO rentable 1-GPU offer on the board.
+
+DEVIATION FROM THE $3.5/h GUIDANCE -- DELIBERATE, STATED
+--------------------------------------------------------
+The brief asked to PREFER known-good hosts 260094 / 463413 AND to cap at
+$3.5/h. Those two constraints were not jointly satisfiable: 463413 was absent,
+and the cheapest 260094 offer was $4.26/h. The three sub-$3.5/h H100 SXM
+candidates were host <id> x2 (explicitly blacklisted for sticky DVFS) and two
+unknown venues with slow links (Japan 331 Mb/s, Taiwan 545 Mb/s + $0.013/GB
+egress = ~$0.48 image-pull surcharge). Because this bench is DVFS-sensitive --
+the exact failure mode that blacklisted 214845 -- and because a slow pull risks
+the 25-minute abort rule, the known-good US venue was taken at $4.26/h.
+The binding budget constraint (spend cap $4, expected <= $1.5) was respected:
+the whole rental lasted under 9 minutes.
+Consequent watchdog adjustment: the watchdog budget was set to 3300 s, not the
+suggested 5400 s, so that even total abandonment (3300 s x $4.269/h = $3.91)
+stays inside the $4 hard spend cap. 5400 s would have breached it.
+
+RENTAL
+------
+Provider          : vast.ai
+Instance ID       : <id>          (contract <id>, `success: true`)
+Offer / ask id    : 36346574
+Host ID           : <id>            (known-good US venue from past clean runs)
+Machine ID        : <id>
+Geolocation       : ", US" (vast reports country US, city blank); country_code US
+Verified tier     : verification = "verified"
+Reliability       : 0.9987 (offer reliability2)
+GPU               : NVIDIA H100 80GB HBM3   [SXM, as required -- NOT NVL/PCIe]
+                    81559 MiB, 132 SMs, compute capability 9.0,
+                    max SM boost clock 1980 MHz, persistence mode Enabled,
+                    PCIe link gen max 5, ECC on, 0 MiB in use at handover
+Driver version    : 580.126.20   (driver-reported CUDA 13.0)
+CPU (offer field) : cpu_name "Xeon(R) Platinum 8480+", cpu_cores 52,
+                    cpu_cores_effective 26.0
+CPU (from lscpu)  : "Intel(R) Xeon(R) Platinum 8480+", CPU(s) = 52, nproc = 52
+Host CPU RAM      : 453278 MB reported by vast; `free -g` total 442 GB
+Disk allocated    : 100 GB  (container overlay 100G total, 100G avail at run)
+inet_down (adv.)  : 13846.2 Mbit/s ; inet_up 1675.4 Mbit/s
+Egress/ingress    : $1.3e-06 /GB both directions -- effectively free image pull
+Price             : dph_base  $4.2600000 /h
+                    dph_total $4.2692593 /h  (GPU + disk, as billed)
+
+IMAGE
+-----
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+Confirmed on the running instance:
+  image_uuid = myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bba
+               ed58b0e196003a381e278c4f96a4b5f47
+  status_msg = "success, running myonie/routeweaver-moe_sha256_b11847c6adcb
+               2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47/ssh"
+Registry login: ~/.docker/config.json was read and the --login argument was
+composed INSIDE a Python subprocess. Subprocess stdout/stderr were scrubbed of
+the token AND of every prefix of the token of length >= 4 before display. The
+token was never echoed, never written to a file, never placed on a shell
+command line, and appears nowhere in any log or artifact.
+
+venv /opt/moe-compare/env-vllm verified BEFORE any bench work:
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+    torch.cuda props: NVIDIA H100 80GB HBM3, 132 SMs
+META line: {"device": "NVIDIA H100 80GB HBM3", "sm": 132, "torch": "2.10.0+cu128",
+            "cuda": "12.8", "vllm": "0.18.0", "soak_s": 0.0, "heat_every": 4,
+            "heat_iters": 4}
+
+SSH ROUTE
+---------
+Route used     : JUMP HOST  root@<ip> port 25424
+Key            : ~/.ssh/vast.ai  (ed25519, vast key id 1090181,
+                 SHA256:pKe0dQgXmnmv5aohCiLsrM3J3g9mGNRzX4JNXCvmaEA)
+Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+                 -o BatchMode=yes -o ConnectTimeout=25
+Fallbacks used : ONE key-rejection cycle was needed.
+                 * First jump-host attempt: "Permission denied (publickey)".
+                 * `vastai detach ssh 49825425 1090181` -> success.
+                 * `vastai attach ssh 49825425 1090181` -> REJECTED by this CLI
+                   build with the message "And welp, that just don't look
+                   right." This build's `attach ssh` takes the KEY TEXT, not the
+                   key id (usage: `vastai attach ssh instance_id ssh_key`).
+                 * `vastai attach ssh 49825425 "$(cat ~/.ssh/vast.ai.pub)"`
+                   -> {'success': True, 'msg': 'SSH key added to instance.'}
+                 * Jump route then worked on the first retry.
+                 DIRECT route was tried and FAILED: <ip>:<port>
+                 "Connection timed out" from cbicr-21. The clash ProxyCommand
+                 fallback was never needed. `reboot -y` was never attempted.
+                 The vast API was reachable directly; proxy_on was never needed.
+
+TIMELINE (local +08 / UTC in parens), 2026-09-04
+-------------------------------------------------
+13:29:5x (05:29)  market swept; 13 H100 offers enumerated; 36346574 selected
+13:30:2x (05:30)  create instance <id> on offer <id> -- rc 0
+13:30:35 (05:30)  billing watchdog armed, PID 3383974, budget 3300 s
+13:31:14 (05:31)  status loading -- image layers pulling, no auth/DNS error
+13:32:02 (05:32)  loading, layers downloading (status_msg advancing normally)
+13:33:36 (05:33)  loading, container apt phase
+13:34:24 (05:34)  status RUNNING -- 3 min 50 s from create to ready
+13:35:0x (05:35)  first SSH (jump) -> Permission denied (publickey)
+13:35:2x (05:35)  detach/attach key cycle (see SSH ROUTE); direct route timed out
+13:36:14 (05:36)  nvidia-smi gate PASS (H100 80GB HBM3 / 132 SM / 1980 MHz)
+13:36:3x (05:36)  torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0 gate PASS
+13:36:4x (05:36)  bench uploaded to /workspace/, md5 verified identical both ends
+13:36:59 (05:36)  bench launched (default knobs, detached w/ nohup, log tee'd
+                  to /workspace/results/h100_k64_run.log)
+13:38:34 (05:38)  "ALL DONE" observed -- ~95 s wall for 135 timed + 10 profiler
+                  cells including vLLM import and sm90 Triton JIT
+13:39:0x (05:39)  remote row counts verified 135 / 15 / 10; remote md5 taken
+13:39:1x (05:39)  4 files scp'd back; local md5 == remote md5 (4/4)
+13:39:24 (05:39)  credit read, then `vastai destroy instance <id> -y`
+13:39:3x (05:39)  instance confirmed GONE from `show instances`
+13:39:3x (05:39)  watchdog PID 3383974 killed by exact PID (never fired;
+                  watchdog.log has no entry for 49825425). No pkill-by-name
+                  was used. The sibling A100 leg's watchdog (PID 3384363,
+                  instance <id>) was left untouched.
+
+Total rental wall time: ~8 min 50 s (13:30:2x -> 13:39:24 local)
+Instances burned      : 0 -- ONE instance, first offer, produced data. No rotation.
+
+SPEND
+-----
+Credit before create      : $27.187178802016774   (13:29 +08)
+Credit just before destroy : $26.789608491076706   (13:39:24 +08)
+Credit settled             : $26.545301913076800   (stable across 13:50:20 and
+                             13:54:36 +08, two reads 4 min apart, agreeing to
+                             the last digit; 0 instances running at both reads)
+Account-level delta        : $0.641876888939974
+
+ATTRIBUTION CAVEAT: this account delta is NOT purely this leg. The A100 sibling
+leg (instance <id>, $0.9985/h, Czechia) was created ~13:31 +08 by another
+agent and billed to the SAME account until it was destroyed by its owner
+between 13:45 and 13:50 +08. Its ~15-19 min of runtime accounts for roughly
+$0.25-$0.32 of the $0.642.
+This leg's own charge, bounded by price x time:
+    from RUNNING to destroy  5 min 00 s @ $4.2692593/h = $0.356
+    from CREATE  to destroy  8 min 50 s @ $4.2692593/h = $0.629
+    -> $0.36-$0.63, consistent with the residual after the sibling's share.
+Expected <= $1.50 : MET.   Hard cap $4.00 : MET (used at most ~16% of cap).
+
+RUN INTEGRITY
+-------------
+CELLERR count : 0   (zero occurrences of "CELLERR" in h100_k64_run.log)
+Banners       : all five present and in order --
+                "===== qwen235b k64 =====" (log line 2)
+                "===== qwen30b k64 ====="  (line 37)
+                "===== dsv4flash k64 =====" (line 70)
+                "===== dsv4pro k64 ====="  (line 101)
+                "===== ds671b k64 ====="   (line 132)
+Terminator    : "ALL DONE" present (final log line)
+Row counts    : h100fused018_k64_time.jsonl  135 rows  [expected 135  OK]
+                  = 5 shapes x (14 grid + 7 resident + 6 dist) = 5 x 27
+                  per-shape 27/27/27/27/27; per-exp grid 70 / resident 35 / dist 30
+                h100fused018_k64_cfg.jsonl    15 rows  [expected 15   OK]
+                  = 5 shapes x e_local {32, 48, 64}
+                h100fused018_k64_kern.jsonl   10 rows  [expected 10   OK]
+                  = 5 shapes x {k48/a12288, k64/a16384}
+                h100_k64_run.log             160 lines
+
+NOTE ON "clk=" IN THE LOG (protocol observation, not an error)
+--------------------------------------------------------------
+This bench prints clk= ONLY on the SOAK line, and the SOAK is a strict no-op at
+the campaign default --soak-seconds 0. The per-cell stdout line format is
+  [shape/exp] K=.. A=.. <dist> r=1.5 e=.. cold=..ms warm=..ms bm=.. tiles=..
+with NO clk= field. The per-cell SM clock IS recorded, as the integer field
+"clock_khz" in every h100fused018_k64_time.jsonl row, so the clock record is
+complete -- it just lives in the JSONL rather than on stdout. Nothing was
+changed to work around this.
+
+SM CLOCK (from clock_khz, all 135 timed rows)
+----------------------------------------------
+min 1380 kHz, max 1980 kHz (max SM boost = 1980 MHz, so max = 100% of boost)
+43 cells at 1980, 15 at 1965; 60/135 at >= 1950; 67/135 at >= 1900.
+The dips are NOT a first-cell ramp artifact -- the first cell of every shape
+ran at 1965-1980. They correlate with CELL SIZE and with the running heat of
+the campaign: within each shape the small-A cells sit at 1965-1980 and the
+large-A cells fall away, e.g. qwen235b grid K=48: A=48/192/768/3072 all 1980,
+then A=12288 -> 1845, A=49152 -> 1635, A=98304 -> 1710. The smallest shape
+(qwen30b, 2048x768) held 1965-1980 for all 27 of its cells. The heaviest shape
+(dsv4pro, 7168x3072) reached the campaign minimum 1380 at K=64 A=65536 and at
+resident K=8 e=64. Full histogram (kHz: count):
+  1380:2 1425:1 1440:1 1470:2 1485:2 1500:3 1515:1 1545:4 1560:1 1575:1 1590:1
+  1605:1 1620:3 1635:1 1650:2 1680:4 1710:2 1740:4 1770:8 1785:3 1800:3 1815:4
+  1830:4 1845:3 1860:2 1875:4 1890:1 1905:4 1920:1 1935:2 1950:2 1965:15 1980:43
+Reported as measurement, without judgement -- gating is the orchestrator's call.
+
+vLLM CONFIG-SOURCE LOG LINES (informational)
+---------------------------------------------
+Eleven "Using default MoE config ... Config file not found" warnings, one per
+(E, N) pair first seen, for E in {32, 48, 64} x N in {768, 1536, 2048, 3072},
+EXCEPT E=64,N=1536, for which the image DOES ship a tuned config and vLLM
+logged instead:
+  INFO ... "Using configuration from .../configs/E=64,N=1536,
+  device_name=NVIDIA_H100_80GB_HBM3.json for MoE layer."
+That single tuned file is why the qwen235b e_local=64 band table has 14 bands
+while every other (shape, e_local) row has the usual 7 -- see below.
+Two benign FutureWarnings (`self_cuda_time_total` deprecated) and one benign
+torch profiler UserWarning (profiler clears events per cycle) also appear.
+
+CONFIG-SELECTOR BAND IDENTITY CHECK (e_local = 32)
+---------------------------------------------------
+Compared: the 5 e_local=32 rows of results/h100fused018_k64_cfg.jsonl (this run)
+against the 5 e_local=32 rows of results/h100fused018_cfg.jsonl (the existing
+H100 K<=32 campaign, dated 2026-08-12).
+  qwen235b   bands substring byte-identical: True   (1199 bytes both)
+  qwen30b    bands substring byte-identical: True   (1199 bytes both)
+  dsv4flash  bands substring byte-identical: True   (1199 bytes both)
+  dsv4pro    bands substring byte-identical: True   (1199 bytes both)
+  ds671b     bands substring byte-identical: True   (1199 bytes both)
+  -> the e_local=32 BAND TABLE reproduces BYTE-FOR-BYTE on all 5 shapes,
+     7 bands each, identical edges and identical Triton cfg dicts.
+The FULL JSONL LINES are NOT byte-identical, for one non-band reason only: the
+k64 bench writes three extra META keys into every cfg row ("soak_s": 0.0,
+"heat_every": 4, "heat_iters": 4) that the 2026-08-12 file does not carry.
+Every other field (shape, elocal, topk, device, sm, torch, cuda, vllm) matches.
+
+NEW-DOMAIN BAND TABLES (e_local = 48 / 64), for the record
+-----------------------------------------------------------
+e_local=48, ALL 5 shapes, 7 bands, identical to each other and to the e=32 table
+except the last split moves to 6191/6192:
+  1-32:16x64x128/g1/w4/s4 | 33-64:32x64x128/g1/w4/s3 | 65-96:32x128x64/g1/w4/s3
+  | 97-128:64x128x64/g1/w4/s3 | 129-512:64x128x64/g1/w8/s3
+  | 513-6191:128x128x64/g1/w8/s3 | 6192-131072:128x128x64/g16/w8/s3
+e_local=64, 4 of 5 shapes (qwen30b, dsv4flash, dsv4pro, ds671b), 7 bands, split
+at 8255/8256:
+  1-32:16x64x128/g1/w4/s4 | 33-64:32x64x128/g1/w4/s3 | 65-96:32x128x64/g1/w4/s3
+  | 97-128:64x128x64/g1/w4/s3 | 129-512:64x128x64/g1/w8/s3
+  | 513-8255:128x128x64/g1/w8/s3 | 8256-131072:128x128x64/g16/w8/s3
+e_local=64, qwen235b ONLY -- 14 bands, from the shipped tuned file
+E=64,N=1536,device_name=NVIDIA_H100_80GB_HBM3.json:
+  1-1:16x256x128/g16/w4/s3 | 2-3:16x64x128/g16/w4/s4 | 4-6:16x64x256/g16/w4/s3
+  | 7-12:16x32x256/g1/w4/s2 | 13-20:16x32x128/g16/w4/s5
+  | 21-28:16x128x256/g32/w4/s2 | 29-80:16x256x128/g1/w4/s3
+  | 81-112:32x256x128/g1/w4/s3 | 113-192:32x128x128/g1/w4/s3
+  | 193-384:64x64x64/g1/w4/s3 | 385-768:128x128x64/g1/w8/s3
+  | 769-2560:128x256x64/g1/w8/s4 | 2561-3584:128x256x64/g32/w8/s4
+  | 3585-131072:128x256x64/g1/w8/s4
+
+QUICK-LOOK (reported WITHOUT judgement; the orchestrator gates)
+----------------------------------------------------------------
+Grid cells, cold MEDIAN in microseconds, beside the orchestrator's existing
+H100 K=32 B=1 anchors (qwen235b ~415 us, ds671b ~936 us):
+
+  shape        K   B      A   rows R   cold_med_us   warm_med_us  tiles  BLOCK_M   clk
+  qwen235b    48   1     48       32         633.2         622.3     48       16  1980
+  qwen235b    48   4    192      128         672.7         664.3     48       64  1980
+  qwen235b    64   1     64       43         841.6         833.6     64       16  1980
+  qwen235b    64   4    256      171         854.0         844.4     64       32  1980
+  ds671b      48   1     48       32        1429.3        1418.8     48       16  1965
+  ds671b      48   4    192      128        1494.5        1486.8     48       64  1980
+  ds671b      64   1     64       43        1885.8        1877.4     64       32  1965
+  ds671b      64   4    256      171        1981.2        1972.0     64       64  1980
+  Existing K=32 B=1 anchors for reference: qwen235b 415 us, ds671b 936 us.
+  All eight rows ran with clk at 1965-1980 (>= 99% of the 1980 MHz boost).
+
+RETRIEVED FILES (md5 remote == local, 4/4) -> <local>
+----------------------------------------------------------------------------------------
+  5ff34d329ff3f49527eb2c83a82c5f58   h100fused018_k64_cfg.jsonl     15 rows
+  77ec81b508869d928bff6b5205007063   h100fused018_k64_kern.jsonl    10 rows
+  1e2183908fceab1b34547c686cb00a09   h100fused018_k64_time.jsonl   135 rows
+  118ca95c2e9b81524be8da7ddff6ee6b   h100_k64_run.log              160 lines
+None of these four basenames existed locally before retrieval (checked
+immediately before scp; the loop aborts if any target exists). No pre-existing
+local file was read-modified or overwritten by this run.
+
+================================================================================
+Receipt written 2026-09-04 (+08) by the FUSED018 K=48/64 procurement+execution
+agent. Instance destroyed and confirmed gone; watchdog killed by exact PID.
+No pass/fail judgement on the science is made here.

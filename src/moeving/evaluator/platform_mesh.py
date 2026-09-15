@@ -25,7 +25,7 @@ import numpy as np
 
 from moeving.evaluator.comm.port_fluid import PortResourceUse
 from moeving.evaluator.comm.port_resource_graph import ResourceGraphPortFluidA2ACompletion
-from moeving.evaluator.compute.fused_wave import wave_profile_sha256
+from moeving.evaluator.compute.fused_wave import card_profile_path, wave_profile_sha256
 from moeving.evaluator.compute.rank_service import Vllm018FusedRankService
 from moeving.evaluator.mesh import (
     BalancedXYRouting,
@@ -45,7 +45,6 @@ from moeving.evaluator.platform_pcie import (
 
 PROFILE_ROOT = Path(__file__).with_name("profiles")
 MESH_PROFILE_DIR = PROFILE_ROOT / "mesh"
-DEFAULT_MESH_CORE_PROFILE = MESH_PROFILE_DIR / "wafer_core_a100_2310.json"
 
 LINK_BYTES_PER_NS = 160.0
 STARTUP_NS = 100.0
@@ -174,7 +173,7 @@ class MeshBindingSpec:
 
     card: str = "a100"
     shape: str = "qwen235b"
-    core_profile: str | None = None  # None -> packaged wafer core profile
+    core_profile: str | None = None  # None -> packaged card profile of ``card``
     route: str = "xy"
     solver: str = "k3"  # "k3" | "exact"
     fixed_iterations: int = 3
@@ -199,7 +198,7 @@ class MeshBindingSpec:
 
     @property
     def core_profile_path(self) -> Path:
-        return (DEFAULT_MESH_CORE_PROFILE if self.core_profile is None else Path(self.core_profile)).resolve()
+        return (card_profile_path(self.card) if self.core_profile is None else Path(self.core_profile)).resolve()
 
 
 def _k3_twin(reference: ResourceGraphPortFluidA2ACompletion):
@@ -290,7 +289,6 @@ def rank_link_rates(paths, capacity) -> tuple[float, float]:
 
 
 __all__ = [
-    "DEFAULT_MESH_CORE_PROFILE",
     "HOP_NS",
     "LINK_BYTES_PER_NS",
     "MESH_SHAPES",

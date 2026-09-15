@@ -16,7 +16,10 @@ from functools import lru_cache
 from pathlib import Path
 
 __all__ = [
-    "DEFAULT_WAVE_PROFILE",
+    "CARD_PROFILE_DIR",
+    "load_wave_profile",
+    "card_profile_path",
+    "resolve_profile_path",
     "WAVE_PROFILE_SCHEMA",
     "FusedVllm018WavePrediction",
     "predict_fused_vllm018_wave_rank",
@@ -25,7 +28,33 @@ __all__ = [
 
 
 WAVE_PROFILE_SCHEMA = "fused018_wave_rank_profile_v1"
-DEFAULT_WAVE_PROFILE = Path(__file__).resolve().parents[1] / "profiles" / "wave_profiles.json"
+CARD_PROFILE_DIR = Path(__file__).resolve().parents[1] / "profiles" / "cards"
+
+
+def card_profile_path(card: str) -> Path:
+    """Packaged ``profiles/cards/<card>.json`` for a calibrated card id."""
+
+    key = str(card).strip().lower()
+    path = CARD_PROFILE_DIR / f"{key}.json"
+    if not path.is_file():
+        available = sorted(p.stem for p in CARD_PROFILE_DIR.glob("*.json"))
+        raise ValueError(f"no packaged card profile for {card!r}; available: {available}")
+    return path
+
+
+def resolve_profile_path(value: str | Path, *, base_dir: str | Path | None = None) -> Path:
+    """Resolve a profile reference: absolute, packaged-relative, or relative to ``base_dir``."""
+
+    raw = Path(value)
+    candidates = [raw] if raw.is_absolute() else [
+        CARD_PROFILE_DIR.parent / raw,
+        *( [Path(base_dir) / raw] if base_dir is not None else [] ),
+        raw,
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+    raise FileNotFoundError(f"profile not found: {value}")
 
 
 @dataclass(frozen=True)
@@ -77,12 +106,18 @@ def _load_profile(path: str) -> dict:
     return blob
 
 
+def load_wave_profile(path: str | Path) -> dict:
+    """Load (cached) a ``fused018_wave_rank_profile_v1`` JSON."""
+
+    return _load_profile(str(Path(path).resolve()))
+
+
 @lru_cache(maxsize=4)
 def _profile_sha256(path: str) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def wave_profile_sha256(path: str | Path = DEFAULT_WAVE_PROFILE) -> str:
+def wave_profile_sha256(path: str | Path) -> str:
     return _profile_sha256(str(Path(path).resolve()))
 
 
@@ -182,7 +217,7 @@ def predict_fused_vllm018_wave_rank(
     *,
     received_rows: int | None = None,
     resident_slots: int | None = None,
-    profile: str | Path = DEFAULT_WAVE_PROFILE,
+    profile: str | Path,
 ) -> FusedVllm018WavePrediction:
     """Predict one rank's fused Core using measured config-aware CTA waves."""
 

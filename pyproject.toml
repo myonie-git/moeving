@@ -14,7 +14,11 @@ dependencies = ["numpy>=1.24"]
 [project.optional-dependencies]
 fast = ["numba>=0.57"]
 floor = ["scipy>=1.10"]
+calib = ["scipy>=1.10"]
 dev = ["pytest>=7.4", "ruff>=0.5"]
+
+[project.scripts]
+moeving-calibrate = "moeving.calib.cli:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
@@ -23,7 +27,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-"moeving.evaluator" = ["profiles/**/*.json", "profiles/**/*.jsonl", "profiles/**/*.csv", "profiles/**/SHA256SUMS"]
+"moeving.evaluator" = ["profiles/**/*.json"]
 
 [tool.ruff]
 target-version = "py310"

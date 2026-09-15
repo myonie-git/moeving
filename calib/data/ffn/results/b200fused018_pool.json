@@ -1,0 +1,16 @@
+{
+  "card": "b200",
+  "written": "2026-09-06",
+  "add": [
+    {
+      "prefix": "b200fused018_tk6",
+      "tag": "main",
+      "reason": "top-k 6 shapes measured in the same B200 session (bench_fused018_tk6.py md5 da0a77982f4326bcc1d731d7dc9a639c)"
+    },
+    {
+      "prefix": "b200fused018_tk6k64",
+      "tag": "k64",
+      "reason": "K=48/64 cells of the two top-k-6 shapes, same session (bench_fused018_k64_tk6.py md5 d8a224933532ffc913da7b267e14d82b)"
+    }
+  ]
+}

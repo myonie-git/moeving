@@ -1,0 +1,290 @@
+================================================================================
+FUSED018 TRANSFERABILITY CAMPAIGN — RTX 5090 (Blackwell consumer, sm_120)
+Receipt / provenance record
+================================================================================
+ALL TIMESTAMPS ARE UTC (single timezone used throughout this receipt).
+Local operator timezone was UTC+08; 17:50 UTC == 01:50 (+1d) local.
+
+--------------------------------------------------------------------------------
+1. OUTCOME SUMMARY
+--------------------------------------------------------------------------------
+GATE A (hardware + sm_120 stack) : PASS  — see verdict in section 7
+GATE B (protocol calibration)    : PASS  — settle probe + floor bench completed
+GATE C (full campaign)           : PASS  — all 5 shapes, 765 rows, 0 CELLERR, ALL DONE
+Instances used                   : 2 (first one stalled on image pull, destroyed)
+Total spend                      : $1.4898  (cap $4.00)
+
+--------------------------------------------------------------------------------
+2. INSTANCE #1 — FAILED / STALLED IMAGE PULL (no science produced)
+--------------------------------------------------------------------------------
+instance id            <id>
+offer id               <id>
+machine_id             <id>
+host_id                <id>
+geolocation            (unspecified), US
+gpu                    RTX 5090, 32607 MiB (never reached a usable container)
+cpu_name               AMD EPYC 7K62 48-Core Processor
+verification           verified
+hosting_type           0 (community)
+driver_version         580.159.03   cuda_max_good 13.0
+advertised inet_down   1270.4 Mbps
+$/h                    $0.5204/h (dph_total, incl. 100 GB storage)
+created                2026-08-27 15:44:21 UTC
+destroyed              2026-08-27 17:15:0x UTC
+elapsed                ~91 min, entirely in actual_status=loading
+failure mode           Docker image pull WEDGED. status_msg remained byte-identical
+                       ("...: Pulling from myonie/routeweaver-moe") for the full 91 min
+                       with no layer ever completing. cpu_util stayed 0.0, disk_usage
+                       stayed -1, and `vastai logs` returned
+                       "Error response from daemon: No such container: C.48911200"
+                       (container never created => pull never finished).
+                       NOT a slow link: the host advertises 1270 Mbps, on which a 37 GB
+                       pull should take ~4 min. Confirmed retroactively by instance #2,
+                       whose status_msg DID advance layer-by-layer ("<id>: Pull complete").
+note                   No auth error at any point — the private-registry login worked;
+                       the pull was authenticated and simply never progressed.
+
+--------------------------------------------------------------------------------
+3. INSTANCE #2 — THE CAMPAIGN INSTANCE (all results come from this machine)
+--------------------------------------------------------------------------------
+instance id            <id>
+offer id               <id>
+machine_id             <id>
+host_id                <id>
+geolocation            Germany, DE
+verification           verified
+hosting_type           1 (datacenter)
+reliability2           0.9986511
+gpu                    NVIDIA GeForce RTX 5090
+gpu_frac               0.25 (1 of 4 GPUs on the machine; the GPU itself is exclusive)
+cpu_name               AMD EPYC 9V74 80-Core Processor (40 effective cores)
+cpu_ram                386406 MiB
+mobo                   K14PA-U12 Series
+pcie_bw                49.7 (Gen5)
+disk                   100 GB allocated, NVMe, host disk_bw ~10023 MB/s
+inet_down / up         6612.0 / 2375.4 Mbps
+driver_version         595.84
+cuda_max_good          13.2
+$/h                    $0.9464444/h dph_total  (= $0.9186667 base + $0.20 storage)
+image                  myonie/routeweaver-moe@sha256:
+                       b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+venv                   /opt/moe-compare/env-vllm
+
+created                2026-08-27 17:15:57 UTC
+reached running        2026-08-27 17:30:04 UTC   (14 min 07 s image pull — healthy)
+GATE A stack probe     2026-08-27 17:31    UTC
+GATE A smoke           2026-08-27 17:31–17:32 UTC
+GATE B (settle+floor)  2026-08-27 17:33:20 – 17:39:29 UTC
+GATE C (full campaign) 2026-08-27 17:40:22 – 17:46:39 UTC  (~6.3 min; budget was 60 min)
+retrieval              2026-08-27 17:47–17:49 UTC
+destroyed              2026-08-27 17:50:18 UTC
+billed wall time       ~34.4 min
+
+--------------------------------------------------------------------------------
+4. SSH ROUTE
+--------------------------------------------------------------------------------
+route used             DIRECT (worked first try, no key re-attach / reboot needed)
+                       ssh -i ~/.ssh/vast.ai -p <port> root@<ip>
+                            -o StrictHostKeyChecking=no
+public_ipaddr          <ip>
+container 22/tcp ->    host port <port>
+jump-host alternative  ssh2.vast.ai:<port>  (available, not needed)
+proxy                  none required; direct connectivity to vast.ai worked throughout
+
+--------------------------------------------------------------------------------
+5. GPU / STACK IDENTIFICATION (verbatim probe output)
+--------------------------------------------------------------------------------
+Command:
+  /opt/moe-compare/env-vllm/bin/python -c "import torch;p=torch.cuda.get_device_properties(0);
+  print(p.name,p.multi_processor_count,f'cc{p.major}.{p.minor}',p.total_memory//2**20,'MiB',
+  'smem_optin',p.shared_memory_per_block_optin);import vllm,triton;
+  print(torch.__version__,vllm.__version__,triton.__version__)"
+
+Output (verbatim, 2 lines):
+  NVIDIA GeForce RTX 5090 170 cc12.0 32110 MiB smem_optin 101376
+  2.10.0+cu128 0.18.0 3.6.0
+
+Parsed:
+  device                NVIDIA GeForce RTX 5090
+  SM count              170            (expected ~170 — MATCHES)
+  compute capability    cc12.0         (expected cc12.0 — MATCHES)
+  total_memory (torch)  32110 MiB      (nvidia-smi reports 32607 MiB; torch figure is
+                                        net of reserved memory — expected ~32607, close)
+  smem_optin            101376 bytes = 99.0 KiB   *** KEY NUMBER ***
+                        for contrast: A100 = 166912, H100 = 232448
+  torch                 2.10.0+cu128
+  vllm                  0.18.0
+  triton                3.6.0
+  driver (nvidia-smi)   595.84
+
+sm_120 compatibility warnings: NONE. torch printed no "sm_120 is not compatible",
+no "no kernel image is available", and no arch/PTX/cubin warning of any kind.
+
+--------------------------------------------------------------------------------
+6. SCRIPTS (uploaded unmodified; remote md5 == local md5, verified both ends)
+--------------------------------------------------------------------------------
+7c4715d04de7c49c34060fe7cc857311  bench_fused018.py
+49f4d67144ed30153236fa741ee9d9ec  bench_fused018_floor.py
+1cd034b280aa5e57de6248588f0ff270  probe_clock_settle.py
+No script was edited. Nothing was installed, upgraded, or otherwise changed inside
+the frozen image. The venv /opt/moe-compare/env-vllm was used exactly as shipped.
+
+--------------------------------------------------------------------------------
+7. GATE A VERDICT
+--------------------------------------------------------------------------------
+VERDICT: PASS — CLEAN.
+
+The pre-registered make-or-break risk (vLLM 0.18.0 / torch 2.10.0+cu128 / triton 3.6.0
+never validated on sm_120) DID NOT MATERIALIZE on this card.
+
+  - Hardware confirmed RTX 5090, cc12.0, 170 SM, driver 595.84.
+  - smem_optin is 101376 B (99 KiB) — only 61% of A100's 166912 B and 44% of H100's
+    232448 B, exactly the predicted Blackwell-consumer value.
+  - Smoke run (--shapes qwen235b --max-a 2048): timed rows produced across every
+    family (grid/fine8/fine1/dist/ratio/resident); printed "ALL DONE".
+  - ZERO triton compile errors.
+  - ZERO "out of resource: shared memory" errors.
+  - ZERO PTX / cubin / arch errors.
+  - ZERO CELLERR in all three smoke output files.
+  The prediction that ~1/3 of configs would exceed the 99 KB shared-memory budget did
+  not produce any visible error: triton absorbed it silently (consistent with it
+  auto-reducing num_stages). No workaround was applied or needed.
+
+Only non-fatal messages observed anywhere in the campaign:
+  (a) vllm fused_moe.py:<port> "Using default MoE config. Performance might be
+      sub-optimal! Config file not found at .../E=<n>,N=<n>,
+      device_name=NVIDIA_GeForce_RTX_5090.json"
+      -> benign: the frozen image simply ships no pre-tuned MoE config for a 5090.
+         Expected for any device new to the image; not an error.
+  (b) torch/profiler/profiler.py:217 UserWarning: "Profiler clears events at the end
+      of each cycle..." (benign)
+  (c) bench_fused018.py:327 FutureWarning: "`self_cuda_time_total` is deprecated.
+      Use `self_device_time_total` instead." (benign)
+
+--------------------------------------------------------------------------------
+8. GATE B — PROTOCOL CALIBRATION
+--------------------------------------------------------------------------------
+probe_clock_settle.py --seconds 300:
+  settle_s              5.5
+  steady_mhz            2880.0
+  peak_mhz              2902.0
+  steady_over_peak      0.992
+  final_temp_c          70.0
+  final_power_w         496.98
+  RECOMMEND             --soak-seconds 18      <-- value used for GATE C
+  device line           DEVICE NVIDIA GeForce RTX 5090 | SM 170 | cc 12.0 |
+                        smem/block_optin 101376 B
+
+  Thermal behaviour: the card did NOT throttle meaningfully. Clock fell only from a
+  2902 MHz peak to a 2880 MHz steady state (99.2% of peak) and held 2880 MHz flat from
+  t=75 s to t=297 s. Power rose 455.9 W -> 496.98 W and temperature 51 C -> 70 C, both
+  plateauing. Steady power ~497 W sits well below the 575 W board limit, and 70 C is
+  far from the thermal cap. This is a datacenter-cooled (hosting_type=1) chassis; the
+  brief's expectation of "meaningful throttling" on a 575 W consumer card was NOT
+  observed on this host.
+
+bench_fused018_floor.py --rounds 4 --reps 15 (run immediately after the probe):
+  285 cells built
+  round 0: 5.4s / round 1: 5.0s / round 2: 4.9s / round 3: 4.9s
+  ALL DONE  phase_spread p50=1.026 max=9.532
+  output: rtx5090fused018_floor.jsonl (285 lines, all 5 shapes)
+
+--------------------------------------------------------------------------------
+9. GATE C — FULL CAMPAIGN
+--------------------------------------------------------------------------------
+command   /opt/moe-compare/env-vllm/bin/python bench_fused018.py \
+            --out-prefix /workspace/results/rtx5090fused018 --soak-seconds 18
+soak used 18   (from the GATE B RECOMMEND line)
+matrix    default, unreduced; --max-a NOT lowered
+
+META {"device": "NVIDIA GeForce RTX 5090", "sm": 170, "torch": "2.10.0+cu128",
+      "cuda": "12.8", "vllm": "0.18.0", "soak_s": 18.0, "heat_every": 4,
+      "heat_iters": 4}
+
+CELLERR count        0
+distinct CELLERR     (none — no error taxonomy to report)
+traceback/oom/ptx    none
+"ALL DONE" printed   YES
+
+row counts   rtx5090fused018_time.jsonl  765
+             rtx5090fused018_cfg.jsonl    20
+             rtx5090fused018_kern.jsonl   50
+
+shape coverage (all 5 present, perfectly balanced at 153 rows each):
+  qwen235b 153 | qwen30b 153 | dsv4flash 153 | dsv4pro 153 | ds671b 153
+family coverage:
+  grid 240 | fine8 280 | fine1 130 | dist 60 | ratio 40 | resident 15
+
+clock range over the 765 timed cells (field clock_khz, values are MHz):
+  min 2640 | max 2932 | median 2887 | mean 2879.5 | p01 2812 | p99 2902
+  fraction of cells below 2800 MHz: 0.39%
+  -> consistent with the GATE B steady state of 2880 MHz; the run was clock-stable.
+
+wall time  ~6.3 min (17:40:22 -> 17:46:39 UTC), far inside the 60 min budget.
+
+--------------------------------------------------------------------------------
+10. RETRIEVED FILES (md5 verified remote == local)
+--------------------------------------------------------------------------------
+31d4fbbf09ac8c7f75c81ea62db7e1f8  rtx5090fused018_time.jsonl
+c8cf43f2c550253bcf339ed5164cbbb4  rtx5090fused018_cfg.jsonl
+11dae754ddaa6f872b73d4f0b140b66e  rtx5090fused018_kern.jsonl
+2a6052420d6cac5a3d2c86e223dc0de9  rtx5090fused018_floor.jsonl
+c6e09832a695300242f9cac7e1048738  rtx5090_clock_settle.json
+a82b49f04cac86804003aed7d17c1887  rtx5090_run.log
+225eb4e862f0f83aa9e7ebb5d4a4aa68  rtx5090_clock_settle.log
+
+all landed in <local>
+
+NAMING DEVIATION (deliberate, to avoid destroying sibling data):
+  The brief asked for the clock-settle log to land as "clock_settle.log". That exact
+  filename did NOT exist at pre-flight (checked 2026-08-27 15:4x UTC) but DID exist by
+  retrieval time (17:47 UTC) — it had been written at 16:29 UTC by the concurrent
+  RTX 3090 sibling leg (its first line reads
+  "DEVICE NVIDIA GeForce RTX 3090 | SM 82 | cc 8.6 ...", RECOMMEND --soak-seconds 17).
+  Overwriting it would have destroyed that leg's artifact, and the brief also says to
+  abort rather than overwrite something else. The 5090 log was therefore landed as
+  rtx5090_clock_settle.log, matching the convention the RTX PRO 6000 leg already used
+  (rtxpro6000_clock_settle.log). The 3090's clock_settle.log was left byte-identical
+  (md5 d3ecc2548a8a355fd0e7790659f493b4, re-verified after the copy).
+
+--------------------------------------------------------------------------------
+11. BILLING
+--------------------------------------------------------------------------------
+credit before   $32.725994677916674   (2026-08-27 ~15:40 UTC, pre-procurement)
+credit after    $31.236241072716610   (2026-08-27  17:50 UTC, post-destroy)
+total spent     $1.489753605200064
+  ~$0.79 of that was instance #1 (the 91 min wedged pull that produced nothing)
+  ~$0.54 was instance #2 (the successful 34.4 min campaign)
+spend cap       $4.00  — not approached
+expected        ~$1.00 — modest overrun, entirely attributable to the wedged host
+
+--------------------------------------------------------------------------------
+12. CLOSE-OUT
+--------------------------------------------------------------------------------
+instance <id> destroyed, absence confirmed via vastai show instances --raw
+instance <id> destroyed, absence confirmed via vastai show instances --raw
+account instance count at close: 0
+watchdog #1 PID 192958 (7200 s budget) — identity verified, killed by exact PID
+watchdog #2 PID 456344 (7200 s budget) — identity verified, killed by exact PID
+no watchdog processes remain; no pkill-by-name was ever used
+
+CONCURRENT-TENANT NOTE: during procurement an instance <id> (RTX 3090, machine
+<id>, host <id>, same image) appeared on this account 23 s after mine. It was NOT
+created by this campaign and was left untouched; it had disappeared on its own by
+16:35 UTC. Both watchdogs were bound to exact instance ids, so neither could have
+affected it.
+================================================================================
+
+--------------------------------------------------------------------------------
+ADDENDUM — billing settlement drift (recorded 2026-08-27 17:55 UTC)
+--------------------------------------------------------------------------------
+vast.ai continues to settle storage/usage charges for a short period after destroy.
+Credit re-read a few minutes after teardown: $31.207901151716612, i.e. total spend
+settled to ~$1.5181 rather than the $1.4898 captured at the 17:50 UTC destroy instant.
+Both figures are far inside the $4.00 cap. The section 11 numbers are the values as of
+the destroy timestamp; this addendum is the later settled figure.
+
+Cross-leg observation (fact, no interpretation): the RTX 3090 sibling leg's log in this
+same directory also reports smem/block_optin 101376 B. The 99 KiB opt-in shared-memory
+limit is therefore common to the consumer parts (cc 8.6 and cc 12.0) in this image,
+and is what distinguishes them from A100 (166912 B) and H100 (232448 B).

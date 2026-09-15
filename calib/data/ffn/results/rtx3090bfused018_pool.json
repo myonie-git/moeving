@@ -1,0 +1,23 @@
+{
+  "card": "rtx3090b",
+  "written": "2026-09-04",
+  "add": [
+    {
+      "prefix": "rtx3090bfused018_k64s",
+      "tag": "k64",
+      "reason": "same-session K64 run captured right after the stock-350W main matrix re-baseline (host 74292). VERIFIED 2026-09-04: the earlier separate-session rtx3090bfused018_k64_* agrees with it key-by-key to 0.06% median / 3.3% max (same host, same 350 W limit, clock medians 1800/1800 MHz), so BOTH stay pooled; duplicate keys resolve to the same-session file (loaded later)."
+    },
+    {
+      "prefix": "rtx3090bfused018_tk6",
+      "tag": "main",
+      "reason": "top-k 6 supplement 2026-09-04: main-matrix cells of the two DeepSeek-V4 shapes re-benchmarked as separate shapes dsv4flash_tk6 / dsv4pro_tk6 (bench_fused018_tk6.py md5 da0a77982f4326bcc1d731d7dc9a639c (v2))"
+    },
+    {
+      "prefix": "rtx3090bfused018_tk6k64",
+      "tag": "k64",
+      "reason": "top-k 6 supplement: K=48/64 cells of the two top-k-6 shapes (bench_fused018_k64_tk6.py md5 d8a224933532ffc913da7b267e14d82b)"
+    }
+  ],
+  "note": "rtx3090 (250 W-capped host 87657, 2026-08-27) is NOT poolable with this tag: -9.6% median / -19% max cell-by-cell at +15% clock; it stays archived under its own tag.",
+  "written_tk6": "2026-09-04"
+}

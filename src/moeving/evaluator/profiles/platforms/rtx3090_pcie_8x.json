@@ -5,7 +5,7 @@
   "kind": "pcie_numa_wpf",
   "world_size": 8,
   "card": "rtx3090",
-  "core_profile": "pcie_rtx3090/fused018_rtx3090_350w.json",
+  "card_profile": "cards/rtx3090.json",
   "topology": "numa",
   "node_by_rank": [
     0,
@@ -20,17 +20,10 @@
   "host_bytes_per_ns": 19.183346345154888,
   "endpoint_bytes_per_ns": 25.0,
   "solver": "exact",
+  "report_solver": "exact",
   "fixed_iterations": 3,
-  "shape_by_model": {
-    "qwen30b": "qwen30b",
-    "qwen235b": "qwen235b",
-    "deepseek671b": "ds671b",
-    "hunyuan_hy3": "hy3",
-    "dsv4flash": "dsv4flash_tk6"
-  },
   "contract": {
     "phase_release": "rank_ready",
     "schedule": "settled"
-  },
-  "report_solver": "exact"
+  }
 }

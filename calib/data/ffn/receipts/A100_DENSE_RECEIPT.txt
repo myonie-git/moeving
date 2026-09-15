@@ -1,0 +1,443 @@
+FUSED018 DENSE PER-EXPERT SWEEP -- A100-SXM4-80GB PROCUREMENT & RUN RECEIPT
+===========================================================================
+All wall-clock timestamps below are Asia/Shanghai (UTC+08:00) unless the line
+says UTC. The rented box ran on UTC; instance-side stamps are therefore UTC and
+are annotated as such (UTC+08 = UTC + 8h). Session date 2026-09-06.
+
+Data tag: a100. Purpose: measure the batch-efficiency sawtooth of the vLLM 0.18
+fused MoE kernel for shape qwen235b (hidden 4096, inter 1536, E_global 128,
+top-k 8) at K=8 and K=32 on a DENSE tokens-per-expert grid. These cells are an
+OUT-OF-SAMPLE test of the calibrated wave/tile model -- they are not pooled into
+the fit.
+
+RENTALS (1 of the 3 allowed; spend cap $3.00, expected ~$0.6)
+-------------------------------------------------------------
+RENTAL 1 -- USED FOR ALL RESULTS, NO ROTATION NEEDED
+provider              vast.ai
+offer id              <id>
+instance / contract   <id>
+machine_id            <id>
+host_id               <id>
+geolocation           Sweden, SE
+verification          verified      reliability2 0.9985896
+price                 dph_base $1.0533333/h ; storage_total_cost $0.0351852/h ;
+                      dph_total $1.0885185/h (as billed, 100 GB disk)
+gpu_frac              0.125  (1 of an 8-GPU host)
+image                 myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+                      (vast image_uuid field confirms the digest, exact match)
+disk requested        100 GB  (overlay 100G, 1% used)
+onstart-cmd           mkdir -p /workspace/results
+label                 fused018-dense-a100
+docker login          composed INSIDE a python subprocess from ~/.docker/config.json
+                      (base64 auth decoded in-process, passed as a single
+                      --login '-u <user> -p <token> docker.io' argv element, and
+                      scrubbed from every printed stream). The token appears in no
+                      output, no log and no file produced by this leg.
+
+VENUE SEARCH -- BOTH PREFERRED MACHINES UNAVAILABLE, FALLBACK RULE APPLIED
+--------------------------------------------------------------------------
+Preference #1  host <id> / machine <id> (Taiwan, the tk6 venue)
+               polled 4 times -- 16:09:35, 16:11:01, 16:11:39, 16:12:16 --
+               ZERO offers on every poll. Not on the market at all.
+Preference #2  host <id> / machine <id> (Czechia, the K64 venue)
+               machine <id> returned ZERO offers on all 4 polls. Host <id>
+               DID have a rentable A100-SXM4-80GB, offer <id> on machine
+               <id> ($0.9493/h), but that is a DIFFERENT machine from the
+               known-good 146514: driver 525.125.06 / cuda_max_good 12.0 (vs
+               146514's 580.173.02 / 13.0) and disk_bw 105 MB/s (vs 3116).
+               The "known-good" property of preference #2 attaches to machine
+               <id>, not to the host, and driver 525 is the bare floor for a
+               torch cu128 stack. It was therefore NOT treated as preference #2
+               and the brief's general fallback was used instead.
+
+  SEARCH-SYNTAX NOTE (worth recording for the next leg): on vastai CLI 1.3.0 the
+  A100 80 GB offers are NOT matched by `gpu_name=A100_SXM4_80GB` -- the field
+  value is the plain family name "A100 SXM4", so the query key is
+  `gpu_name=A100_SXM4` and the 40 GB and 80 GB parts must be separated by the
+  `gpu_ram` field afterwards. Also `gpu_ram` in a SEARCH FILTER is in GB
+  (`gpu_ram>=79`), while `gpu_ram` in a returned OFFER is in MB (81920).
+  Querying `gpu_name=A100_SXM4_80GB` or `gpu_ram>=79000` both return 0 offers
+  silently, which reads exactly like an empty market.
+
+  Full eligible A100-SXM4-80GB market at 16:09:35 (verified, num_gpus=1,
+  gpu_ram 81920, disk >= 100 GB, dph_total <= $1.5):
+    off 7041905   mach 11611  host <id>   $0.9493  Czechia  driver 525.125.06  disk_bw  105
+    off 49067611  mach 146917 host <id>  $0.9576  Texas    driver 580.173.02  disk_bw 2168
+    off 21050980  mach 37857  host <id>  $1.0551  Sweden   driver 535.230.02  disk_bw 6708
+    off 34475479  mach 43919  host <id>  $1.1883  Czechia  -- BLACKLISTED host, excluded
+  Machine <id> (Texas) was passed over deliberately: it is the same machine the
+  A100_TK6_RECEIPT rented as its RENTAL 1 and REJECTED two days earlier for a
+  foreign process holding 1034 MiB on our own GPU uuid at 7-37% sustained
+  utilization. Rerenting a machine with a recorded co-tenancy failure would most
+  likely have burned a rotation. Offer <id> (Sweden) was chosen: highest
+  reliability2 of the field (0.9985896), driver 535.230.02 with a comfortable
+  CUDA-12 minor-version-compatibility margin for the cu128 stack, fastest disk
+  and a price inside the cap.
+
+HARDWARE (instance <id>)
+----------------------------
+GPU                   NVIDIA A100-SXM4-80GB
+                      uuid GPU-c63bd78d-a096-ca49-1935-129dc7c82de4
+                      PCI 00000000:3B:00.0, 81920 MiB, 108 SMs, cc 8.0
+                      persistence mode Enabled, max SM boost clock 1410 MHz,
+                      power limit 400.00 W
+GPU idle at boot      22 C, 0 MiB used, 0% utilization, ZERO compute processes.
+                      Utilization sampled 40 times at ~0.35 s spacing:
+                      40/40 samples read exactly "0, 0" (util %, MiB) and
+                      `nvidia-smi --query-compute-apps` returned 0 rows.
+                      Clean, exclusively-ours box -- the check that failed on the
+                      TK6 leg's first rental passes here.
+driver                535.230.02  (vast cuda_max_good 12.2)
+                      NOTE: the venv ships torch 2.10.0+cu128 (CUDA 12.8 runtime)
+                      and runs on this 535 driver through CUDA 12.x minor-version
+                      compatibility. Verified empirically before any bench, not
+                      assumed: torch.cuda initialised, reported torch.version.cuda
+                      12.8, cc 8.0, 108 SMs, 85.0 GB, and every one of the 259
+                      timed cells in this receipt executed with zero CELLERR and
+                      zero Traceback.
+container hostname    21cf3407e90f
+cpu_name              AMD EPYC 7532 32-Core Processor
+cpu threads visible   64 (nproc)  /  vast cpu_cores_effective 8.0
+cpu_ram (host)        1031921 MB
+disk                  overlay 100G, 1% used
+disk_bw / inet        6895.0 MB/s  /  8178.8 Mbps down, 4280.9 Mbps up
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm BEFORE any bench work)
+-----------------------------------------------------------------------
+  STACKLINE NVIDIA A100-SXM4-80GB 108 2.10.0+cu128 0.18.0 3.6.0
+  cc 8.0 mem 85.0 GB torch.version.cuda 12.8
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 108 SMs -- all exactly as the
+     brief requires; identity NVIDIA A100-SXM4-80GB / 108 SMs / cc 8.0 confirmed.
+META line emitted by the dense sweep:
+  {"device": "NVIDIA A100-SXM4-80GB", "sm": 108, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 439.0, "heat_every": 4, "heat_iters": 4}
+
+CLOCK PINNING
+-------------
+NOT performed -- matching the A100_TK6_RECEIPT / A100_K64_RECEIPT procedure. No
+nvidia-smi -lgc and no application-clock pinning was applied on any A100 leg. The
+card ships with persistence mode already Enabled and a fixed 1410 MHz max SM
+boost; under sustained load the binding limiter is the 400 W SW power cap, not a
+user-settable clock (see SOAK section).
+
+SCRIPTS / MD5 TABLE
+-------------------
+Both scripts were uploaded to /workspace/ by scp and md5-verified
+local == remote == brief-expected BEFORE any run. Neither was edited on either
+side, before or after upload.
+
+  file                       md5 (local == remote == expected)   brief value
+  bench_fused018_dense.py    9df213aa48974692430e559709890196    9df213aa48974692430e559709890196  MATCH
+  probe_clock_settle.py      1cd034b280aa5e57de6248588f0ff270    1cd034b280aa5e57de6248588f0ff270  MATCH
+
+SSH ROUTE
+---------
+route used            DIRECT for every command in this receipt:
+                        ssh -i ~/.ssh/vast.ai -p <port> root@<ip>
+jump host             ssh5.vast.ai:<port> -- probed ONCE at 16:18 purely to confirm
+                      it resolved to the same container, then never used again.
+                      Both routes independently returned hostname 21cf3407e90f and
+                      GPU-c63bd78d-a096-ca49-1935-129dc7c82de4, so no misroute of
+                      the kind recorded in A100_TK6_RECEIPT anomaly A2 occurred.
+identity guard        EVERY remote command in this leg ran behind an inline guard
+                      that re-read `hostname` and the GPU uuid on the far side and
+                      aborted with exit 77 unless they equalled 21cf3407e90f and
+                      GPU-c63bd78d-a096-ca49-1935-129dc7c82de4. The guard never
+                      fired. The t=238 s companion nvidia-smi capture printed its
+                      own host+uuid in the same command that wrote the file, so
+                      that file is provably from our A100.
+proxy                 none; SSH direct throughout. vastai API also reachable direct.
+ssh key               already associated with the instance; no `attach ssh` needed.
+
+COMMANDS (all via /opt/moe-compare/env-vllm/bin/python, cwd /workspace, ONE session)
+------------------------------------------------------------------------------------
+STEP 1  CPU-floor smoke gate -- run BEFORE the soak probe, on a cold GPU
+  python bench_fused018_dense.py --shapes dsv4flash --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_dense 2>&1 \
+      | tee /workspace/results/smoke_dense.log
+
+STEP 2  Soak probe (+ companion capture from a second SSH session at t=238 s)
+  python probe_clock_settle.py --seconds 300 \
+      --out /workspace/results/a100_dense_clock_settle.json 2>&1 \
+      | tee /workspace/results/a100_dense_clock_settle.log
+  nvidia-smi -q -d PERFORMANCE,CLOCK,POWER \
+      > /workspace/results/a100_dense_perf_under_load.txt
+
+STEP 3  Dense per-expert sweep (defaults: shape qwen235b only, --ks 8,32,
+        --max-a 131072; only --soak-seconds was supplied, verbatim from step 2)
+  python bench_fused018_dense.py --out-prefix /workspace/results/a100fused018_dense \
+      --soak-seconds 439 2>&1 | tee /workspace/results/a100_dense_run.log
+
+EXIT CODES
+----------
+Every run executed as `python ... 2>&1 | tee <log>` inside a wrapper that recorded
+${PIPESTATUS[0]} -- the python exit status, never `$?` after the pipe -- into a
+.rc file, and each log was separately grepped for "Traceback" and "CELLERR".
+  STEP1_PIPESTATUS0=0
+  STEP2_PIPESTATUS0=0
+  STEP3_PIPESTATUS0=0
+
+GATE (STEP 1) -- PASS
+---------------------
+Run on a cold GPU before any soak, as the brief requires. The bench produced
+exactly the briefed smoke cells: shape dsv4flash, exp "dense",
+K=8 A in {8,16,24,32,40,48,56,64} and K=32 A in {32,64} -- 10 timing rows,
+2 cfg band-map rows (E=8 and E=32), kern file present but empty.
+
+  cell             cold.med measured   limit                          verdict
+  K=8  A=8          308.22 us          1.30 x  289 us =  375.70 us    PASS (1.066x ref)
+  K=32 A=32         947.20 us          1.15 x 1013 us = 1164.95 us    PASS (0.935x ref)
+  clock_khz at those cells: 1155 (K=8 A=8, first cell on a 22 C card, still
+  spinning up out of idle) and 1410 (K=32 A=32).
+  smoke run: 10 timing rows, PIPESTATUS 0, 0 CELLERR, 0 Traceback, "ALL DONE".
+  Venue kept. Per the brief the smoke_* files were deleted on the instance
+  (verified: /workspace/results emptied back to 0 entries) and NOT retrieved.
+
+SOAK (STEP 2) -- RECOMMEND --soak-seconds 439, used VERBATIM for step 3
+------------------------------------------------------------------------
+Probe run once, completed cleanly (PIPESTATUS 0); no rerun was needed because its
+companion capture landed on the correct box first time.
+300 s heater, 5 s sampling, 60 samples:
+  settle_s          286.0
+  steady_mhz        1365.0
+  peak_mhz          1395.0
+  steady_over_peak  0.978
+  final_temp_c      60.0
+  final_power_w     393.46
+  RECOMMEND --soak-seconds 439        (= int(286.0 * 1.5 + 10))
+  probe trace clocks: n=60, min 1155.0 MHz, median 1365.0 MHz, max 1395.0 MHz
+
+  The trace oscillates between ~1155 and 1395 MHz with power alternating between
+  ~100-220 W and ~390-403 W. The companion capture taken at t=238 s explains it:
+      Performance State            : P0
+      SW Power Cap                 : Active        <-- the binding limiter
+      HW Slowdown                  : Not Active
+      HW Thermal Slowdown          : Not Active
+      SW Thermal Slowdown          : Not Active
+      Power Draw                   : 403.77 W   (Current Power Limit 400.00 W)
+      SM clock                     : 1260 MHz   (max 1410 MHz)
+      Graphics clock               : 1260 MHz
+      Memory clock                 : 1593 MHz
+  i.e. this A100 is power-capped, not thermally throttled (57-62 C against a
+  400 W cap). Same mechanism the A100_TK6_RECEIPT recorded on the Taiwan box; the
+  numeric settle differs slightly (286.0 s here vs 296.4 s there), so the
+  recommendation is 439 s rather than 454 s. Both are essentially "the maximum a
+  300 s probe can produce", because the clock only enters the probe's 3% window
+  near the end of the window.
+
+RESULTS (STEP 3) -- a100fused018_dense
+---------------------------------------
+  exit code            0   (STEP3_PIPESTATUS0, taken from ${PIPESTATUS[0]})
+  banner               ===== qwen235b =====                    (exactly 1, as expected)
+  grid announcements   [qwen235b/dense] K=8:  131 tokens-per-expert points, M in [1, 14745]
+                       [qwen235b/dense] K=32: 118 tokens-per-expert points, M in [1, 4096]
+                       -- both match the brief's expected 131 / 118 exactly
+  soak line            SOAK 439.0s done clk=1260
+  ALL DONE             yes (log line 257)
+  time rows            249   [brief expected 249]  -- EXACT
+                         qwen235b / dense / K=8   131   [expected 131]  EXACT
+                         qwen235b / dense / K=32  118   [expected 118]  EXACT
+  cfg rows               2   [brief expected 2]    -- EXACT
+                         (qwen235b elocal=8 topk=8, 7 band edges)
+                         (qwen235b elocal=32 topk=8, 7 band edges)
+  kern rows              0   -- the file a100fused018_dense_kern.jsonl was CREATED but
+                         stayed 0 bytes. The brief anticipates this ("a kern file that
+                         may be empty or absent"), and the dense run_shape emits no
+                         kern-only cells at all, so an empty kern file is the expected
+                         outcome, not a failure. Per the retrieval rule ("if it exists
+                         and is non-empty") it was NOT retrieved.
+  CELLERR              0
+  Traceback            0
+  clock_khz            n=249  min 1335  median 1365  max 1410
+                       distribution: 1335 x9, 1350 x48, 1365 x89, 1380 x73,
+                                     1395 x23, 1410 x7
+  A coverage           K=8  : A in [8, 117960]   (M in [1, 14745])
+                       K=32 : A in [32, 131072]  (M in [1, 4096])
+                       The largest cell, K=32 A=131072, RAN and fits, as the brief
+                       stated: cold.med 38728.704 us / warm.med 38716.927 us.
+  wall time            step 3 start 16:26:41 -> ALL DONE 16:37:3x (~10.9 min, of
+                       which 439 s was the soak; ~3.6 min for all 249 timed cells)
+
+CELLERR TAXONOMY
+----------------
+  EMPTY. Zero CELLERR lines and zero Tracebacks in every log of this leg:
+    a100_dense_run.log           257 lines   (step 3)
+    a100_dense_clock_settle.log   70 lines   (step 2)
+    smoke_dense.log               19 lines   (step 1; deleted on the instance
+                                              after the gate, counted from the
+                                              coordinator-side capture of the
+                                              same stream)
+  No OOM, no shape rejection, no kernel failure, no cell skipped. The class has
+  no members, so there is nothing to report verbatim and no cell was retried or
+  tuned.
+  The ONLY non-fatal messages in the step-3 log are exactly two lines, both the
+  benign vLLM notice also recorded in A100_TK6_RECEIPT (log lines 4 and 5, one
+  per E_local band map):
+    WARNING [fused_moe.py:<port>] Using default MoE config. Performance might be
+      sub-optimal! Config file not found at .../fused_moe/configs/
+      E=8,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json
+    WARNING [fused_moe.py:<port>] ... E=32,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json
+  (N=1536 = qwen235b's intermediate size; the step-1 smoke gate on dsv4flash
+  logged the corresponding N=2048 pair, one INFO + one WARNING, because a shipped
+  E=8,N=2048 config exists for that shape while E=32,N=2048 does not.)
+  Neither line is a CELLERR.
+
+QUICK-LOOK: IS THE TILE-BOUNDARY CLIFF VISIBLE?  YES -- SHARPLY
+----------------------------------------------------------------
+The requested cells, cold.med at K=8 for M = 63, 64, 65 and 127, 128, 129 tokens
+per expert (A = 8*M). BSM = the selected BLOCK_SIZE_M, tiles / waves_w13 are the
+bench's own derived tile and wave counts.
+
+  M     A       cold.med us   warm.med us   BSM   tiles  waves_w13  clk_khz
+  63    504       303.104       444.416      64     8        2        1380
+  64    512       303.104       439.296      64     8        2        1380
+  65    520       368.640       443.392      64    16        4        1350
+  127  1016       399.360       443.392     128     8        2        1365
+  128  1024       398.336       442.368     128     8        2        1365
+  129  1032       574.464       569.344     128    16        4        1380
+
+  BOTH cliffs are unambiguous and land exactly on the BLOCK_SIZE_M boundary:
+    M = 64 -> 65 : 303.104 -> 368.640 us = +21.6% for ONE extra token per expert
+    M = 128 -> 129: 398.336 -> 574.464 us = +44.2% for ONE extra token per expert
+  In both cases the config selector's BLOCK_SIZE_M equals the boundary M (64 and
+  128 respectively), so crossing it doubles the tile count 8 -> 16 and doubles the
+  wave count 2 -> 4, while the work grows by only 1/64 or 1/128. That is the
+  sawtooth the leg was rented to measure, resolved cleanly by the dense grid.
+
+  Wider context on the flat side of each tooth (same file, same run):
+    M=60  A=480   301.056 us   tiles 8   waves 2   BSM 64
+    M=62  A=496   302.080 us   tiles 8   waves 2   BSM 64
+    M=63  A=504   303.104 us   tiles 8   waves 2   BSM 64
+    M=64  A=512   303.104 us   tiles 8   waves 2   BSM 64   <-- last cell before the cliff
+    M=65  A=520   368.640 us   tiles 16  waves 4   BSM 64   <-- cliff
+    M=126 A=1008  395.264 us   tiles 8   waves 2   BSM 128
+    M=127 A=1016  399.360 us   tiles 8   waves 2   BSM 128
+    M=128 A=1024  398.336 us   tiles 8   waves 2   BSM 128  <-- last cell before the cliff
+    M=129 A=1032  574.464 us   tiles 16  waves 4   BSM 128  <-- cliff
+  The tooth is essentially flat (301 -> 303 us over M=60..64; 395 -> 398 us over
+  M=126..128) and then steps. Note M=127 (399.360) reads a hair ABOVE M=128
+  (398.336) -- a 1.0 us / 0.26% inversion, i.e. inside this card's run-to-run
+  noise under a 400 W cap, not a real feature.
+
+TIMELINE (Asia/Shanghai, 2026-09-06; instance-local stamps are UTC = local - 8h)
+--------------------------------------------------------------------------------
+16:05:xx  local md5 check of both scripts -- both matched the brief's values
+          (9df213aa... / 1cd034b2...)
+16:06:xx  vastai show instances -> 1 instance on the account, the RTX 3090 sibling
+          leg (50024001). None of mine. Listing was read-only.
+16:07:xx  credit sampled: 10.944720252376737
+16:08-16:09  market survey. Discovered the vast CLI search-key trap recorded above
+          (gpu_name=A100_SXM4, gpu_ram in GB) -- the naive queries returned 0 offers.
+16:09:35  venue poll 1: preference #1 (host <id> / machine <id>) 0 offers;
+          preference #2 exact machine <id> 0 offers.
+16:11:01  venue poll 2: same
+16:11:39  venue poll 3: same
+16:12:16  venue poll 4: same. Fallback rule invoked; offer <id> selected.
+16:12:35  create instance on offer <id> -> contract <id>
+          (docker --login composed inside a python subprocess; token scrubbed
+           from every printed stream)
+16:12:36  vast start_date for the instance
+16:12:44  watchdog armed: setsid launcher PID 3111897, REAL watchdog PID 3111899
+          located BY ARGV ("bash ./watchdog_instance.sh <id> 5400"), not by
+          launcher+2. Max exposure 5400 s x $1.0885185/h = $1.63; deadline 17:42:44.
+          Four sibling watchdogs were visible in the same ps output
+          (50042409 / 50042422 / 50042448 / 50042588) and were left alone.
+16:15:29-16:16:33  loading; status_msg advancing through the image pull
+          ("234e9bdf2513: Pull complete", then "#5 DONE 1.9s")
+16:16:56  actual_status running -- 4.2 min from create, far inside the 25 min
+          no-progress abort rule. No `vastai start instance` recovery was needed;
+          the create returned success:true first time.
+16:17:33  endpoints: direct <ip>:<port>, jump ssh5.vast.ai:<port>
+16:18:1x  SSH OK on BOTH routes; both returned hostname 21cf3407e90f and
+          GPU-c63bd78d-a096-ca49-1935-129dc7c82de4 -- no misroute. Direct route
+          adopted for everything from here on.
+16:18:5x  boot check PASS: A100-SXM4-80GB / 108 SM / cc 8.0 / 0 MiB used /
+          0 compute processes / 22 C / persistence Enabled / 1410 MHz / 400 W;
+          stack 2.10.0+cu128 / 0.18.0 / 3.6.0
+16:19:1x  utilization sampled 40x -> 40/40 read "0, 0"; compute apps 0
+16:19:2x  both scripts scp'd to /workspace/, md5 local == remote == expected;
+          mkdir -p /workspace/results
+16:19:38  STEP 1 smoke gate start (cold GPU, before the soak probe)
+16:20:01  STEP 1 done: 23 s, PIPESTATUS 0, ALL DONE, 10 rows, 0 CELLERR
+16:20:1x  GATE evaluated: PASS (308.22 us <= 375.70 ; 947.20 us <= 1164.95)
+16:20:4x  smoke_* deleted on the instance, not retrieved (results dir back to empty)
+16:20:51  STEP 2 probe start
+16:24:49  companion nvidia-smi capture taken at t=238 s over the direct route; the
+          same command printed host 21cf3407e90f and uuid GPU-c63bd78d-... so the
+          file is provably ours
+16:25:5x  STEP 2 done: PIPESTATUS 0, RECOMMEND --soak-seconds 439
+16:26:41  STEP 3 start (--soak-seconds 439, taken verbatim)
+16:33:59  soak ends ("SOAK 439.0s done clk=1260"); band maps then cells
+16:34:20  28 timing rows
+16:35:09  122 rows
+16:35:57  213 rows
+16:36:46  243 rows
+16:37:3x  STEP 3 done: PIPESTATUS 0, ALL DONE, 249 / 2 / 0 rows, 0 CELLERR
+16:38:0x  on-instance verification (banners, counts, clocks, quick-look cells)
+16:39:0x  retrieval: identity guard passed, all target names verified ABSENT
+          locally, scp, md5 remote == local for all 6 retrieved files
+16:39:40  credit sampled 32.545854872376594 (the account was topped up mid-leg,
+          so the credit delta is meaningless here -- see COST)
+16:39:40  vastai destroy instance <id> -y
+16:39:4x  confirmed gone: show instances returned [50024001, 50043698], both siblings
+16:39:5x  watchdog 3111899 killed by exact PID after re-reading its argv;
+          sibling watchdog 3130829 (instance <id>) listed and left untouched
+Instance lifetime: 16:12:36 create -> 16:39:40 destroy = 1624 s (27.06 min).
+
+COST (per-instance, metered rate x lifetime)
+---------------------------------------------
+The account-wide credit delta is NOT usable for this leg: four sibling legs bill
+in parallel on the same account AND the account was topped up during the run
+(credit read 10.9447 at 16:07 and 32.5459 at 16:39, i.e. it went UP). Per-instance
+metered figure only:
+
+  instance <id>   1624 s x $1.0885185/h = $0.4910
+
+  rentals used   1 of the 3 allowed  (no rotation was needed)
+  spend cap      $3.00  ->  $0.4910 used, 16% of cap
+  brief estimate ~$0.60 -> came in under it
+
+OUTPUTS RETRIEVED (md5 identical remote vs local; all verified ABSENT before scp)
+---------------------------------------------------------------------------------
+bf93fa0e34f98ff7ce04a64cc8390a8a  a100fused018_dense_time.jsonl      249 rows
+7256f9309c1fdcfc7e82e1db3f298b1b  a100fused018_dense_cfg.jsonl         2 rows
+f38889490f2f8372bf72f08758c57bcb  a100_dense_run.log                 257 lines
+3d32967970738d19a8258f7d0d4f5b4c  a100_dense_clock_settle.json
+b0ad0b6257e9cbb8bc637b808ab56964  a100_dense_clock_settle.log
+b51f2822342d528ebbe15b73474a1f0d  a100_dense_perf_under_load.txt      77 lines
+
+NOT RETRIEVED (deliberate, per the brief):
+  a100fused018_dense_kern.jsonl  -- created by the run but 0 bytes; the retrieval
+                                    rule is "if it exists and is non-empty".
+  smoke_dense_{time,cfg,kern}.jsonl, smoke_dense.log -- gate artefacts, deleted
+                                    on the instance after the gate passed.
+
+All 6 files written to <local> ; every one was
+verified ABSENT before its scp, so nothing was overwritten. No script was edited
+at any point, on either side.
+
+TEARDOWN
+--------
+instance <id>   destroyed 16:39:40, confirmed absent from vastai show instances
+watchdog 3111899    killed by exact PID after argv verification
+No pkill and no name-based matching was used. The sibling legs' instances
+(50024001, 50043698) and the sibling watchdog (3130829) were never signalled;
+`vastai show instances --raw` was read-only throughout.
+
+ANOMALIES / INCIDENTS
+---------------------
+A1. VAST SEARCH-KEY TRAP (procedural, no data impact). `gpu_name=A100_SXM4_80GB`
+    and `gpu_ram>=79000` -- the obvious spellings -- both return 0 offers SILENTLY
+    on vastai CLI 1.3.0, which is indistinguishable from an empty market. The
+    working query is `gpu_name=A100_SXM4 ... gpu_ram>=79` (filter in GB; the
+    returned offer field is in MB). Recorded here so the next leg does not
+    mistakenly conclude the A100 market is empty and rotate away.
+A2. NEITHER PREFERRED MACHINE EXISTED ON THE MARKET (see VENUE SEARCH). Handled by
+    the brief's own fallback clause; documented rather than worked around.
+A3. NO JUMP-HOST MISROUTE THIS TIME. The failure mode recorded in
+    A100_TK6_RECEIPT anomaly A2 was specifically checked for: both routes were
+    probed and both landed on the same container, and every subsequent command
+    (including the t=238 s capture) carried an inline hostname+GPU-uuid guard.
+    The guard never fired.
+A4. NO OTHER INCIDENTS. One rental, no rejection, no rotation, no rerun of any
+    step, no CELLERR, no Traceback, no overwritten file, no touched sibling.

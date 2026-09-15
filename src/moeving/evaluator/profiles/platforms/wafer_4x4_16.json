@@ -5,17 +5,13 @@
   "kind": "mesh_portaware_wpf",
   "world_size": 16,
   "card": "a100",
-  "core_profile": "mesh/wafer_core_a100_2310.json",
+  "card_profile": "cards/a100.json",
   "route": "xy",
   "solver": "k3",
   "report_solver": "k3",
   "fixed_iterations": 3,
-  "shape_by_model": {
-    "qwen30b": "qwen30b",
-    "qwen235b": "qwen235b",
-    "deepseek671b": "ds671b",
-    "hunyuan_hy3": "hy3",
-    "dsv4flash": "dsv4flash"
-  },
-  "contract": {"phase_release": "rank_ready", "schedule": "settled"}
+  "contract": {
+    "phase_release": "rank_ready",
+    "schedule": "settled"
+  }
 }

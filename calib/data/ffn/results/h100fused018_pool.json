@@ -1,0 +1,22 @@
+{
+  "card": "h100",
+  "written": "2026-09-04",
+  "add": [
+    {
+      "prefix": "h100fused018_tk6",
+      "tag": "main",
+      "reason": "top-k 6 supplement 2026-09-04: main-matrix cells of the two DeepSeek-V4 shapes re-benchmarked as separate shapes dsv4flash_tk6 / dsv4pro_tk6 (bench_fused018_tk6.py md5 da0a77982f4326bcc1d731d7dc9a639c (v2))"
+    },
+    {
+      "prefix": "h100fused018_tk6ratio",
+      "tag": "ratio",
+      "reason": "top-k 6 supplement: A/R coalescing cells of the two top-k-6 shapes, ratios capped at 6 (bench_fused018_ratio_tk6.py md5 adaece686bd9c14a968e9dbb1d0500b4); only A100/H100 ever had this campaign"
+    },
+    {
+      "prefix": "h100fused018_tk6k64",
+      "tag": "k64",
+      "reason": "top-k 6 supplement: K=48/64 cells of the two top-k-6 shapes (bench_fused018_k64_tk6.py md5 d8a224933532ffc913da7b267e14d82b)"
+    }
+  ],
+  "written_tk6": "2026-09-04"
+}

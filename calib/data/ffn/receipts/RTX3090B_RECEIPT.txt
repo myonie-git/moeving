@@ -1,0 +1,357 @@
+================================================================================
+FUSED018 MAIN MATRIX -- RTX 3090 @ STOCK 350 W  (re-baseline)
+Procurement & run receipt
+================================================================================
+TIMEZONE: every stamp in this file is UTC (suffix "Z"). The orchestrator host
+runs Asia/Shanghai (+08), so local = Z + 8h. The rented box also ran UTC, so
+instance-side log stamps are on the same clock as this receipt.
+
+WHY THIS RUN EXISTS
+-------------------
+The 2026-08-27 main 3090 campaign ran on host <id> (Thailand), whose card was
+host-capped at 250.00 W. That host has since retired its 3090. Today's K=48/64
+extension ran on host <id> (Nevada) at the stock 350 W cap and measured
+materially faster per cell, so the two power regimes cannot share one
+calibration. This run re-takes the FULL main matrix at 350 W so the 350 W venue
+has its own baseline.
+
+--------------------------------------------------------------------------------
+1. VENUE -- PREFERRED HOST OBTAINED (first try, no rotation)
+--------------------------------------------------------------------------------
+Target was the exact venue of today's K64 run: host <id> / machine <id>.
+Search 'machine_id=55917 rentable=true' --raw returned it rentable on the FIRST
+query at 07:41Z -- no polling loop was needed, no fallback selection was used.
+
+Provider                 vast.ai
+Offer / ask ID           37949793
+Instance / contract ID   49834349
+Host ID                  <id>          <-- SAME as today's K64 run
+Machine ID               <id>          <-- SAME as today's K64 run
+Geolocation              Nevada, US
+Public IP                <ip>
+Verified flag            verified       (field "verification" == "verified")
+Reliability2             0.9948469      (> 0.97 gate: pass)
+gpu_frac                 1.0            <-- DEDICATED whole card, no co-tenant
+num_gpus                 1
+Blacklist check          hosts 125728 / 580011 / 214845 / 87657 all avoided;
+                         87657 is the retired 250 W host and was NOT used.
+Price as billed          dph_total $0.17444444444444446/h
+                           dph_base     $0.14666666666666667/h
+                           storage_cost $0.19999999999999998 ($/mo per GB basis)
+Search-time $/h          $0.14805555555555555
+inet_down / inet_up      916.6 / 936.4 Mbps
+disk_bw                  3600 MB/s      (Samsung SSD 990 PRO 2TB)
+mobo / os                PRIME Z590-P / Ubuntu 22.04
+pci_gen / pcie_bw        4.0 / 23.6 GB/s
+Disk requested           100 GB         (overlay showed 100G, 1% used)
+onstart-cmd              mkdir -p /workspace/results
+Image                    myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735
+                         bbaed58b0e196003a381e278c4f96a4b5f47   (private Docker Hub)
+Registry login           composed inside a python subprocess and scrubbed from the
+                         captured output before printing. The token never appeared
+                         in argv-visible logs, stdout, or any file on disk.
+
+Instances rented by this leg: exactly ONE. No rotation was needed.
+Pre-existing instance at start (NEVER TOUCHED): 49832053 (RTX 5090, Germany).
+Sibling legs seen during the run (NEVER TOUCHED): 49835135 / 49837432
+(RTX PRO 6000 WS). Their watchdogs were left running.
+
+--------------------------------------------------------------------------------
+2. HARDWARE / STACK GATE  -- THE POWER-LIMIT GATE IS THE POINT OF THIS RUN
+--------------------------------------------------------------------------------
+GPU                      NVIDIA GeForce RTX 3090
+Driver version           580.173.02     (nvidia-smi "CUDA Version: 13.0")
+SM count                 82
+Compute capability       cc 8.6 (sm_86), compute_cap field 860
+Total memory             24576 MiB
+smem/block_optin         101376 B (99 KiB)
+Persistence mode         Enabled
+GPU idle at boot         55 C, 25 W / 350 W, P8, 1 MiB used, no other processes
+
+>>> POWER LIMIT GATE: PASS.  Required >= 340 W; measured 350.00 W. <<<
+nvidia-smi -q -d POWER at 07:44:56Z, verbatim:
+        Current Power Limit                            : 350.00 W
+        Requested Power Limit                          : 350.00 W
+        Default Power Limit                            : 420.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 450.00 W
+Re-checked at teardown (08:24:2xZ): Current Power Limit still 350.00 W.
+For contrast, the retired main-campaign host <id> reported 250.00 W.
+
+cpu_name                 11th Gen Intel(R) Core(TM) i5-11600K @ 3.90GHz
+CPU(s) visible           12 (6 cores x 2 threads); vast cpu_cores_effective 12.0
+Host RAM                 31961 MB
+Overlay disk             100G, 1% used
+
+venv /opt/moe-compare/env-vllm -- verbatim probe output:
+  NVIDIA GeForce RTX 3090 82 101376 2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0  -- ALL AS REQUIRED.
+
+--------------------------------------------------------------------------------
+3. SCRIPTS UPLOADED (not edited)
+--------------------------------------------------------------------------------
+bench_fused018.py
+  md5 expected  7c4715d04de7c49c34060fe7cc857311
+  md5 local     7c4715d04de7c49c34060fe7cc857311
+  md5 remote    7c4715d04de7c49c34060fe7cc857311   -- MATCH (3/3)
+probe_clock_settle.py
+  md5 expected  1cd034b280aa5e57de6248588f0ff270
+  md5 local     1cd034b280aa5e57de6248588f0ff270
+  md5 remote    1cd034b280aa5e57de6248588f0ff270   -- MATCH (3/3)
+bench_fused018_k64.py   (addendum leg)
+  md5 expected  a4e7bbac242c97bfd6f0da8ba7779445
+  md5 local     a4e7bbac242c97bfd6f0da8ba7779445
+  md5 remote    a4e7bbac242c97bfd6f0da8ba7779445   -- MATCH (3/3)
+
+--------------------------------------------------------------------------------
+4. SOAK CALIBRATION -- READ THIS, IT DIFFERS SHARPLY FROM THIS MORNING
+--------------------------------------------------------------------------------
+command  /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+             --out /workspace/results/rtx3090b_clock_settle.json
+result   settle_s          232.4
+         steady_mhz        1845.0
+         peak_mhz          1890.0
+         steady_over_peak  0.976
+         final_temp_c      81.0
+         final_power_w     348.5
+         RECOMMEND --soak-seconds 358
+SOAK USED: 358   (the printed recommendation was followed as instructed)
+
+  !! The same probe on the SAME host/card at 07:2xZ today reported settle_s 10.2
+     and RECOMMEND 25. The physics did not change; the probe's settle rule did.
+     probe_clock_settle.py defines settle as the first sample whose REMAINING
+     tail spans <= 3%:
+         (max(tail) - min(tail)) / median(tail) <= 0.03
+     The trace here is flat in every physical sense -- power pinned 347.7-349.7 W
+     for all 300 s, temperature monotone 55 -> 81 C and flat at 81 C from
+     t=171 s, clock inside a 1830-1890 MHz band from t=5 s onward. But a SINGLE
+     one-sample excursion back to 1890 MHz at t=227.3 s keeps every earlier
+     tail at (1890-1830)/1845 = 3.25% > 3%, so the rule cannot trip until that
+     sample is behind it -- hence settle_s 232.4 and RECOMMEND 358. This
+     morning's trace simply had no late 1890 sample.
+     Consequence: 358 is a harmless over-soak, not evidence of a slow thermal
+     slide. It is also the strictly more conservative choice. Both this receipt's
+     runs used 358, so the main matrix and its K64 companion are internally
+     consistent; the 2026-08-27 250 W campaign used 17 and this morning's
+     separate-session K64 used 25. Orchestrator gates comparability.
+
+Bench-side confirmation (both runs): "SOAK 358.0s done clk=1845" -- i.e. the card
+entered the matrix at exactly the steady_mhz the probe reported.
+
+--------------------------------------------------------------------------------
+5. MAIN MATRIX RUN
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018.py \
+      --out-prefix /workspace/results/rtx3090bfused018 --soak-seconds 358 2>&1 \
+      | tee /workspace/results/rtx3090b_run.log
+  (--max-a left at its default; NOT lowered. Run was launched detached under
+   setsid so an SSH drop could not kill it; stdout went through tee to the log.)
+exit code             0
+start / end           07:52:30Z -> 08:11:17Z   (18.8 min incl. 358 s soak;
+                      matrix proper ~12.8 min)
+META line emitted
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 358.0, "heat_every": 4,
+   "heat_iters": 4}
+shape banners         5/5  (qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b)
+terminator            "ALL DONE" present (run.log line 801)
+
+ROW COUNTS  (verified on the instance AND again locally after retrieval)
+  rtx3090bfused018_time.jsonl   765 rows   (765 expected)  OK
+  rtx3090bfused018_cfg.jsonl     20 rows   ( 20 expected)  OK
+  rtx3090bfused018_kern.jsonl    50 rows   ( 50 expected)  OK
+  rtx3090b_run.log              803 lines
+Census identical to the 250 W main campaign, cell for cell:
+  per-shape  qwen235b 153, qwen30b 153, dsv4flash 153, dsv4pro 153, ds671b 153
+  per-exp    grid 240, fine8 280, fine1 130, dist 60, ratio 40, resident 15
+
+CELLERR TAXONOMY: NONE. Zero CELLERR of any class in 765 cells.
+  (grep -c CELLERR rtx3090b_run.log -> 0)
+
+CLOCK BEHAVIOUR (clock_khz over the 765 rows)
+  this run, 350 W    min 1635   median 1845   max 1920   mean 1830.4
+  250 W campaign     min 1170   median 1605   max 1920   mean n/a
+  The 350 W box never dropped below 1635; the 250 W box sagged to 1170 and sat
+  240 MHz lower at the median. Both top out at 1920 (the boost ceiling), so the
+  difference is entirely in how far each card falls under sustained load.
+
+--------------------------------------------------------------------------------
+6. QUICK-LOOK  (no judgement -- orchestrator gates)
+--------------------------------------------------------------------------------
+grid cold median, microseconds. "old" = 2026-08-27 250 W campaign.
+
+  shape     cell           new_us(350W)   old_us(250W)   new/old   nclk   oclk
+  qwen235b  K=32 B=1           1431.6         1447.9      0.989   1755   1605
+  ds671b    K=32 B=1           3291.1         3322.4      0.991   1860   1560
+  qwen235b  K=16 A=4096        3137.5         3565.6      0.880   1815   1515
+  ds671b    K=16 A=4096        6727.5         7774.9      0.865   1785   1455
+
+The two 250 W anchors the brief quoted (1447.9 / 3322.4) are reproduced above.
+The brief left ds671b K=16 A=4096 at 250 W as unknown: it is 7774.9 us.
+
+Whole-matrix new/old cold-median ratio over all 765 common cells:
+  min 0.810   p25 0.881   median 0.904   p75 0.956   max 1.061   mean 0.916
+
+Structural note, offered as observation only: the two B=1 anchors barely moved
+(0.989 / 0.991) while the two A=4096 anchors moved ~12-13% (0.880 / 0.865).
+The tiny cells are launch/occupancy-bound and do not track SM clock, so power
+headroom buys them nothing; the large cells are compute-bound and track it
+almost one-for-one. A single scalar "the 350 W box is ~12% faster" therefore
+does not describe this matrix uniformly -- the speedup is size-dependent. The
+orchestrator should decide what that means for pooling.
+
+--------------------------------------------------------------------------------
+7. SSH ROUTE
+--------------------------------------------------------------------------------
+route used     vast jump host, first attempt, no key-rejection retry needed
+               ssh -i ~/.ssh/vast.ai -o StrictHostKeyChecking=no \
+                   -p <port> root@<ip>
+direct route   <ip> : 44571   (available, NOT used)
+proxy          none; SSH and the vastai API were both reachable directly.
+note           Long-running jobs were launched with setsid + nohup and polled;
+               ssh was given -n so a backgrounded remote job could not hold the
+               channel open (a bare launch without -n did hang once, at 07:45Z,
+               and was recovered by re-querying rather than relaunching -- the
+               probe was already running and was NOT started twice).
+
+--------------------------------------------------------------------------------
+8. TIMELINE (UTC, 2026-09-04)
+--------------------------------------------------------------------------------
+07:41:xx  vastai show instances / show user; target venue found rentable at once
+07:42:18  credit before recorded: 25.10448561047707
+07:42:24  create instance on offer <id> -> contract <id>
+07:42:5x  watchdog_instance.sh <id> 5400 armed, REAL pid 3574377
+          (launcher shells 3574373/3574420/3574423 exited immediately; the
+           sleeping process was located by argv, not by $!)
+07:42:48  loading
+07:43:08  running -- image already cached on this host from the morning K64 run,
+          so boot took ~45 s instead of the ~7.8 min pull seen earlier today
+07:44:56  gate: nvidia-smi + POWER (350.00 W) + lscpu -- PASS
+07:45:1x  venv probe -- PASS
+07:45:3x  both scripts scp'd, md5 verified 2/2
+07:45:5x  soak probe started (detached under setsid)
+07:50:54  soak done -> RECOMMEND --soak-seconds 358
+07:52:30  main matrix launched (soak 358)
+07:58:3x  "SOAK 358.0s done clk=1845"; matrix cells begin
+08:11:17  main matrix ALL DONE, RC=0
+08:12:0x  main matrix verified on instance: 765 / 20 / 50, 5 banners, 0 CELLERR
+08:12:18  K64 same-session leg launched (addendum), soak 358
+08:12:3x  main-matrix outputs retrieved (6 files), md5 6/6
+08:22:49  K64 ALL DONE, RC=0
+08:23:xx  K64 outputs retrieved (4 files), md5 4/4
+08:24:32  credit sampled while still running: 24.631052398477095
+08:24:46  vastai destroy instance <id> -y
+08:24:5x  destroy confirmed (id absent from show instances)
+08:25:0x  watchdog killed by exact pid 3574377 after argv verification;
+          sibling watchdog 3632262 (instance <id>) left running untouched
+08:25:14  credit after recorded: 24.6289615264771
+
+Instance lifetime: 07:42:24Z -> 08:24:46Z = 42.4 min.
+GPU time on measurement: soak probe 5.0 + main 18.8 + K64 10.5 = 34.3 min.
+
+--------------------------------------------------------------------------------
+9. COST
+--------------------------------------------------------------------------------
+credit before   25.10448561047707   (07:42:18Z)
+credit after    24.6289615264771    (08:25:14Z)
+raw delta       0.4755240839999xx
+
+  !! The raw delta is NOT this leg's cost. Sibling legs (RTX 5090 49832053, then
+     RTX PRO 6000 WS 49835135 / 49837432) were billing concurrently on the same
+     account across this window.
+
+metered estimate for THIS leg:
+    0.7063 h lifetime x $0.17444/h = $0.1232
+    Image bandwidth was near zero (layers already cached on host <id>).
+Spend cap $1.00 -- not approached. Expected ~$0.15; came in at ~$0.12.
+
+--------------------------------------------------------------------------------
+10. OUTPUTS RETRIEVED  (md5 identical remote vs local)
+--------------------------------------------------------------------------------
+MAIN MATRIX (6/6 verified)
+  0d15be172fe45234e4cfa6bbc76b9c1f  rtx3090bfused018_time.jsonl     765 rows
+  ef62843d59a9ab5afb4b363b44f79aef  rtx3090bfused018_cfg.jsonl       20 rows
+  e28c5179545971b1c61611026171f007  rtx3090bfused018_kern.jsonl      50 rows
+  e0132d0de06758d0c7f42a0f9cab720e  rtx3090b_run.log                803 lines
+  edae7016115ca09860b6fe78e79e1fda  rtx3090b_clock_settle.json
+  6144e26417fb9c16936552da7ec5ff09  rtx3090b_clock_settle.log
+All written to <local>
+Every target name was confirmed ABSENT immediately before its scp; the fetch was
+aborted-on-collision by construction. Nothing was overwritten. Files were pulled
+one at a time (a multi-file scp with a quoted remote path trips OpenSSH's strict
+"filename does not match request" check, as noted in the morning's K64 receipt).
+
+================================================================================
+K64 SAME-SESSION ADDENDUM
+================================================================================
+Purpose (from the coordinator): on the RTX PRO 6000 a K64 session captured on a
+different day than its main matrix ran at a 10-25% lower per-cell clock, which
+makes cross-session pooling unclean. Capturing the pair in ONE session removes
+that confound.
+
+COMMAND
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+      --out-prefix /workspace/results/rtx3090bfused018_k64s --soak-seconds 358 \
+      2>&1 | tee /workspace/results/rtx3090b_k64s_run.log
+  --max-a left at its default 131072. Script not edited.
+SOAK USED   358  -- identical to the main matrix, as instructed.
+START / END 08:12:18Z -> 08:22:49Z   (10.5 min incl. 358 s soak)
+EXIT CODE   0.  "ALL DONE" at k64s run.log line 159. 5/5 shape banners.
+META        soak_s 358.0, device RTX 3090, sm 82, torch 2.10.0+cu128,
+            vllm 0.18.0, triton 3.6.0;  "SOAK 358.0s done clk=1845"
+GPU state at launch: 53 C / 25 W / 210 MHz -- the card had idled down during the
+  ~60 s verification gap after the main matrix, so "GPU already hot" was
+  delivered by the 358 s soak rather than by residual heat. Both runs therefore
+  entered their matrices from the same soaked state (clk=1845), which is the
+  condition that matters.
+
+ROW COUNTS (verified on instance and again locally)
+  rtx3090bfused018_k64s_time.jsonl   134 rows   (134 expected: 135 minus 1 OOM)
+  rtx3090bfused018_k64s_cfg.jsonl     15 rows   ( 15 expected)  OK
+  rtx3090bfused018_k64s_kern.jsonl    10 rows   ( 10 expected)  OK
+  rtx3090b_k64s_run.log              161 lines
+  per-shape  qwen235b 27, qwen30b 27, dsv4flash 27, dsv4pro 26, ds671b 27
+  per-exp    grid 69, resident 35, dist 30
+
+CELLERR LIST: exactly ONE, and it is the predicted benign OOM.
+  k64s run.log line 117, verbatim:
+      CELLERR OOM {'exp': 'grid', 'k': 64, 'total': 131072}
+  It sits under the dsv4pro banner (line 100), i.e. dsv4pro / grid / K=64 /
+  A=131072 -- the same single cell that OOM'd in the morning's separate-session
+  K64 run on this card. No other CELLERR class appeared. Nothing was retried
+  or tuned.
+
+CLOCK (clock_khz)
+  K64 same-session          n=134   min 1665   median 1800   max 1875   mean 1797.0
+  main matrix (this run)    n=765   min 1635   median 1845   max 1920   mean 1830.4
+  DELTA main - K64same = +45 MHz at the median.
+  This +45 MHz is a workload difference, not a session drift: the K64 script's
+  cell mix is uniformly large/expert-heavy, so it holds the card lower than the
+  main matrix, which spends many of its 765 cells on tiny launch-bound shapes
+  that let the clock boost.
+
+CROSS-SESSION CONTROL -- THE CONFOUND DOES NOT REPRODUCE ON THIS CARD
+  Earlier separate-session K64 (same host <id>, 07:2xZ, soak 25):
+                            n=134   min 1695   median 1800   max 1875   mean 1802.2
+  K64 same-session vs K64 earlier-session:
+      clock median delta = +0 MHz  (1800 vs 1800); mean differs by 5.2 MHz (0.3%)
+      cold-median ratio over all 134 common cells:
+          min 0.993   p25 1.000   median 1.000   p75 1.001   max 1.033
+  i.e. the two K64 sessions are numerically interchangeable on this box. The
+  10-25% cross-session clock gap seen on the PRO 6000 does NOT appear here.
+  The likely reason is venue, not luck: this machine is rented at gpu_frac 1.0
+  (whole dedicated card, no co-tenant) with a fixed 350 W cap, so there is no
+  neighbour to contend with and nothing for the host to re-cap between sessions.
+  Reported as evidence, not as a comparability ruling.
+
+OUTPUTS RETRIEVED (4/4 md5 verified remote == local)
+  6350f253914b30e9b8eddd658cc763f1  rtx3090bfused018_k64s_time.jsonl   134 rows
+  660a51538d13bbb485e2e6a40fea7aab  rtx3090bfused018_k64s_cfg.jsonl     15 rows
+  f147a81e72921595ad2e943904638564  rtx3090bfused018_k64s_kern.jsonl    10 rows
+  564b842d65ac0adf1c719ab219ac3300  rtx3090b_k64s_run.log              161 lines
+All four target names were confirmed ABSENT locally before scp. The earlier
+separate-session files rtx3090bfused018_k64_{time,cfg,kern}.jsonl,
+rtx3090b_k64_run.log and rtx3090b_k64_clock_settle.{json,log} (no "s") were left
+untouched -- verified present and unmodified after the fetch.
+================================================================================

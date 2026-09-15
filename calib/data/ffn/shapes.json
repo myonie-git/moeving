@@ -1,0 +1,47 @@
+{
+ "schema": "moeving-ffn-shapes-v1",
+ "shapes": {
+  "qwen235b": {
+   "hidden": 4096,
+   "inter": 1536,
+   "experts": 128,
+   "topk": 8
+  },
+  "qwen30b": {
+   "hidden": 2048,
+   "inter": 768,
+   "experts": 128,
+   "topk": 8
+  },
+  "dsv4flash": {
+   "hidden": 4096,
+   "inter": 2048,
+   "experts": 256,
+   "topk": 8
+  },
+  "dsv4pro": {
+   "hidden": 7168,
+   "inter": 3072,
+   "experts": 256,
+   "topk": 8
+  },
+  "ds671b": {
+   "hidden": 7168,
+   "inter": 2048,
+   "experts": 256,
+   "topk": 8
+  },
+  "dsv4flash_tk6": {
+   "hidden": 4096,
+   "inter": 2048,
+   "experts": 256,
+   "topk": 6
+  },
+  "dsv4pro_tk6": {
+   "hidden": 7168,
+   "inter": 3072,
+   "experts": 256,
+   "topk": 6
+  }
+ }
+}

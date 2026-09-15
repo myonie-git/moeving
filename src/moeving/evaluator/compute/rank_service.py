@@ -16,6 +16,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import ClassVar, Protocol
 
+from moeving.evaluator.compute.fused_wave import card_profile_path
+from moeving.evaluator.cost import CoreEstimate
+from moeving.evaluator.model import MoEModelSpec
 from moeving.evaluator.work import MappedStepWork
 
 
@@ -125,7 +128,9 @@ class Vllm018FusedRankService:
         object.__setattr__(self, "card", card)
         object.__setattr__(self, "shape", shape)
         object.__setattr__(self, "dtype", dtype)
-        if self.profile is not None:
+        if self.profile is None:
+            object.__setattr__(self, "profile", str(card_profile_path(card)))
+        else:
             object.__setattr__(self, "profile", str(Path(self.profile).resolve()))
         # Validate the platform/shape binding at construction time without
         # charging a kernel launch: an all-zero rank is defined as zero work.
@@ -368,3 +373,129 @@ __all__ = [
     "MappedStepCoreServiceResult",
     "Vllm018FusedRankService",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Step-level compute model over one card profile (shape resolved per model)
+# ---------------------------------------------------------------------------
+
+
+def intermediate_size(model: MoEModelSpec, layer: int) -> int:
+    """SwiGLU intermediate size of ``layer`` (the ``w13`` operator's half width)."""
+
+    from moeving.evaluator.model import GemmOperator
+
+    program = model.program_for_layer(layer)
+    w13 = next(
+        (op for op in program.operators if isinstance(op, GemmOperator) and op.name == "w13"),
+        None,
+    )
+    if w13 is None or w13.in_features != model.hidden_size or w13.out_features % 2:
+        raise ValueError("FUSED018 requires a homogeneous SwiGLU w13 operator")
+    return w13.out_features // 2
+
+
+def _validate_bf16(model: MoEModelSpec) -> None:
+    if model.activation_dtype_bytes != 2 or model.weight_dtype_bytes != 2:
+        raise ValueError("FUSED018 profiles are calibrated only for BF16")
+
+
+class FusedWaveRankCore:
+    """Compute model ``G`` of one calibrated card, bound to a compact profile.
+
+    The core resolves the calibrated expert shape of a served model by its
+    ``(hidden, inter, top_k)`` signature, so any model with a calibrated
+    geometry works without a name mapping.  It serves both the frozen
+    step-level contract (``estimate``) and the incremental pricer's per-rank
+    query (``rank_time_ns`` / ``layer_key``).
+    """
+
+    def __init__(self, *, card: str, profile_path: str | Path, allow_extrapolation: bool = False) -> None:
+        from moeving.evaluator.compute.fused_wave import load_wave_profile, wave_profile_sha256
+
+        self.card = str(card).strip().lower()
+        self.profile_path = Path(profile_path).resolve()
+        self.allow_extrapolation = bool(allow_extrapolation)
+        self.blob = load_wave_profile(self.profile_path)
+        if self.card not in self.blob["cards"]:
+            raise ValueError(f"card {card!r} is not in profile {self.profile_path}")
+        self.card_profile = self.blob["cards"][self.card]
+        self.profile_sha256 = wave_profile_sha256(self.profile_path)
+        self.signatures: dict[tuple[int, int, int], str] = {}
+        for shape, payload in self.card_profile["shapes"].items():
+            signature = (int(payload["hidden"]), int(payload["inter"]), int(payload.get("topk", 8)))
+            if signature in self.signatures:
+                raise ValueError(f"ambiguous FUSED018 shape signature {signature}")
+            self.signatures[signature] = str(shape)
+        self.name = f"fused018-wave-{self.card}"
+        self._services: dict[str, Vllm018FusedRankService] = {}
+
+    # -- shape binding ------------------------------------------------------
+    def shape_for(self, model: MoEModelSpec, layer: int = 0) -> str:
+        signature = (int(model.hidden_size), intermediate_size(model, layer), int(model.top_k))
+        try:
+            return self.signatures[signature]
+        except KeyError as exc:
+            raise ValueError(
+                f"no FUSED018 calibration for expert shape {signature} (hidden, inter, top_k) "
+                f"on card {self.card!r}"
+            ) from exc
+
+    def service_for(self, model: MoEModelSpec, layer: int = 0) -> Vllm018FusedRankService:
+        shape = self.shape_for(model, layer)
+        service = self._services.get(shape)
+        if service is None:
+            service = Vllm018FusedRankService(
+                card=self.card,
+                shape=shape,
+                allow_extrapolation=self.allow_extrapolation,
+                profile=str(self.profile_path),
+            )
+            self._services[shape] = service
+        return service
+
+    # -- RankCoreQuery (incremental pricer) ---------------------------------
+    def layer_key(self, model: MoEModelSpec, layer: int) -> object:
+        return (self.card, self.shape_for(model, layer), str(self.profile_path))
+
+    def rank_time_ns(
+        self,
+        model: MoEModelSpec,
+        layer: int,
+        counts: Sequence[int],
+        received_rows: int,
+        resident_slots: int,
+    ) -> float:
+        _validate_bf16(model)
+        histogram = tuple(int(c) for c in counts) or (0,)
+        result = self.service_for(model, layer).estimate(
+            histogram, received_rows=int(received_rows), resident_slots=int(resident_slots)
+        )
+        return float(result.service_ns)
+
+    # -- CoreCostModel (frozen step contract) --------------------------------
+    def estimate(self, model: MoEModelSpec, work: MappedStepWork) -> CoreEstimate:
+        _validate_bf16(model)
+        rows: list[tuple[float, ...]] = []
+        tiles_total = 0
+        for layer in range(work.num_layers):
+            service = self.service_for(model, layer)
+            values: list[float] = []
+            for rank in range(work.num_endpoints):
+                result = estimate_mapped_rank_core(service, work, layer=layer, rank=rank)
+                values.append(float(result.service_ns))
+                tiles_total += int(result.details.get("tiles", 0))
+            rows.append(tuple(values))
+        return CoreEstimate(
+            core_ns_lr=tuple(rows),
+            details={
+                "card": self.card,
+                "profile_path": str(self.profile_path),
+                "profile_sha256": self.profile_sha256,
+                "tiles_total": tiles_total,
+                "selector_contract": "exact_resident_slots",
+                "rows_contract": "exact_incoming_dispatch_rows",
+                "aggregation": "one fused rank kernel per layer/rank",
+            },
+            estimate_kind="calibrated_fused018_wave",
+        )

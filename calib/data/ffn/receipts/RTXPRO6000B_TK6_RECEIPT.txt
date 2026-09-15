@@ -1,0 +1,576 @@
+FUSED018 TOP-K 6 SUPPLEMENT + TOP-K 8 CONTROL + K=48/64 EXTENSION, ONE SESSION
+TAG rtxpro6000b_tk6   --   2026-09-04
+=========================================================================
+Purpose: benchmark the two DeepSeek-V4 shapes as separate top-k-6 shapes
+(dsv4flash_tk6, dsv4pro_tk6) on the RTX PRO 6000 Blackwell Workstation
+Edition, with an in-session top-k-8 control on the same card at the same
+soak, so the tk6/tk8 ratio is free of cross-session clock drift.
+
+All wall-clock timestamps are Asia/Shanghai (UTC+08:00) unless marked
+"instance-local". Instance-side stamps are UTC (UTC+08 = UTC + 8h).
+
+OUTCOME: 3 rentals used (the maximum allowed). Rentals 1 and 2 each failed a
+gate before any matrix ran; rental 3 passed BOTH gates and produced the
+complete dataset (all three runs, zero CELLERR, exit 0 everywhere).
+
+The preferred venue of the previous leg (host <id> / machine <id>) had NO
+offer at any point in this session -- `vastai search offers host_id=43425`
+and `machine_id=13996` both returned 0 rows at 21:29 and it never reappeared.
+Every rental below is therefore "any verified offer with gpu_frac 1.00 for
+this card", per the brief's fallback.
+
+=========================================================================
+RENTAL 1 of 3 -- 49862425 -- CPU-FLOOR SMOKE GATE FAIL (no matrix run)
+=========================================================================
+offer / host / machine   <id> / 501595 / 113477
+geolocation              Hungary, HU
+price                    offer dph_total $1.66852/h ; instance metered
+                         dph_total $1.71111/h (includes the 120 GB disk)
+                         verified ; reliability2 0.9919602 ; gpu_frac 1.00
+                         gpu_max_power 600.0 W ; disk_space 1106.5 GB
+selection rationale      Of the three gpu_frac 1.00 verified offers visible at
+                         21:29, one (Japan 49543139) was gpu_max_power 400.0 W
+                         and so failed the "600 W limit" card-identity
+                         requirement outright. Of the remaining two this had
+                         the higher reliability2 (0.99196 vs 0.98179) and a
+                         6.7x faster downlink (5596 vs 829 Mbit/s), which
+                         matters because the 25-minute loading-abort rule is
+                         dominated by image-pull time.
+blacklist check          hosts 125728 / 580011 / 214845 / 70142 all avoided
+watchdog                 PID 4047779 (5400 s) at 21:31:30; REPLACED at
+                         22:03:35 by PID 4162979 (5400 s) because the original
+                         would have fired at 23:01:30, leaving under 15 min of
+                         margin over the remaining sequence. Old PID killed by
+                         exact PID after the new one was armed; never two live.
+
+PROVISIONING NOTE (new, and it explains the previous leg's rental-1 stall)
+  `vastai create instance` returned {"new_contract": 49862425,
+  "success": false}. Polling showed actual_status "loading" but
+  cur_state "stopped" AND intended_status "stopped" with an EMPTY
+  status_msg -- i.e. scheduling had not happened and the instance would
+  have sat there indefinitely. `vastai start instance <id>` flipped it
+  to cur_state/intended_status "running" within 9 s and the image pull began
+  immediately. The previous leg's rental 1 (49835135) showed exactly this
+  signature -- success:false, 26 min of "loading" with empty status_msg --
+  and was destroyed at the 25-minute rule. It was very probably the same
+  recoverable condition rather than a wedged machine.
+
+boot                     start issued 21:33:36 -> running 22:03:23 = 29.8 min.
+                         Image pull itself finished ~21:37; the remaining
+                         ~26 min was vast's own provisioning layer running
+                         apt-get update/install against archive.ubuntu.com.
+                         status_msg advanced continuously throughout (the
+                         longest stall was 11 min inside a single apt step),
+                         so the "no status_msg progress for 25 min" abort
+                         rule was never met and the instance was kept.
+ssh route                DIRECT <ip>:<port> worked on the first try;
+                         the jump host ssh8.vast.ai:<port> returned
+                         "Permission denied (publickey)". No key re-attach
+                         was needed. Direct used for all work.
+
+CARD IDENTITY -- CORRECT
+  nvidia-smi   NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               97887 MiB, compute_cap 12.0, power limit 600.00 W
+               (Min 150.00 / Max 600.00 / Default 600.00 W)
+  torch        NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               188 SMs, cc12.0, 97247 MiB, smem/block_optin 101376 B
+  driver       580.159.03
+  cpu_name     AMD EPYC 9654 96-Core Processor (nproc 192)
+  idle state   31 C, 10.86 W / 600 W, P8, 1 MiB used, no other GPU processes
+STACK -- CORRECT
+  2.10.0+cu128 0.18.0 3.6.0   (torch / vLLM / triton)
+
+IDLE PERF ANOMALY (recorded, not itself a gate)
+  At idle this card reported
+      HW Slowdown              : Active
+        HW Thermal Slowdown    : Not Active
+        HW Power Brake Slowdown: Active
+  at 31 C drawing 10.86 W. The passing venue (and rentals 2 and 3 below)
+  report ALL event reasons "Not Active" at idle. Noted as a difference; the
+  smoke gate is what actually rejected this host.
+
+CPU-FLOOR SMOKE GATE  **FAIL**
+  command
+    cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+        --shapes dsv4flash_tk6 --max-a 64 --soak-seconds 0 \
+        --out-prefix /workspace/results/smoke_tk6 \
+        2>&1 | tee /workspace/results/smoke_tk6.log
+    PIPESTATUS[0] = 0 ; ALL DONE ; 66 rows ; 0 CELLERR ; 0 Traceback
+  gate rows (shape dsv4flash_tk6, exp "grid", cold.med)
+    K=1  A=1    120.83 us   limit 1.30 x 55   =   71.50 us  -> FAIL  (clk 2617)
+    K=32 A=32  1130.54 us   limit 1.15 x 1042 = 1198.30 us  -> PASS  (clk 2752)
+    => gate requires BOTH; K=1 A=1 was 2.18x the healthy reference.
+  reference check   the two reference numbers were re-derived from the
+    healthy session's own file results/rtxpro6000bfused018_time.jsonl:
+    dsv4flash grid K=1 A=1 cold.med 55.34 us ; K=32 A=32 cold.med 1042.43 us.
+  smoke-run clocks  n=66  min 2610  median 2718  max 2835 kHz-field
+    => NOT a clock problem. The card was clocking normally; the host's
+       launch/CPU path is what is slow, which is exactly the axis the
+       K=1 A=1 cell measures.
+  contamination ruled out   before calling the FAIL, the host was checked for
+    leftover provisioning load: uptime load average 0.21 / 0.16 / 0.46, no
+    process above 0.0 %CPU, cgroup cpu.max 18432000/100000 (184.3 cores),
+    cpuset 0-191, governor "performance", observed core clock 3695.9 MHz.
+    The machine was quiescent, so the slow CPU floor is a property of the
+    host and not of a transient apt job.
+benches                  NOT RUN, per the gate procedure
+destroy                  22:08:27, confirmed absent from show instances
+watchdog teardown        PID 4162979 killed by exact PID after the destroy
+                         (argv verified via /proc/<pid>/cmdline first)
+lifetime / cost          21:31:08 -> 22:08:27 = 37.32 min = 0.6219 h
+                         0.6219 h x $1.71111/h = $1.0642
+failed-gate artifacts    kept OUT of the results/ namespace on purpose; the
+                         smoke jsonl/log and the idle perf capture are in the
+                         session scratchpad only, so the rtxpro6000b_tk6_*
+                         target names hold the PASSING run's data exclusively.
+
+=========================================================================
+RENTAL 2 of 3 -- 49865627 -- CLOCK-HEALTH GATE FAIL (no matrix run)
+=========================================================================
+offer / host / machine   <id> / 553845 / 130011
+geolocation              Texas, US
+price                    offer dph_total $1.40231/h ; instance metered
+                         dph_total $1.45556/h
+                         verified ; reliability2 0.9952297 ; gpu_frac 1.00
+                         gpu_max_power 600.0 W ; disk_space 6368 GB
+selection rationale      At 22:08 this was the ONLY remaining gpu_frac 1.00
+                         verified offer for this card with a 600 W limit (the
+                         other live ones were 400 W and 550 W and so failed
+                         card identity). Its Ryzen 9 9950X was also the right
+                         answer to rental 1's failure axis, since the smoke
+                         gate is a single-thread launch-overhead test.
+blacklist check          hosts 125728 / 580011 / 214845 / 70142 avoided
+watchdog                 PID 4187763 (5400 s) at 22:09:10
+create                   returned "success": true; no start-instance nudge
+                         was needed
+boot                     4.1 min (22:09:08 create -> 22:13:13 running)
+ssh route                BOTH routes worked immediately (direct
+                         <ip>:<port> and jump ssh8.vast.ai:<port>).
+                         Direct used for all work.
+
+CARD IDENTITY -- CORRECT
+  nvidia-smi   NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               97887 MiB, compute_cap 12.0, power limit 600.00 W
+               (Min 150.00 / Max 600.00 / Default 600.00 W)
+  torch        188 SMs, cc12.0, 97288 MiB, smem/block_optin 101376 B
+  driver       610.43.02
+  cpu_name     AMD Ryzen 9 9950X 16-Core Processor (nproc 32)
+  idle state   31 C, 13.38 W, P8, 2 MiB used; ALL Clocks Event Reasons
+               "Not Active"
+STACK -- CORRECT
+  2.10.0+cu128 0.18.0 3.6.0
+
+CPU-FLOOR SMOKE GATE  **PASS**
+  PIPESTATUS[0] = 0 ; ALL DONE ; 66 rows ; 0 CELLERR ; 0 Traceback
+    K=1  A=1     55.30 us  <=   71.50 us  -> PASS  (clk 2610)
+    K=32 A=32  1036.99 us  <= 1198.30 us  -> PASS  (clk 2737)
+  (55.30 vs the healthy reference 55.34 -- this host's CPU floor is an exact
+   match, which retrospectively confirms rental 1's 120.83 us was real.)
+  smoke_* files deleted on the instance on PASS, not retrieved.
+
+SOAK CALIBRATION + CLOCK-HEALTH GATE  **FAIL**
+  command
+    /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+        --out /workspace/results/rtxpro6000b_tk6_clock_settle.json \
+        2>&1 | tee /workspace/results/rtxpro6000b_tk6_clock_settle.log
+    exit 0
+  result
+    {"settle_s": 75.2, "steady_mhz": 2040.0, "peak_mhz": 2257.0,
+     "steady_over_peak": 0.904, "final_temp_c": 87.0, "final_power_w": 599.98}
+    RECOMMEND --soak-seconds 122
+  GATE  **FAIL** -- steady_mhz 2040.0 < 2100 threshold (2.9 % short)
+  under-load event reasons (captured at t=240 s from a second shell while the
+  probe heater ran)
+      Idle                        : Not Active
+      Applications Clocks Setting : Not Active
+      SW Power Cap                : ACTIVE
+      HW Slowdown                 : Not Active
+        HW Thermal Slowdown       : Not Active
+        HW Power Brake Slowdown   : Not Active
+      Sync Boost                  : Not Active
+      SW Thermal Slowdown         : Not Active
+      Display Clock Setting       : Not Active
+      counters: SW Power Capping 2261094821 us; Sync Boost 0; SW Thermal 0;
+                HW Thermal 0; HW Power Braking 0
+      sampled line: 2047 MHz, 599.95 W, 87 C, 100 % util
+  interpretation (factual)  The card took its full 600 W throughout and every
+      slowdown reason stayed inactive, so this is not a fault and not a
+      thermal trip. The trace decays monotonically with temperature --
+      2257 MHz @ 58 C (t=5 s) -> 2115 @ 79 C (t=65 s) -> 2085 @ 83 C
+      (t=85 s) -> 2040-2047 from t=155 s onward at 87-88 C -- and then holds
+      flat for the last 140 s. That is a stable thermal plateau, i.e. a
+      reproducible property of this machine's cooling, not a transient.
+      As the previous leg already recorded, "SW Power Cap: Active" appears on
+      healthy cards too and does not discriminate; the clock does.
+benches                  NOT RUN, per the gate procedure
+destroy                  22:22:29, confirmed absent
+watchdog teardown        PID 4187763 killed by exact PID after the destroy
+lifetime / cost          22:09:08 -> 22:22:29 = 13.35 min = 0.2225 h
+                         0.2225 h x $1.45556/h = $0.3239
+cooldown                 mandated 10-minute wait observed, 22:22:29 -> 22:32:41
+same-host retry          NOT possible: at 22:32:41 host <id> / machine
+                         <id> had no offer listed (a rented machine's offer
+                         disappears), so the brief's "retry the same host once
+                         IF an offer exists" branch did not apply and the
+                         "otherwise another dedicated host" branch was taken.
+                         Independently, the plateau evidence above predicts a
+                         retry of this machine would reproduce ~2040 MHz.
+failed-gate artifacts    kept OUT of results/; probe json/log and both perf
+                         captures are in the session scratchpad only.
+
+=========================================================================
+RENTAL 3 of 3 -- 49867682 -- BOTH GATES PASS, FULL DATASET CAPTURED
+=========================================================================
+offer / host / machine   <id> / 395870 / 140637
+geolocation              South Korea, KR
+price                    offer dph_total $1.34940/h ; instance metered
+                         dph_total $1.38133/h
+                         verified ; reliability2 0.9976800 ; gpu_frac 1.00
+                         gpu_max_power 600.0 W ; disk_space 927 GB
+selection rationale      The only gpu_frac 1.00 verified 600 W offer left at
+                         22:32:41 (the other live dedicated offers were
+                         300 W / 400 W / 550 W and failed card identity).
+blacklist check          hosts 125728 / 580011 / 214845 / 70142 avoided
+watchdog                 PID 63416 (6000 s) at 22:33:05 -- deliberately longer
+                         than 5400 s so the whole remaining sequence plus the
+                         15 min margin fitted inside one budget and no swap
+                         was needed mid-bench. Only one watchdog live.
+create                   returned "success": true
+boot                     10.5 min (22:33:03 create -> 22:43:33 running)
+ssh route                BOTH routes initially returned "Permission denied
+                         (publickey)". `vastai attach ssh 49867682 "<pubkey
+                         text>"` returned {'success': False, 'msg': 'SSH key
+                         already associated with instance.'}, so the detach /
+                         re-attach cycle from the previous leg was used:
+                             vastai detach ssh 49867682 1090181
+                             vastai attach ssh 49867682 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
+                         Both returned success and the DIRECT route
+                         <ip>:<port> worked on the next try
+                         (22:44:26). Direct used for all work. This CLI build
+                         needs the literal public key, not the key id.
+                         No proxy was needed at any point in the session.
+
+CARD IDENTITY -- CONFIRMED
+  nvidia-smi   NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               97887 MiB, compute_cap 12.0, power limit 600.00 W
+               (Min 150.00 / Max 600.00 / Default 600.00 W)
+  torch        NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               188 SMs, cc12.0, 97247 MiB, smem/block_optin 101376 B
+  => intended GB202 card: cc 12.0 + ~97 GB + 188 SM + 600 W.
+     NOT "RTX 6000Ada" (cc 8.9 / 48 GB), NOT "Q RTX 6000" (Turing).
+  driver       580.159.03
+  cpu_name     AMD Ryzen 7 9700X 8-Core Processor (nproc 16)
+  idle state   28 C, 10.12 W / 600 W, P8, 1 MiB used, no other GPU processes
+  idle perf    results/rtxpro6000b_tk6_perf_idle.txt (88 lines); at idle ALL
+               Clocks Event Reasons were "Not Active".
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before any bench)
+  NVIDIA RTX PRO 6000 Blackwell Workstation Edition 188 cc12.0 97247 101376
+  2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 188 SMs -- all as required.
+  Each run's own META line independently records
+  "torch": "2.10.0+cu128", "cuda": "12.8", "vllm": "0.18.0", "sm": 188.
+
+SCRIPTS (md5; local == remote == expected on every rental; none edited by me)
+  bench_fused018_tk6.py      da0a77982f4326bcc1d731d7dc9a639c   <- v2
+  bench_fused018_k64_tk6.py  d8a224933532ffc913da7b267e14d82b
+  probe_clock_settle.py      1cd034b280aa5e57de6248588f0ff270
+  NOTE on bench_fused018_tk6.py: the brief's original expected md5 was
+  d99ddcb999a76a89100403366b300763 (v1). Mid-session the coordinator issued a
+  fix -- v1 raises `NameError: name 'tk' is not defined` in run_shape's ratio
+  block (the ratio cap now reads SHAPES[name][3]) -- and replaced the local
+  file with v2, md5 da0a77982f4326bcc1d731d7dc9a639c. Steps 3 and 4 had not
+  started on any rental at that moment, so per the coordinator's option 1 the
+  v2 file is what was copied to every instance and v2 is what ran EVERY step
+  here, including all three smoke gates. No partial output ever existed and
+  nothing had to be deleted or rerun. The v1 file never ran on any rental in
+  this session. The K64 script has no ratio block and was unaffected.
+
+CPU-FLOOR SMOKE GATE  **PASS**
+  command
+    cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+        --shapes dsv4flash_tk6 --max-a 64 --soak-seconds 0 \
+        --out-prefix /workspace/results/smoke_tk6 \
+        2>&1 | tee /workspace/results/smoke_tk6.log
+    PIPESTATUS[0] = 0 ; ALL DONE ; 66 rows ; 0 CELLERR ; 0 Traceback
+    K=1  A=1     59.46 us  <=   71.50 us  -> PASS  (clk 2625)
+    K=32 A=32  1042.56 us  <= 1198.30 us  -> PASS  (clk 2790)
+  (K=32 A=32 landed on 1042.56 us against a 1042.43 us reference -- a 0.01 %
+   match to the healthy session.)
+  smoke_* deleted on the instance on PASS; not retrieved, per the brief.
+
+SOAK CALIBRATION + CLOCK-HEALTH GATE  **PASS**
+  command
+    /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+        --out /workspace/results/rtxpro6000b_tk6_clock_settle.json \
+        2>&1 | tee /workspace/results/rtxpro6000b_tk6_clock_settle.log
+    exit 0
+  result
+    {"settle_s": 90.2, "steady_mhz": 2115.0, "peak_mhz": 2295.0,
+     "steady_over_peak": 0.922, "final_temp_c": 88.0, "final_power_w": 599.99}
+    RECOMMEND --soak-seconds 145
+  GATE  **PASS** -- steady_mhz 2115.0 >= 2100 threshold.
+  Note steady_mhz 2115.0 is bit-identical to the previous leg's PASSING
+  session (2115.0 at 583 W / 78 C). settle_s differs (90.2 here vs 275.7
+  there), which is why RECOMMEND is 145 here and was 423 there; the probe's
+  own recommendation was used verbatim, as instructed.
+  SOAK USED   145, printed RECOMMEND, used verbatim for BOTH soaked benches
+              (steps 3 and 5). Step 4 is --soak-seconds 0 by design, run
+              back-to-back on the already-hot card.
+  under-load event reasons (captured at t=240 s from a second shell while the
+  probe heater ran; results/rtxpro6000b_tk6_perf_under_load.txt, 88 lines)
+      Idle                        : Not Active
+      Applications Clocks Setting : Not Active
+      SW Power Cap                : ACTIVE
+      HW Slowdown                 : Not Active
+        HW Thermal Slowdown       : Not Active
+        HW Power Brake Slowdown   : Not Active
+      Sync Boost                  : Not Active
+      SW Thermal Slowdown         : Not Active
+      Display Clock Setting       : Not Active
+      counters: SW Power Capping 1993439474 us; Sync Boost 0; SW Thermal 0;
+                HW Thermal 0; HW Power Braking 0
+      sampled line: 2107 MHz, 599.97 W, 88 C, 100 % util
+  reading     SW Power Cap active at 2115 MHz / 600 W / 88 C is the expected
+              steady state for a healthy 600 W card at full load. This is the
+              same event-reason signature as rental 2's FAIL (2040 MHz) and as
+              the previous leg's 577 MHz FAIL: the event reason alone does not
+              distinguish healthy from degraded; only the clock does.
+
+BENCHES (all three run back to back in the ONE session, same card, same soak)
+  Every command was run with cwd /workspace via /opt/moe-compare/env-vllm/bin/python
+  and `2>&1 | tee` to the named log; ${PIPESTATUS[0]} was captured for each
+  because `| tee` otherwise masks the python exit status behind tee's.
+
+  3) MAIN MATRIX, top-k 6   (--max-a left at its 131072 default)
+     /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+        --out-prefix /workspace/results/rtxpro6000bfused018_tk6 \
+        --soak-seconds 145 \
+        2>&1 | tee /workspace/results/rtxpro6000b_tk6_run.log
+     PIPESTATUS[0] = 0
+     306 time / 8 cfg / 20 kern rows          (expected 306 / 8 / 20)
+     153 rows per shape: dsv4flash_tk6 153, dsv4pro_tk6 153
+     banners 2: "===== dsv4flash_tk6 =====", "===== dsv4pro_tk6 ====="
+     ALL DONE ; CELLERR 0 ; Traceback 0
+     META soak_s 145.0 ; "SOAK 145.0s done clk=2115"
+     start 22:51:51 (soak) -> 306 rows at 22:56:38
+     per-exp: grid 96, fine8 112, fine1 52, dist 24, ratio 16, resident 6
+     topk field is 6 on all 306 rows
+
+  4) TOP-K 8 CONTROL, same session, same card, unsoaked by design
+     /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+        --shapes dsv4flash,dsv4pro --max-a 8192 --soak-seconds 0 \
+        --out-prefix /workspace/results/rtxpro6000bfused018_tk8ctl \
+        2>&1 | tee /workspace/results/rtxpro6000b_tk8ctl_run.log
+     PIPESTATUS[0] = 0
+     264 time / 8 cfg / 16 kern rows
+     132 rows per shape: dsv4flash 132, dsv4pro 132
+     banners 2: "===== dsv4flash =====", "===== dsv4pro ====="
+     ALL DONE ; CELLERR 0 ; Traceback 0
+     META soak_s 0.0
+     start 22:56:56 -> complete 22:58:08
+     per-exp: grid 78, fine8 94, fine1 52, dist 18, ratio 16, resident 6
+     topk field is 8 on all 264 rows
+     ROW-COUNT NOTE: 132 per shape rather than the tk6 run's 153 is the
+     expected consequence of --max-a 8192, which trims the grid cells above
+     A=8192 (18 fewer), the fine8 geometric tail (18 fewer) and the dist cell
+     (16, 32768) (6 fewer) across the two shapes. Nothing errored or was
+     skipped for any other reason.
+
+  5) K=48/64 EXTENSION, top-k 6
+     /opt/moe-compare/env-vllm/bin/python bench_fused018_k64_tk6.py \
+        --out-prefix /workspace/results/rtxpro6000bfused018_tk6k64 \
+        --soak-seconds 145 \
+        2>&1 | tee /workspace/results/rtxpro6000b_tk6k64_run.log
+     PIPESTATUS[0] = 0
+     54 time / 6 cfg / 4 kern rows            (expected 54 / 6 / 4)
+     27 rows per shape: dsv4flash_tk6 27, dsv4pro_tk6 27
+     banners 2: "===== dsv4flash_tk6 k64 =====", "===== dsv4pro_tk6 k64 ====="
+     ALL DONE ; CELLERR 0 ; Traceback 0
+     META soak_s 145.0 ; "SOAK 145.0s done clk=2107"
+     start 22:58:30 (soak) -> complete 23:02:03
+     per-exp: grid 28, resident 14, dist 12
+     topk field is 6 on all 54 rows
+
+  CELLERR TAXONOMY: EMPTY. Zero occurrences of any kind in any of the three
+  runs. A combined grep for CELLERR / Traceback / Error / error across all
+  three logs returned nothing except the two benign, always-present notices:
+  torch's "Profiler clears events at the end of each cycle" UserWarning, the
+  "self_cuda_time_total is deprecated" FutureWarning, and vLLM's "Using
+  default MoE config ... Config file not found" INFO for the
+  E=*,N=*,device_name=NVIDIA_RTX_PRO_6000_Blackwell_Workstation_Edition
+  tuning files (expected -- no tuned config ships for this card).
+  Independent check on the data itself: 0 of 306, 0 of 264 and 0 of 54 rows
+  carry an "err" field or a missing cold block.
+
+CLOCK DISTRIBUTIONS (clock_khz field; torch.cuda.clock_rate returns MHz)
+  rtxpro6000b tk6 MAIN    n=306  min 2032  median 2392  max 2835
+  rtxpro6000b tk8 CONTROL n=264  min 1897  median 2602  max 2820
+  rtxpro6000b tk6 K64     n=54   min 2025  median 2489  max 2820
+  for context, the same field on the previous leg's datasets in results/:
+  rtxpro6000b MAIN (tk8)  n=765  min 1875  median 2565  max 2842
+  08-27 MAIN matrix       n=765  min 1995  median 2617  max 2805
+  The tk6 main run's lower median (2392) is a composition effect, not a
+  degradation: this run contains only the two LARGEST shapes (dsv4flash,
+  dsv4pro), which hold the card at high occupancy for longer, whereas the
+  765-row runs average in the small qwen30b/qwen235b cells that let the clock
+  rebound. The tk8 control, measured on the same card minutes later with the
+  same two shapes but capped at A<=8192, sits at median 2602. Per-cell clocks
+  are carried alongside every quick-look number below so no comparison has to
+  rely on the aggregate.
+
+=========================================================================
+QUICK-LOOK -- top-k 6 vs the in-session top-k 8 control, cold.med
+=========================================================================
+Same card, same session, minutes apart. Each row carries its own clock_khz.
+
+  shape      exp    K      A    tk6 cold us  clk   tk8 cold us  clk   tk6/tk8
+  dsv4flash  dist   8   1024        366.59  2385       377.17  2497    0.9720
+  dsv4flash  grid  16   4096       1023.79  2700      1086.46  2775    0.9423
+  dsv4flash  grid  32   4096            -- CELL DOES NOT EXIST --
+  dsv4pro    dist   8   1024        933.76  2730       962.62  2737    0.9700
+  dsv4pro    grid  16   4096       2563.07  2745      2651.28  2730    0.9667
+  dsv4pro    grid  32   4096            -- CELL DOES NOT EXIST --
+
+TWO CAVEATS ON THE REQUESTED CELLS, both verified against the matrices:
+
+ (a) (K=8, A=1024) is NOT a grid cell. The grid's B ladder is
+     (1,4,16,64,256,1024,2048,4096) so K=8 yields A in
+     {8,32,128,512,2048,8192,16384,32768}; 1024 is not among them, and the
+     fine8 geometric ladder round(8*1.25^j) also skips it (867 then 1084).
+     The cell DOES exist as exp="dist" with dist="uniform" at the same
+     ratio 1.5, which is the same workload the grid would have produced, so
+     that is the row reported above and it is labelled "dist".
+
+ (b) (K=32, A=4096) does not exist in ANY experiment of either bench. The
+     K=32 grid gives A in {32,128,512,2048,8192,32768,65536,131072}; dist
+     only covers (8,64), (8,1024), (16,4096), (16,32768); resident is fixed
+     at A=4096 but with e_local=32 and K in {4,8,16}. This was also already
+     true of the previous leg's tk8 matrix, so it is a property of the bench
+     matrix, not of this session. The two nearest K=32 grid cells that DO
+     exist in both matrices are reported instead:
+
+  shape      exp    K      A    tk6 cold us  clk   tk8 cold us  clk   tk6/tk8
+  dsv4flash  grid  32   2048       1198.54  2752      1238.05  2782    0.9681
+  dsv4flash  grid  32   8192       2096.22  2730      2184.19  2797    0.9597
+  dsv4pro    grid  32   2048       3112.27  2805      3187.44  2805    0.9764
+  dsv4pro    grid  32   8192       5091.71  2062      5244.43  2227    0.9709
+
+READING (factual): across all eight comparable cells top-k 6 is faster than
+top-k 8 by 2.4-5.8 %, direction consistent, on both shapes and at every K.
+That is the expected sign -- the two shapes share weight geometry and differ
+only in that every per-row stage runs over R x 6 slots instead of R x 8 --
+and it satisfies the smoke gate's premise that top-k 6 must not be slower.
+The one row where the two clocks differ materially (dsv4pro K=32 A=8192,
+2062 vs 2227) is flagged rather than adjusted; its ratio is in line with its
+neighbours regardless.
+
+=========================================================================
+TIMELINE (Asia/Shanghai, 2026-09-04)
+=========================================================================
+  21:28:02  session start; local md5 of the three scripts verified; all 17
+            target filenames verified ABSENT in results/
+  21:29:xx  offer survey; preferred venue host <id> / machine <id> returns
+            0 offers (checked by host_id and by machine_id)
+  21:31:08  RENTAL 1 create -> 49862425 (success:false, instance live)
+  21:31:30  watchdog PID 4047779 (5400 s) armed
+  21:33:22  observed cur_state/intended_status = "stopped"
+  21:33:36  `vastai start instance <id>` -> running; pull begins
+  21:37-22:03  vast provisioning layer (apt) -- status_msg advancing
+  22:03:23  running (29.8 min)
+  22:03:35  watchdog swapped: PID 4162979 (5400 s) armed
+  22:03:4x  PID 4047779 killed by exact PID
+  22:04:02  direct SSH up (jump host refused); identity + stack + idle perf
+  22:05:03  smoke gate start -> 22:05:37 done
+  22:06:32  host quiescence check (load 0.21, no competing processes)
+  22:08:27  SMOKE FAIL -> RENTAL 1 destroyed, confirmed absent
+  22:08:4x  watchdog PID 4162979 killed by exact PID
+  22:09:08  RENTAL 2 create -> 49865627 (success:true)
+  22:09:10  watchdog PID 4187763 (5400 s) armed
+  22:13:13  running (4.1 min); both SSH routes up
+  22:14:14  smoke gate -> PASS at 22:14:31; smoke_* deleted on instance
+  22:15:19  probe start; t=240 under-load capture fired 22:19:21
+  22:21:xx  probe done -> steady 2040 MHz -> CLOCK GATE FAIL
+  22:22:29  RENTAL 2 destroyed, confirmed absent; watchdog killed by PID
+  22:22:29 -> 22:32:41  mandated 10-minute cooldown
+  22:32:41  offer survey; host <id> has no offer -> rotate to another
+            dedicated host
+  22:33:03  RENTAL 3 create -> 49867682 (success:true)
+  22:33:05  watchdog PID 63416 (6000 s) armed
+  22:43:33  running (10.5 min)
+  22:44:0x  both SSH routes refuse -> detach 1090181 + re-attach key text
+  22:44:26  direct SSH up
+  22:44:52  identity + stack verified; idle perf captured
+  22:45:09  smoke gate -> PASS at 22:45:26; smoke_* deleted on instance
+  22:45:47  probe start; t=240 under-load capture fired 22:49:50
+  22:51:0x  probe done -> steady 2115 MHz -> CLOCK GATE PASS, soak 145
+  22:51:51  main tk6 matrix start
+  22:56:38  main tk6 matrix 306 rows, ALL DONE
+  22:56:56  tk8 control start
+  22:58:08  tk8 control 264 rows, ALL DONE
+  22:58:30  tk6 K64 start
+  23:02:03  tk6 K64 54 rows, ALL DONE
+  23:02-23:03  on-instance verification; retrieval with absent-check + md5
+  23:03:35  RENTAL 3 destroyed; confirmed absent (0 instances remaining)
+  23:03:5x  watchdog PID 63416 killed by exact PID after argv verification;
+            no watchdogs of mine remain
+
+=========================================================================
+COST -- per instance from metered rate x lifetime (NOT the account delta)
+=========================================================================
+  rental 1  49862425  0.6219 h x $1.71111/h  =  $1.0642
+  rental 2  49865627  0.2225 h x $1.45556/h  =  $0.3239
+  rental 3  49867682  0.5089 h x $1.38133/h  =  $0.7029
+  session total                              =  $2.0910   (cap $5.00)
+  Expected was ~$1.2; the overage is entirely the two failed rentals
+  ($1.3881), neither of which produced a bench row. Rental 1 alone accounts
+  for $1.06 of it, almost all of which was the 29.8-minute boot.
+  The account-wide credit delta is NOT this session's cost and is not quoted
+  as such: four sibling legs (A100, H100, 3090, 5090) were billing
+  concurrently under the same account throughout. For the record only, the
+  account credit read 23.06715019107679 at 21:28 and 18.95563831117721 at
+  23:04; that $4.11 spans all five legs.
+
+=========================================================================
+OUTPUTS RETRIEVED (md5 identical remote vs local, all 16)
+=========================================================================
+  ec8a51692de7de02fa304d47d0c04260  rtxpro6000bfused018_tk6_time.jsonl    306 rows
+  e3bd84506fd5f5201d44794e0f0077ce  rtxpro6000bfused018_tk6_cfg.jsonl       8 rows
+  958b2fbbb4363788fbb515389372668a  rtxpro6000bfused018_tk6_kern.jsonl     20 rows
+  6ac37d9ae15a5f2816441d2b6f07a4ee  rtxpro6000bfused018_tk8ctl_time.jsonl 264 rows
+  128934275a88d01b131a906e366ded61  rtxpro6000bfused018_tk8ctl_cfg.jsonl    8 rows
+  fb4e0d80850027297276d4ab34b4d802  rtxpro6000bfused018_tk8ctl_kern.jsonl  16 rows
+  8ea141a4fe6edeaf7d5fe5844e4c3a66  rtxpro6000bfused018_tk6k64_time.jsonl  54 rows
+  1c56f1ccbe8d5dc0602ae53bfcc5ae34  rtxpro6000bfused018_tk6k64_cfg.jsonl    6 rows
+  ee28267ea72e12821d0bfb32d3a39045  rtxpro6000bfused018_tk6k64_kern.jsonl   4 rows
+  0aa51805445adc2bc658fb1064f35575  rtxpro6000b_tk6_run.log
+  4e82ba513a8287420d5f4a0fd198abc7  rtxpro6000b_tk8ctl_run.log
+  6e14012dcf0249dd1b7293f0cc11a014  rtxpro6000b_tk6k64_run.log
+  31bdcca68262568dcb6c676d4cf56e24  rtxpro6000b_tk6_clock_settle.json
+  1d4b7f5900147daf67441805bd14d779  rtxpro6000b_tk6_clock_settle.log
+  7e362584cd73ac66bbed9959f215e362  rtxpro6000b_tk6_perf_idle.txt
+  ea6516dd68bc5fc02ef23bf88bc70e58  rtxpro6000b_tk6_perf_under_load.txt
+  All sixteen target names were verified ABSENT immediately before the scp
+  (the retrieval aborts wholesale if any one of them exists). Nothing was
+  overwritten. Note results/ is shared with the four sibling legs, which were
+  writing their own files throughout, so a plain before/after file count is
+  not a meaningful check here -- the per-name absent test is.
+
+NOTES
+  * 3 rentals used of the 3 permitted. Two produced no bench data; both were
+    stopped by a gate before any matrix ran, which is the intended behaviour.
+  * The two gates caught two genuinely different faults: a slow host CPU
+    floor (rental 1, clocks fine) and a low GPU clock plateau (rental 2, CPU
+    floor fine). Neither would have been caught by the other gate.
+  * Every watchdog was killed by exact PID, after reading
+    /proc/<pid>/cmdline to confirm the argv, and only once its instance was
+    confirmed destroyed. pkill-by-name was never used. The four sibling legs'
+    instances and watchdogs (PIDs 4039968, 4041956, 4083758, 4131080) were
+    never signalled; `vastai show instances` was only ever read.
+  * Docker credentials were composed inside a python subprocess for all three
+    creates and the output was scrubbed; the token appears in no command
+    line, output, log or file.
+  * All three benches ran on the SAME card in the SAME session, steps 3 and 5
+    at the SAME soak (145), which was the point of the exercise; the top-k-8
+    control was run between them on that same hot card so the tk6/tk8 ratio
+    carries no cross-session clock drift.

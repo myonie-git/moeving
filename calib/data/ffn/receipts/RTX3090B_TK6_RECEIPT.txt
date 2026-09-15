@@ -1,0 +1,1061 @@
+================================================================================
+FUSED018 TOP-K 6 SUPPLEMENT -- RTX 3090 @ STOCK 350 W  (data tag rtx3090b)
+Procurement & run receipt
+================================================================================
+TIMEZONE: stamps in this file are UTC (suffix "Z"). The orchestrator host runs
+Asia/Shanghai (+08), so local = Z + 8h. The rented box also ran UTC, so
+instance-side log stamps are on the same clock as this receipt. A Shanghai-local
+timeline is given in section 9 as required.
+
+>>> HEADLINE: THIS LEG IS PARTIAL, AND NOT BECAUSE OF THE VENUE. <<<
+The venue passed every gate (power 350 W, card identity, stack, CPU-floor smoke).
+bench_fused018_k64_tk6.py ran to completion exactly as specified. But
+bench_fused018_tk6.py -- the script that carries BOTH the top-k-6 main matrix
+(step 3) and the top-k-8 in-session control (step 4) -- contains an unconditional
+NameError that aborts every shape it is asked to run. Section 3 documents it.
+The brief forbids editing the scripts, so steps 3 and 4 were NOT run to a
+partial file; they were not run at all beyond the smoke that exposed the fault.
+Consequently the requested quick-look table (tk6 vs tk8 cold medians) does not
+exist and is not reconstructible from what was captured.
+
+  >>> SUPERSEDED IN PART, SAME DAY. The coordinator supplied a corrected script
+      and steps 3 and 4 were re-run to completion in a second session on the same
+      venue. Everything in sections 1-13 below remains an accurate record of the
+      FIRST session; the outstanding work it describes is discharged in the
+      appended section "RERUN OF STEPS 3/4 WITH v2" at the end of this file,
+      which also carries the originally requested quick-look table. Read that
+      section before acting on the "this leg is partial" framing above. <<<
+
+WHAT IS AND IS NOT IN THIS LEG
+  step 1  CPU-floor smoke gate ........ RAN, PASSED (both criteria), then the
+                                        script crashed -- section 5
+  step 2  soak probe .................. RAN, complete .................. section 6
+  step 3  main matrix top-k 6 ......... NOT RUN -- blocked, section 3
+  step 4  top-k 8 in-session control .. NOT RUN -- blocked, section 3
+  step 5  K=48/64 extension top-k 6 ... RAN, complete, exit 0 ......... section 7
+Files retrieved: 7 of the 15 named in the brief. The 8 missing all belong to
+steps 3 and 4. Nothing was overwritten; nothing was retried or tuned.
+
+--------------------------------------------------------------------------------
+1. VENUE -- PREFERRED HOST OBTAINED (first try, no rotation)
+--------------------------------------------------------------------------------
+Target was the venue of every rtx3090b file: host <id> / machine <id>.
+Search 'machine_id=55917 rentable=true' --raw returned it rentable on the FIRST
+query at 13:27Z -- no polling loop, no fallback selection.
+
+Provider                 vast.ai
+Offer / ask ID           37949793          (same offer id as the 2026-09-04 main
+                                            350 W re-baseline; the ask persists)
+Instance / contract ID   49862154
+Host ID                  <id>             <-- the rtx3090b venue
+Machine ID               <id>             <-- the rtx3090b venue
+Geolocation              Nevada, US
+Public IP                <ip>
+Verified flag            verified          (field "verification" == "verified")
+Reliability2             0.994908
+gpu_frac                 1.0               <-- DEDICATED whole card, no co-tenant
+num_gpus                 1
+Blacklist check          hosts 125728 / 580011 / 214845 / 87657 all avoided.
+                         87657 (the 250 W-capped host) was NOT used.
+Price as billed          dph_total $0.17444444444444446/h
+                           dph_base     $0.14666666666666667/h
+                           storage_cost $0.19999999999999998 ($/mo per GB basis)
+Search-time $/h          $0.14805555555555555   (cap $0.5/h -- well under)
+inet_down / inet_up      916.6 / 936.4 Mbps
+mobo / os                PRIME Z590-P / Ubuntu 22.04
+pci_gen / pcie_bw        4.0 / 24.2 GB/s
+Disk requested           100 GB            (overlay 100G, ~2% used)
+onstart-cmd              mkdir -p /workspace/results
+Image                    myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735
+                         bbaed58b0e196003a381e278c4f96a4b5f47   (private Docker Hub)
+                         image_uuid on the running instance matched this digest
+                         exactly (checked in `show instances --raw`).
+Registry login           Docker Hub user + token were read from ~/.docker/config.json
+                         and the `--login '-u <user> -p <token> docker.io'` argument
+                         was composed INSIDE a python subprocess (subprocess.run with
+                         an argv list), so the token never entered a shell command
+                         line. The subprocess's stdout/stderr were scrubbed of the
+                         token, the login string and the base64 auth blob before
+                         anything was printed. The token appears in no log, no file
+                         and no command line produced by this leg.
+
+Rentals used by this leg: exactly ONE (cap was 3). No rotation was needed.
+Sibling legs billing concurrently on the same account (NEVER TOUCHED, read-only
+via `vastai show instances --raw`): instances <id>, 49862311, 49862425,
+49863591 and their watchdogs 4039968 / 4041956 / 4047779 / 4083758. All four
+watchdogs were verified still running after teardown.
+
+--------------------------------------------------------------------------------
+2. HARDWARE / STACK GATE  -- ALL PASS
+--------------------------------------------------------------------------------
+GPU                      NVIDIA GeForce RTX 3090          REQUIRED -- match
+SM count                 82                               REQUIRED -- match
+Compute capability       cc 8.6 (sm_86)                   REQUIRED -- match
+Total memory             24576 MiB (nvidia-smi); torch reports 24123 MiB usable
+                                                          REQUIRED 24 GB -- match
+Driver version           580.173.02   (nvidia-smi "CUDA Version: 13.0")
+smem/block_optin         101376 B (99 KiB)
+GPU idle at boot         54 C, 25 W / 350 W, P8, 1 MiB used, no other processes
+
+>>> POWER LIMIT GATE: PASS.  Required >= 340 W; measured 350.00 W. <<<
+nvidia-smi -q -d POWER at 13:30:03Z, verbatim:
+        Current Power Limit                            : 350.00 W
+        Requested Power Limit                          : 350.00 W
+        Default Power Limit                            : 420.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 450.00 W
+RE-CHECKED AT TEARDOWN 13:47:1xZ -- still 350.00 W (Requested 350.00, Default
+420.00). The cap did not move during the session.
+
+cpu_name                 11th Gen Intel(R) Core(TM) i5-11600K @ 3.90GHz
+CPU(s) visible           12 (6 cores x 2 threads); vast cpu_cores_effective 12.0
+Host RAM                 31961 MB
+Overlay disk             100G
+
+venv /opt/moe-compare/env-vllm -- verbatim probe output:
+  NVIDIA GeForce RTX 3090 82 101376 2.10.0+cu128 0.18.0 3.6.0
+  cc 8 6 totalmem_MiB 24123
+  cuda_ver 12.8
+  => torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0  -- ALL AS REQUIRED.
+
+--------------------------------------------------------------------------------
+3. THE BLOCKING DEFECT IN bench_fused018_tk6.py  (steps 3 and 4 not run)
+--------------------------------------------------------------------------------
+WHAT HAPPENED
+The step-1 CPU-floor smoke ran the grid, fine8, fine1 and dist experiment blocks
+of shape dsv4flash_tk6 cleanly (55 timing rows, 0 CELLERR), then died. Verbatim
+tail of /workspace/results/smoke_tk6.log:
+
+  [dsv4flash_tk6/dist] K=8 A=64 extreme r=1.5 e=8 cold=0.526ms warm=0.522ms bm=32 tiles=9
+  Traceback (most recent call last):
+    File "/workspace/bench_fused018_tk6.py", line 492, in <module>
+      main()
+    File "/workspace/bench_fused018_tk6.py", line 488, in main
+      Campaign(args).run()
+    File "/workspace/bench_fused018_tk6.py", line 470, in run
+      self.run_shape(name)
+    File "/workspace/bench_fused018_tk6.py", line 419, in run_shape
+      for ratio in (1.0, 1.5, 3.0, min(8.0, float(tk))):   # tk6: 6.0 replaces 8.0 (a row holds tk slots)
+                                                  ^^
+  NameError: name 'tk' is not defined. Did you mean: 'k'?
+
+ROOT CAUSE
+bench_fused018_tk6.py line 419 (the "ratio" experiment block) reads
+
+    for ratio in (1.0, 1.5, 3.0, min(8.0, float(tk))):
+
+but the enclosing method
+
+    def run_shape(self, name):          # line 373
+
+never binds `tk`. Every OTHER method in the file that needs the shape's top-k
+unpacks it first -- `h, i, eg, tk = SHAPES[name]` appears at lines 248, 265, 343
+and 444 -- and that line is simply missing from run_shape. `tk` is not a module
+global either (it exists only as a local inside those four methods), so the name
+lookup falls through to a NameError at the moment the tuple is built.
+
+The corresponding line in the parent script bench_fused018.py is line 414:
+
+    for ratio in (1.0, 1.5, 3.0, 8.0):
+
+i.e. a hardcoded 8.0 with no `tk` reference. The defect is a one-line editing
+slip introduced when bench_fused018_tk6.py was derived from bench_fused018.py:
+the constant was parameterised but the binding it needs was not added.
+
+SCOPE -- WHY THIS KILLS BOTH STEP 3 AND STEP 4
+* The failure is in run_shape, which is entered once per shape and is identical
+  for every shape. It is not specific to the top-k-6 shapes.
+* The ratio block is reached unconditionally. Unlike the grid / fine8 / dist
+  blocks it carries NO `--max-a` guard: its loop header is
+      for k, a in ((8, 256), (8, 4096)):
+  with no `if a > self.args.max_a: continue`. So no choice of --max-a, --shapes
+  or --soak-seconds can steer around it.
+* Therefore step 3 (`--out-prefix ...tk6`, default --max-a, shapes
+  dsv4flash_tk6 + dsv4pro_tk6) and step 4 (`--shapes dsv4flash,dsv4pro
+  --max-a 8192`) both abort at the same line, after emitting the grid/fine8/
+  fine1/dist rows of their FIRST shape only. Neither can reach "ALL DONE",
+  neither can emit its second shape banner, and both would leave a truncated
+  *_time.jsonl behind.
+
+WHAT I DID ABOUT IT
+The brief's hard rule is "Do NOT edit the scripts." I did not edit, patch,
+sed, sitecustomize, monkey-patch or otherwise alter bench_fused018_tk6.py on
+either side; its md5 on the instance at teardown still equals the expected
+d99ddcb999a76a89100403366b300763 (re-verified, section 4).
+I also did NOT launch steps 3 and 4 just to capture their crash: doing so would
+have written truncated rtx3090bfused018_tk6_*.jsonl / _tk8ctl_*.jsonl and the
+two run logs under the exact filenames the corrected run must use, and the
+no-overwrite rule would then have blocked the corrected run from those names.
+The smoke already proves the failure on the identical code path, so nothing is
+learned by burning the names. Those six jsonl files and two logs therefore do
+not exist locally and the results/ namespace is left clean for the re-run.
+
+THE FIX (for the orchestrator -- NOT applied by me)
+Insert the standard unpack as the first statement of run_shape, exactly as the
+file's other methods do:
+
+    def run_shape(self, name):
+        print(f"===== {name} =====", flush=True)
+        h, i, eg, tk = SHAPES[name]          # <-- ADD THIS LINE
+        w13, w2 = self.alloc_shape(name)
+
+With it, min(8.0, float(tk)) yields 6.0 for dsv4flash_tk6 / dsv4pro_tk6 and 8.0
+for the top-k-8 control shapes, which is what the trailing comment intends.
+After the fix the md5 changes, so the brief's expected-md5 line must be updated
+too. bench_fused018_k64_tk6.py does NOT need this fix -- see section 6.
+
+--------------------------------------------------------------------------------
+4. SCRIPTS UPLOADED (not edited -- md5 verified three ways, twice)
+--------------------------------------------------------------------------------
+                              expected / local / remote-at-upload / remote-at-teardown
+bench_fused018_tk6.py         d99ddcb999a76a89100403366b300763   all four MATCH
+bench_fused018_k64_tk6.py     d8a224933532ffc913da7b267e14d82b   all four MATCH
+probe_clock_settle.py         1cd034b280aa5e57de6248588f0ff270   all four MATCH
+
+The teardown re-check is the audit trail for "did you patch around the bug?".
+Answer: no. bench_fused018_tk6.py still hashed to the expected value on the
+instance at 13:47:1xZ, after everything had run.
+
+Upload route: scp one file at a time over the direct route. /workspace/results
+already existed from the onstart-cmd; `mkdir -p` was re-issued anyway.
+
+--------------------------------------------------------------------------------
+5. STEP 1 -- CPU-FLOOR SMOKE GATE: PASS (and how the defect surfaced)
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --shapes dsv4flash_tk6 --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_tk6 \
+      2>&1 | tee /workspace/results/smoke_tk6.log
+  (launched detached under setsid+nohup so an SSH drop could not kill it)
+start / end   13:30:55Z -> 13:31:4xZ
+
+GATE ARITHMETIC -- from smoke_tk6_time.jsonl, shape dsv4flash_tk6, exp "grid":
+
+  cell         cold.med       threshold                 verdict   vs tk8 ref
+  K=1  A=1      90.112 us     1.30 x   90 us = 117.0     PASS      1.0012 x
+  K=32 A=32   1897.472 us     1.15 x 1926 us = 2214.9    PASS      0.9852 x
+
+  >>> SMOKE GATE: PASS on both criteria. <<<
+  Both cells also satisfy the intent behind the gate -- "top-k 6 must not be
+  slower than the card's top-k-8 references at 350 W". The small cell is
+  launch-bound and sits on the reference (1.0012x, i.e. +0.1 us, inside noise);
+  the K=32 cell is 1.5% FASTER than the top-k-8 reference.
+  Verbatim row fragments:
+    {"key":"dsv4flash_tk6|grid|k1|a1|uniform|r1.5|e1", ... "topk":6,
+     "cold":{"med":9.011200070381165e-05,...}, "clock_khz":<port>}
+    {"key":"dsv4flash_tk6|grid|k32|a32|uniform|r1.5|e32", ... "topk":6,
+     "cold":{"med":0.0018974720239639282,...}, "clock_khz":<port>}
+
+  Because the gate PASSED, the "FAIL -> destroy and rotate host" branch does NOT
+  apply, and rotating would have been pointless anyway: the fault that followed
+  is in the script, is deterministic, and would reproduce on any host.
+
+Smoke run census before the crash: 55 timing rows (grid 15, fine8 11, fine1 26,
+dist 3), 1 shape banner, 0 CELLERR. Then the NameError of section 3.
+Per the brief, on PASS the smoke_* files were deleted on the instance and were
+NOT retrieved. The numbers above and the traceback in section 3 were extracted
+first, so nothing was lost by deleting them.
+
+  !! PROCEDURAL NOTE, worth carrying forward. The brief's own command shape
+     `python ... 2>&1 | tee <log>` makes the shell's $? the exit status of tee,
+     not of python. On this crash the pipeline reported RC=0 while python had
+     died with a traceback. Verified explicitly on the instance:
+         python -c "import sys; sys.exit(3)" 2>&1 | tee /dev/null
+         -> pipeline_rc=0   pipestatus0=3
+     Every "exit 0" check in this leg therefore used ${PIPESTATUS[0]}, not $?.
+     A future run that trusts $? on a teed pipeline will score a crashed run as
+     a clean one.
+
+--------------------------------------------------------------------------------
+6. STEP 2 -- SOAK CALIBRATION
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/rtx3090b_tk6_clock_settle.json \
+      2>&1 | tee /workspace/results/rtx3090b_tk6_clock_settle.log
+start / end   13:34:52Z -> 13:39:5xZ   (exit 0 via PIPESTATUS)
+result   settle_s          60.8
+         steady_mhz        1845.0
+         peak_mhz          1905.0
+         steady_over_peak  0.969
+         final_temp_c      80.0
+         final_power_w     348.9
+         RECOMMEND --soak-seconds 101
+SOAK USED: 101   (the printed recommendation was used verbatim, as instructed)
+
+Trace shape: 210 MHz idle at t=0, 1905 MHz by t=5 s, then a slow monotone decay
+1905 -> 1875 (t=15) -> 1860 (t=65) -> 1845 (t=177 onward), with power pinned in
+344.9-349.5 W for the whole 300 s and temperature climbing 51 -> 80 C. One
+single-sample dip to 1830 MHz at t=227.8 s. The card is power-capped, not
+thermally throttled (see the under-load capture below).
+
+  !! Contrast with the 2026-09-04 main 350 W re-baseline on this SAME host/card,
+     which reported settle_s 232.4 and RECOMMEND 358. Today's 101 is not a
+     different physical card behaviour -- the traces are near-identical -- it is
+     the probe's settle rule reacting to whether a late high-clock sample happens
+     to land in the window. That earlier receipt documents the mechanism in
+     detail (a lone 1890 MHz sample at t=227.3 s kept every earlier tail above
+     the 3% band). Today the tail flattened at 1845 MHz from t=177 s and the only
+     late excursion was DOWNWARD (1830 at t=227.8), so the rule tripped early.
+     Consequence for comparability: this leg's K64 run entered its matrix at
+     clk=1845 -- the SAME steady clock the 358 s soak delivered in the earlier
+     session ("SOAK 358.0s done clk=1845" there, "SOAK 101.0s done clk=1845"
+     here). The soak length differs; the state the matrix starts from does not.
+
+Bench-side confirmation: "SOAK 101.0s done clk=1845".
+
+UNDER-LOAD CAPTURE (second shell, scheduled to fire at exactly t=240 s)
+  file    rtx3090b_tk6_perf_under_load.txt
+  taken   13:38:52Z == probe start + 240.0 s   (mtime confirms to the second)
+  command nvidia-smi -q -d PERFORMANCE,CLOCK,POWER > .../rtx3090b_tk6_perf_under_load.txt
+  key lines:
+        Performance State                  : P2
+        Clocks Event Reasons
+            Idle                           : Not Active
+            Applications Clocks Setting    : Not Active
+            SW Power Cap                   : Active        <-- the binding limit
+            HW Slowdown                    : Not Active
+                HW Thermal Slowdown        : Not Active
+            SW Thermal Slowdown            : Not Active
+        Average Power Draw                 : 347.03 W
+        Instantaneous Power Draw           : 350.80 W
+        Current Power Limit                : 350.00 W
+        Clocks:  Graphics 1845 MHz   SM 1845 MHz
+        Max Clocks: Graphics 2100 MHz  SM 2100 MHz
+  Reading: the card is sitting on its 350 W SW power cap with zero thermal
+  slowdown of either kind. The clock the matrix sees is set by the power budget,
+  which is exactly the regime this venue was chosen to represent.
+
+--------------------------------------------------------------------------------
+7. STEP 5 -- K=48/64 EXTENSION, TOP-K 6: COMPLETE, EXIT 0
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64_tk6.py \
+      --out-prefix /workspace/results/rtx3090bfused018_tk6k64 --soak-seconds 101 \
+      2>&1 | tee /workspace/results/rtx3090b_tk6k64_run.log
+  --max-a left at its default 131072. Script not edited. Launched detached under
+  setsid+nohup; real exit status read via ${PIPESTATUS[0]}.
+exit code        0
+start / end      13:40:39Z -> 13:44:4xZ   (~4.1 min incl. the 101 s soak)
+META line
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 101.0, "heat_every": 4,
+   "heat_iters": 4}
+soak line        SOAK 101.0s done clk=1845
+shape banners    2/2   "===== dsv4flash_tk6 k64 ====="  (log line 3)
+                       "===== dsv4pro_tk6 k64 ====="    (log line 38)
+terminator       "ALL DONE" at run.log line 69
+
+ROW COUNTS (verified on the instance AND again locally after retrieval)
+  rtx3090bfused018_tk6k64_time.jsonl    54 rows   <-- brief expected 53
+  rtx3090bfused018_tk6k64_cfg.jsonl      6 rows   (  6 expected)  OK
+  rtx3090bfused018_tk6k64_kern.jsonl     4 rows   (  4 expected)  OK
+  rtx3090b_tk6k64_run.log               69 lines
+  per-shape   dsv4flash_tk6 27, dsv4pro_tk6 27
+  per-exp     grid 28, resident 14, dist 12
+  per-K       K=8 4, K=16 4, K=32 4, K=48 22, K=64 20
+  every row carries "topk": 6  (54/54) -- the tk6 geometry really was in force
+  cfg rows: 3 per shape at elocal 32 / 48 / 64, 7 bands each, topk 6
+
+>>> CELLERR TAXONOMY: NONE. Zero CELLERR of any class in 54 cells. <<<
+    (grep -c CELLERR rtx3090b_tk6k64_run.log -> 0)
+
+THE EXPECTED OOM DID NOT HAPPEN -- AND THAT IS THE RESULT, NOT A MISS
+The brief predicted "EXACTLY ONE CELLERR: an OOM at dsv4pro_tk6 K=64 A=131072
+(24 GB cannot hold it; the same cell OOMs for the top-k-8 dsv4pro on this card)".
+That prediction was extrapolated from the top-k-8 K64 run on this same card,
+where the cell did OOM -- RTX3090B_RECEIPT.txt records it verbatim as
+    CELLERR OOM {'exp': 'grid', 'k': 64, 'total': 131072}
+Under top-k 6 the cell RAN and produced a normal timing row:
+    [dsv4pro_tk6/grid] K=64 A=131072 uniform r=1.5 e=64
+        cold=298.805ms warm=298.816ms bm=128 tiles=1024      (clk 1725)
+Hence 54 rows instead of 53, and 27 rows for dsv4pro_tk6 instead of 26.
+Nothing was retried, tuned, or re-run to obtain this; it is the first and only
+execution of that cell.
+
+  Offered as mechanism, not as a ruling -- the orchestrator gates interpretation.
+  top_k is not merely a per-row bookkeeping width in this kernel: the fused MoE
+  path materialises its intermediate activation caches over the EXPANDED token
+  axis, whose length is rows x top_k. For this cell rows = ceil(131072/1.5) =
+  87382, so the expanded axis is 524,292 slots at top-k 6 against 699,056 at
+  top-k 8 -- a flat 25% cut on the dominant transient allocation (for dsv4pro,
+  inter = 3072, the first cache alone is expanded_rows x 2*inter x 2 B, i.e.
+  ~6.4 GB at tk6 vs ~8.6 GB at tk8). On a 24 GB card that 2+ GB is the whole
+  margin. The prediction was sound for top-k 8 and simply does not transfer to
+  top-k 6; the tk6 supplement's headline difference at K=64 is that the largest
+  dsv4pro cell becomes measurable at all.
+
+CLOCK BEHAVIOUR (clock_khz over the 54 rows)
+  all rows        n=54  min 1725  median 1785  max 1875  mean 1791.7
+  dsv4flash_tk6   n=27  min 1740  median 1815  max 1875  mean 1807.2
+  dsv4pro_tk6     n=27  min 1725  median 1770  max 1845  mean 1776.1
+Same-venue top-k-8 K64 companion (rtx3090bfused018_k64s, 2026-09-04 08:1xZ),
+restricted to the two DeepSeek shapes so the comparison is like-for-like:
+  both shapes     n=53  min 1665  median 1785  max 1860  mean 1778.8
+  dsv4flash       n=27  min 1740  median 1800  max 1860  mean 1797.8
+  dsv4pro         n=26  min 1665  median 1762  max 1845  mean 1759.0
+Median clock is identical at 1785 across the two sessions; tk6 runs ~13 MHz
+hotter on the mean. The clock regime is the same, so the timing ratios below are
+not a clock artefact.
+
+--------------------------------------------------------------------------------
+8. QUICK-LOOK
+--------------------------------------------------------------------------------
+8a. THE REQUESTED TABLE CANNOT BE PRODUCED
+The brief asked for, per shape, the grid cells (K=8,A=1024), (K=16,A=4096) and
+(K=32,A=4096), cold.med of the tk6 shape against the tk8ctl shape plus the ratio.
+All six of those cells live in the step-3 / step-4 outputs, and both steps are
+blocked by the section-3 defect. They are also not reconstructible from anything
+captured here: bench_fused018_k64_tk6.py's grid only covers K=48 and K=64, and
+the smoke was restricted to --max-a 64 (so its largest grid cell is A=64) and was
+deleted on PASS as instructed. This table is owed by the corrected re-run.
+
+8b. WHAT CAN BE SHOWN INSTEAD -- tk6 vs tk8 AT K=48/64, SAME CARD, SAME VENUE
+This is a genuine top-k-6 vs top-k-8 contrast, just at the K=48/64 cells rather
+than the requested main-matrix cells. It pairs THIS leg's tk6 K64 output against
+rtx3090bfused018_k64s_time.jsonl -- the top-k-8 K64 run captured earlier the same
+day on the same host <id> / machine <id> at the same 350 W cap. It is a
+cross-SESSION comparison, not the in-session control the brief wanted; the
+previous receipt's own control experiment found the two K64 sessions on this box
+numerically interchangeable (clock median delta 0 MHz, cold-median ratio p25-p75
+1.000-1.001), which is why it is worth showing at all. Cells are matched on
+(exp, K, A, dist, elocal). cold.med in microseconds.
+
+shape            exp         K        A       tk6_us       tk8_us   tk6/tk8
+dsv4flash_tk6    dist       48     4096       8016.9       8270.1    0.9694
+dsv4flash_tk6    dist       48     4096       7604.2       7802.7    0.9746
+dsv4flash_tk6    dist       48     4096       5269.5       5494.2    0.9591
+dsv4flash_tk6    dist       64     8192      13197.3      13672.9    0.9652
+dsv4flash_tk6    dist       64     8192      12805.1      13287.6    0.9637
+dsv4flash_tk6    dist       64     8192       7575.0       7977.0    0.9496
+dsv4flash_tk6    grid       48       48       2825.2       2867.0    0.9854
+dsv4flash_tk6    grid       48      192       2902.0       2906.6    0.9984
+dsv4flash_tk6    grid       48      768       3033.1       3066.7    0.9890
+dsv4flash_tk6    grid       48     3072       5033.0       5211.6    0.9657
+dsv4flash_tk6    grid       48    12288      11183.6      11824.9    0.9458
+dsv4flash_tk6    grid       48    49152      44608.5      47035.5    0.9484
+dsv4flash_tk6    grid       48    98304      89968.1      94856.3    0.9485
+dsv4flash_tk6    grid       64       64       3682.3       3684.1    0.9995
+dsv4flash_tk6    grid       64      256       3838.0       3850.1    0.9968
+dsv4flash_tk6    grid       64     1024       6091.8       6189.1    0.9843
+dsv4flash_tk6    grid       64     4096       6721.5       6960.8    0.9656
+dsv4flash_tk6    grid       64    16384      14959.1      15798.7    0.9469
+dsv4flash_tk6    grid       64    65536      59813.3      63145.3    0.9472
+dsv4flash_tk6    grid       64   131072     120456.7     126841.7    0.9497
+dsv4flash_tk6    resident    8     4096       3771.9       3962.6    0.9519
+dsv4flash_tk6    resident    8     4096       3770.4       3961.8    0.9517
+dsv4flash_tk6    resident   16     4096       3775.5       3986.7    0.9470
+dsv4flash_tk6    resident   16     4096       3797.0       3987.5    0.9522
+dsv4flash_tk6    resident   32     4096       3823.1       4012.7    0.9527
+dsv4flash_tk6    resident   32     4096       3824.6       4013.2    0.9530
+dsv4flash_tk6    resident   48     4096       5269.5       5487.1    0.9604
+dsv4pro_tk6      dist       48     4096      20472.1      20823.5    0.9831
+dsv4pro_tk6      dist       48     4096      19286.0      19690.5    0.9795
+dsv4pro_tk6      dist       48     4096      13279.4      13592.2    0.9770
+dsv4pro_tk6      dist       64     8192      33616.6      34244.8    0.9817
+dsv4pro_tk6      dist       64     8192      32591.0      33187.6    0.9820
+dsv4pro_tk6      dist       64     8192      18603.3      19220.7    0.9679
+dsv4pro_tk6      grid       48       48       7250.9       7305.8    0.9925
+dsv4pro_tk6      grid       48      192       7450.0       7453.7    0.9995
+dsv4pro_tk6      grid       48      768       7667.4       7713.4    0.9940
+dsv4pro_tk6      grid       48     3072      12913.5      14248.9    0.9063
+dsv4pro_tk6      grid       48    12288      27896.9      29812.0    0.9358
+dsv4pro_tk6      grid       48    49152     111979.5     115918.3    0.9660
+dsv4pro_tk6      grid       48    98304     224366.2     232235.5    0.9661
+dsv4pro_tk6      grid       64       64       9579.0       9587.1    0.9992
+dsv4pro_tk6      grid       64      256       9939.6       9955.7    0.9984
+dsv4pro_tk6      grid       64     1024      15862.2      16753.1    0.9468
+dsv4pro_tk6      grid       64     4096      17114.8      17441.2    0.9813
+dsv4pro_tk6      grid       64    16384      37267.7      38570.7    0.9662
+dsv4pro_tk6      grid       64    65536     149210.2     154523.5    0.9656
+dsv4pro_tk6      grid       64   131072     298805.5          OOM       n/a
+dsv4pro_tk6      resident    8     4096       9217.7       9514.9    0.9688
+dsv4pro_tk6      resident    8     4096       9217.1       9527.1    0.9675
+dsv4pro_tk6      resident   16     4096       9229.6       9557.9    0.9657
+dsv4pro_tk6      resident   16     4096       9226.1       9557.8    0.9653
+dsv4pro_tk6      resident   32     4096       9296.6       9597.5    0.9686
+dsv4pro_tk6      resident   32     4096       9288.0       9600.8    0.9674
+dsv4pro_tk6      resident   48     4096      13272.9      13589.2    0.9767
+
+paired cells 53 ; tk6/tk8 cold-median ratio: min 0.9063 p25 0.9522 median 0.9661 p75 0.9817 max 0.9995 mean 0.9677
+
+Reading (observation only): across all 53 paired K=48/64 cells top-k 6 is faster
+than top-k 8 on this card, median 0.9661 -- about 3.4%. The effect is smallest at
+the tiny cells (A=48..768 sit at 0.985-1.000, i.e. no gain: those are launch- and
+selector-bound, where the per-row top-k width does not buy anything) and settles
+around 0.94-0.97 once the cell is large enough to be dominated by the expanded
+token axis. That is the same size-dependence the 350 W-vs-250 W comparison showed
+in RTX3090B_RECEIPT.txt section 6, and it means a single scalar "top-k 6 is N%
+cheaper" will not describe the matrix uniformly. The 54th cell, dsv4pro_tk6
+K=64 A=131072, has no top-k-8 partner because that cell OOM'd under top-k 8.
+
+--------------------------------------------------------------------------------
+9. TIMELINE
+--------------------------------------------------------------------------------
+UTC (2026-09-04)     Asia/Shanghai        event
+13:27:27             21:27:27             vastai show instances (empty) / show user;
+                                          credit before = 23.06715019107679
+13:27:5x             21:27:5x             search 'machine_id=55917 rentable=true'
+                                          -> offer <id> rentable on first query
+13:28:29             21:28:29             create instance -> contract <id>
+13:28:31             21:28:31             instance start_date (billing starts)
+13:28:43             21:28:43             watchdog_instance.sh <id> 5400 armed;
+                                          launcher pid 4037490, REAL watchdog pid
+                                          4037492 (located by argv, not by $!)
+13:29:23             21:29:23             actual_status "running" -- ~52 s boot, the
+                                          image layers were already cached on this
+                                          host from the morning's runs
+13:29:5x             21:29:5x             attach ssh -> "SSH key already associated"
+13:30:0x             21:30:0x             both SSH routes tested OK (see section 10)
+13:30:03             21:30:03             hardware + POWER gate: 350.00 W -- PASS
+13:30:2x             21:30:2x             venv stack probe -- PASS
+13:30:4x             21:30:4x             3 scripts scp'd, md5 3/3 verified
+13:30:55             21:30:55             smoke gate launched
+13:31:4x             21:31:4x             smoke: gate criteria PASS, then NameError
+13:34:4x             21:34:4x             smoke_* deleted on instance (per brief)
+13:34:52             21:34:52             soak probe started
+13:38:52             21:38:52             under-load nvidia-smi captured at t=240.0 s
+13:39:5x             21:39:5x             probe done -> RECOMMEND --soak-seconds 101
+13:40:39             21:40:39             K64 tk6 launched (soak 101)
+13:42:0x             21:42:0x             "SOAK 101.0s done clk=1845"; cells begin
+13:44:4x             21:44:4x             K64 ALL DONE, RC=0 (via PIPESTATUS)
+13:45:0x             21:45:0x             K64 verified on instance: 54/6/4, 2 banners,
+                                          0 CELLERR
+13:45:5x-13:46:33    21:45:5x-21:46:33    7 output files retrieved, md5 7/7
+13:47:09             21:47:09             teardown checks: power still 350.00 W;
+                                          script md5 3/3 still equal to expected
+13:47:16             21:47:16             credit sampled while still running: 22.37369495317688
+13:47:25             21:47:25             vastai destroy instance <id> -y
+13:47:37             21:47:37             destroy confirmed (id absent from show instances;
+                                          4 sibling instances present and untouched)
+13:47:5x             21:47:5x             watchdog killed by exact pid 4037492 after
+                                          reading /proc/4037492/cmdline and matching
+                                          "watchdog_instance.sh <id> 5400".
+                                          No pkill, no pattern kill. The 4 sibling
+                                          watchdogs were confirmed alive afterwards.
+13:48:34             21:48:34             credit after = 22.319803793176845
+
+Instance lifetime: 13:28:31Z -> 13:47:25Z = 1133.8 s = 18.90 min.
+GPU time on measurement: smoke ~0.8 + soak probe 5.0 + K64 4.1 = ~9.9 min.
+
+--------------------------------------------------------------------------------
+10. SSH ROUTE
+--------------------------------------------------------------------------------
+Both routes were tested and both worked on the first attempt:
+  jump    ssh -i ~/.ssh/vast.ai -p <port> root@<ip>        -- OK
+  direct  ssh -i ~/.ssh/vast.ai -p <port> root@<ip>      -- OK (USED)
+The direct route was used for every command and every scp.
+`vastai attach ssh 49862154 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"` returned
+{'success': False, 'msg': 'SSH key already associated with instance.'} -- the key
+was already registered on the account, so no key-id rejection path was needed.
+No proxy: both the vastai API and SSH were reachable directly.
+All long jobs were launched with setsid + nohup, stdin </dev/null and
+stdout/stderr >/dev/null, and polled; ssh was given -n so a backgrounded remote
+job could not hold the channel open.
+Files were pulled ONE AT A TIME (a multi-file scp with a quoted remote path trips
+OpenSSH's strict "filename does not match request" check -- noted in the earlier
+receipts and respected here).
+
+--------------------------------------------------------------------------------
+11. COST
+--------------------------------------------------------------------------------
+credit before   23.06715019107679   (13:27:27Z, before create)
+credit after    22.319803793176845  (13:48:34Z, after destroy)
+raw delta       0.747346397899945
+
+  !! The raw delta is NOT this leg's cost. FOUR sibling legs (instances
+     <id>, 49862311, 49862425, 49863591 -- the A100, H100, 5090 and
+     PRO 6000 runs) were billing concurrently on this account across the whole
+     window. The metered figure below is the one to use.
+
+metered estimate for THIS leg:
+    lifetime 1133.8 s = 0.3149 h
+    0.3149 h x $0.17444444/h = $0.0549
+    Image bandwidth ~0 (layers already cached on host <id>; boot took ~52 s).
+Spend cap $1.50 -- not approached. Expected ~$0.20; came in at ~$0.055, because
+the two largest planned runs (steps 3 and 4) could not execute.
+Rentals used: 1 of the permitted 3.
+
+--------------------------------------------------------------------------------
+12. OUTPUTS RETRIEVED  (md5 identical remote vs local, 7/7)
+--------------------------------------------------------------------------------
+  7debdef3ca1fc5dc48bc6b2bcb7098b6  rtx3090bfused018_tk6k64_time.jsonl    54 rows
+  b35e1c911cc0d7e0ae71fc7dcd2252b6  rtx3090bfused018_tk6k64_cfg.jsonl      6 rows
+  6476d940a771611ba366b2326024c6bf  rtx3090bfused018_tk6k64_kern.jsonl     4 rows
+  10eb23dae0ebcdc543ee38999bc52ba5  rtx3090b_tk6k64_run.log               69 lines
+  87b4163953353cc8a6c808bc0c67abf6  rtx3090b_tk6_clock_settle.json
+  8a092961dcc59000a6eda24fd65e9561  rtx3090b_tk6_clock_settle.log
+  7d8d75357fd5d2897267aacab268ca1e  rtx3090b_tk6_perf_under_load.txt
+All written to <local>
+Retrieval was fail-closed: each target name was tested for existence and the
+fetch aborted before scp if the name was taken. Nothing was overwritten. Each
+file's md5 was read on the instance BEFORE the copy and compared to the local
+md5 after; all 7 matched.
+
+NOT RETRIEVED -- these do not exist, because steps 3 and 4 did not run:
+  rtx3090bfused018_tk6_time.jsonl      rtx3090bfused018_tk8ctl_time.jsonl
+  rtx3090bfused018_tk6_cfg.jsonl       rtx3090bfused018_tk8ctl_cfg.jsonl
+  rtx3090bfused018_tk6_kern.jsonl      rtx3090bfused018_tk8ctl_kern.jsonl
+  rtx3090b_tk6_run.log                 rtx3090b_tk8ctl_run.log
+All eight names are FREE in results/ -- deliberately. See section 3 for why no
+truncated stand-ins were written.
+
+Pre-existing rtx3090b files were left untouched and were verified present and
+unmodified after this leg: rtx3090bfused018_{time,cfg,kern}.jsonl,
+rtx3090bfused018_k64{,s}_{time,cfg,kern}.jsonl, rtx3090b_{run,k64_run,k64s_run}.log,
+rtx3090b_clock_settle.{json,log}, rtx3090b_k64_clock_settle.{json,log},
+RTX3090B_RECEIPT.txt, RTX3090B_K64_RECEIPT.txt.
+
+--------------------------------------------------------------------------------
+13. WHAT THE RE-RUN NEEDS
+--------------------------------------------------------------------------------
+1. Apply the one-line fix in section 3 to bench_fused018_tk6.py and record the
+   new expected md5 in the brief (the current d99ddcb999a76a89100403366b300763
+   is the DEFECTIVE file).
+2. Re-run steps 1, 2, 3, 4 on this same venue (host <id> / machine <id>, offer
+   ask 37949793 was still live and rentable at 13:27Z today). Steps 3 and 4 must
+   share one session with each other; that is the control the brief is really
+   after.
+3. Step 5 does NOT need repeating unless the orchestrator wants it inside the
+   same session as the corrected steps 3/4. The tk6 K64 data captured here is
+   complete, exit 0, zero CELLERR, and was taken on the same host, same card,
+   same 350 W cap, same driver and stack, entering its matrix at the same
+   clk=1845 as the earlier top-k-8 K64 companion. If it IS repeated, the three
+   rtx3090bfused018_tk6k64_* names and rtx3090b_tk6k64_run.log are now TAKEN --
+   the no-overwrite rule will block them, so the re-run needs a fresh prefix.
+   The same applies to rtx3090b_tk6_clock_settle.{json,log} and
+   rtx3090b_tk6_perf_under_load.txt, which belong to this session's soak.
+================================================================================
+
+
+================================================================================
+RERUN OF STEPS 3/4 WITH v2   (bench_fused018_tk6.py md5 da0a77982f4326bcc1d731d7dc9a639c)
+================================================================================
+Purpose: the first attempt at this leg could not run steps 3 and 4 because
+bench_fused018_tk6.py aborted with an unconditional NameError (section 3 above).
+The coordinator supplied a corrected script; this section records the re-run of
+steps 3 and 4 only. Steps 1 (smoke gate) and 2 (soak probe) were repeated because
+they are entry gates for the session, not because their earlier results were in
+doubt. Step 5 (K=48/64) was NOT repeated -- the data captured in section 7 stands.
+
+THE FIX, AS RECEIVED AND VERIFIED
+The single changed line is the ratio-experiment cap in run_shape. v1 read
+    for ratio in (1.0, 1.5, 3.0, min(8.0, float(tk))):
+with `tk` unbound in that scope. v2 reads
+    for ratio in (1.0, 1.5, 3.0, min(8.0, float(SHAPES[name][3]))):   # tk6: 6.0 replaces 8.0 (a row holds top_k slots); SHAPES[name] = (h, i, E_global, top_k)
+i.e. the top-k is taken straight from the shape table instead of a local that was
+never created. run_shape still does not bind `tk` and no longer needs to --
+confirmed by scanning the whole method for a bare `tk` (none remain).
+Resolution check against the shape table, all seven shapes:
+    qwen235b 8 -> 8.0    qwen30b 8 -> 8.0     dsv4flash 8 -> 8.0
+    dsv4pro  8 -> 8.0    ds671b  8 -> 8.0
+    dsv4flash_tk6 6 -> 6.0                    dsv4pro_tk6 6 -> 6.0
+So the tk6 shapes get a 6.0 ratio cap and the control shapes keep 8.0, which is
+what the trailing comment intends. The smoke run below confirms it empirically:
+the ratio experiment emitted ratio values {1.0, 1.5, 3.0, 6.0} for dsv4flash_tk6.
+
+--------------------------------------------------------------------------------
+R1. RENTAL (second and final rental of this leg; cap was 2, spend cap $1)
+--------------------------------------------------------------------------------
+Same venue as every rtx3090b file. `search offers 'machine_id=55917 rentable=true'`
+returned it rentable on the FIRST query at 13:55Z -- no polling, no fallback.
+
+Provider / offer          vast.ai, offer (ask) 37949793
+Instance / contract ID    49864566        (the v1 instance <id> was already
+                                           destroyed; these never coexisted)
+Host ID / Machine ID      <id> / 55917
+Geolocation               Nevada, US
+Public IP                 <ip>
+Verified / reliability2   verified / 0.9949113
+gpu_frac / num_gpus       1.0 (dedicated whole card) / 1
+Price as billed           dph_total $0.17444444444444446/h
+                            dph_base $0.14666666666666667/h
+                            storage_cost $0.19999999999999998
+Search-time $/h           $0.14805555555555555   (cap $0.5/h -- well under)
+Blacklist check           125728 / 580011 / 214845 / 87657 all avoided; 87657
+                          (the 250 W-capped host) was NOT used.
+Image                     myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735
+                          bbaed58b0e196003a381e278c4f96a4b5f47 -- image_uuid on the
+                          running instance matched the digest exactly.
+Registry login            composed inside a python subprocess exactly as in
+                          section 1; the token never reached a command line, a log
+                          or a file, and the captured output was scrubbed.
+onstart-cmd               mkdir -p /workspace/results
+Boot                      create 13:56:32Z -> actual_status "running" by 13:57:26Z
+                          (~54 s; image layers already cached on this host)
+Watchdog                  setsid nohup watchdog_instance.sh <id> 7200
+                          launcher pid 4131077; REAL watchdog pid 4131080.
+                          NOTE: this time the real pid was launcher+3, not the
+                          launcher+2 the brief describes. It was located by argv
+                          (`ps -eo pid,ppid,args | grep "[w]atchdog_instance.sh
+                          49864566"`, PPID 1), never by arithmetic on $!. A run
+                          that assumes +2 would have held the wrong pid.
+                          7200 s was chosen up-front so the budget covered both
+                          runs plus teardown with no mid-run watchdog swap.
+Sibling legs              instances <id> / 49862311 / 49862425 / 49863591 and
+                          watchdogs 4039968 / 4041956 / 4047779 / 4083758 were
+                          billing concurrently and were NEVER touched; only
+                          `show instances --raw` was read. All four watchdogs were
+                          confirmed alive after teardown.
+
+--------------------------------------------------------------------------------
+R2. GATES -- ALL PASS
+--------------------------------------------------------------------------------
+GPU                    NVIDIA GeForce RTX 3090     REQUIRED -- match
+SM count               82                          REQUIRED -- match
+Compute capability     cc 8.6 (sm_86)              REQUIRED -- match
+Total memory           24576 MiB (torch: 24123 MiB usable)   REQUIRED 24 GB -- match
+Driver                 580.173.02
+smem/block_optin       101376 B
+Persistence mode       Enabled
+Idle at boot           54 C, 25.62 W / 350 W, 1 MiB used
+
+>>> POWER LIMIT GATE: PASS.  Required >= 340 W; measured 350.00 W. <<<
+at boot 13:57:56Z, verbatim:
+        Current Power Limit                            : 350.00 W
+        Requested Power Limit                          : 350.00 W
+        Default Power Limit                            : 420.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 450.00 W
+re-checked at teardown -- see section R7.
+
+venv /opt/moe-compare/env-vllm -- verbatim:
+  NVIDIA GeForce RTX 3090 82 101376 2.10.0+cu128 0.18.0 3.6.0
+  cc 8 6 totalmem_MiB 24123 cuda 12.8
+  => torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0 -- ALL AS REQUIRED.
+
+SCRIPTS (not edited on either side)
+  bench_fused018_tk6.py   expected/local/remote  da0a77982f4326bcc1d731d7dc9a639c
+                          -- MATCH 3/3 before running, re-verified at teardown
+  probe_clock_settle.py   expected/local/remote  1cd034b280aa5e57de6248588f0ff270
+                          -- MATCH 3/3 before running, re-verified at teardown
+
+--------------------------------------------------------------------------------
+R3. SMOKE GATE (repeated) -- PASS, AND THE FIX CONFIRMED
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --shapes dsv4flash_tk6 --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_tk6 \
+      2>&1 | tee /workspace/results/smoke_tk6.log
+start / end       13:58:31Z -> 13:59:2xZ
+${PIPESTATUS[0]}  0          "ALL DONE" present; Traceback count 0; CELLERR 0
+
+  cell         cold.med       threshold           verdict
+  K=1  A=1      90.112 us     <= 117 us            PASS
+  K=32 A=32   1899.520 us     <= 2215 us           PASS
+
+Census 66 rows (grid 15, fine8 11, fine1 26, dist 3, ratio 8, resident 3) against
+the 55 rows the v1 script managed before dying -- the +8 ratio and +3 resident
+rows are exactly the blocks that were unreachable in v1. The ratio experiment
+emitted ratio values {1.0, 1.5, 3.0, 6.0}: the 6.0 is the tk6 cap the fix was
+written to produce, so the corrected line is doing its job on real data and not
+merely compiling. Every row carried "topk": 6.
+Per the brief the smoke_* files were deleted on the instance on PASS and were not
+retrieved.
+
+--------------------------------------------------------------------------------
+R4. SOAK CALIBRATION (new names, the v1 probe outputs were not touched)
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/rtx3090b_tk6b_clock_settle.json \
+      2>&1 | tee /workspace/results/rtx3090b_tk6b_clock_settle.log
+start / end       13:59:44Z -> 14:04:4xZ ; ${PIPESTATUS[0]} 0
+result   settle_s          50.7
+         steady_mhz        1845.0
+         peak_mhz          1905.0
+         steady_over_peak  0.969
+         final_temp_c      80.0
+         final_power_w     349.41
+         RECOMMEND --soak-seconds 86
+SOAK USED: 86   (printed recommendation used verbatim, as instructed)
+
+The trace is the same physical story as the v1 probe four hours earlier: 1905 MHz
+on entry, decaying to a flat 1845 MHz, power pinned near 349 W, temperature
+topping out at 80-81 C. steady_mhz and peak_mhz are identical to v1 (1845 /
+1905); only the settle rule's trip point moved (50.7 s here vs 60.8 s in v1 vs
+232.4 s in the morning's 350 W main run). All three sessions therefore enter
+their matrices at the same steady 1845 MHz -- see the note in section 6 on why
+this probe's RECOMMEND is sensitive to a single late clock sample.
+Output names deliberately carry the "tk6b" infix: rtx3090b_tk6_clock_settle.{json,log}
+already existed locally from the v1 session and must not be overwritten.
+
+--------------------------------------------------------------------------------
+R5. STEP 3 -- MAIN MATRIX, TOP-K 6: COMPLETE AND EXACTLY ON SPEC
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --out-prefix /workspace/results/rtx3090bfused018_tk6 --soak-seconds 86 \
+      2>&1 | tee /workspace/results/rtx3090b_tk6_run.log
+  --max-a left at its default 131072. Script not edited. Launched detached under
+  setsid+nohup with stdin </dev/null so an SSH drop could not kill it.
+${PIPESTATUS[0]}  0        (NOT $?, which on a teed pipeline reports tee -- see
+                           the procedural note in section 5)
+start / end       14:04:58Z -> 14:12:5xZ   (~7.9 min incl. the 86 s soak)
+META
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 86.0, "heat_every": 4,
+   "heat_iters": 4}
+soak line         SOAK 86.0s done clk=1845
+shape banners     2/2   "===== dsv4flash_tk6 ====="  (run.log line 3)
+                        "===== dsv4pro_tk6 ====="    (run.log line 167)
+terminator        "ALL DONE" at run.log line 327
+
+ROW COUNTS -- every expectation met exactly (verified on the instance and again
+locally after retrieval)
+  rtx3090bfused018_tk6_time.jsonl   306 rows   (306 expected)  OK
+  rtx3090bfused018_tk6_cfg.jsonl      8 rows   (  8 expected)  OK
+  rtx3090bfused018_tk6_kern.jsonl    20 rows   ( 20 expected)  OK
+  rtx3090b_tk6_run.log              327 lines
+  per-shape  dsv4flash_tk6 153, dsv4pro_tk6 153   (153 per shape as expected)
+
+>>> CELLERR TAXONOMY: NONE. Zero CELLERR of any class in 306 cells. <<<
+    (grep -c CELLERR rtx3090b_tk6_run.log -> 0)
+    This is the outcome the coordinator anticipated from the K64 finding in
+    section 7: top-k 6 shrinks the expanded-token buffers by 25% relative to
+    top-k 8, so the 24 GB ceiling that bites the largest top-k-8 dsv4pro cells is
+    not reached here. The main matrix's largest cell is K=32 A=131072, smaller
+    than the K=64 A=131072 cell that OOM'd under top-k 8, so no OOM was expected
+    and none occurred. Nothing was retried or tuned.
+
+--------------------------------------------------------------------------------
+R6. STEP 4 -- TOP-K 8 IN-SESSION CONTROL: COMPLETE
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+      --shapes dsv4flash,dsv4pro --max-a 8192 --soak-seconds 0 \
+      --out-prefix /workspace/results/rtx3090bfused018_tk8ctl \
+      2>&1 | tee /workspace/results/rtx3090b_tk8ctl_run.log
+${PIPESTATUS[0]}  0
+start / end       14:13:11Z -> 14:16:3xZ   (~3.4 min, no soak by design)
+META
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 0.0, "heat_every": 4,
+   "heat_iters": 4}
+  (no SOAK line -- soak_s 0.0, as the brief specifies for the control)
+shape banners     2/2   "===== dsv4flash =====" (line 2), "===== dsv4pro =====" (line 145)
+terminator        "ALL DONE" at run.log line 284
+
+ROW COUNTS (the brief asked for these to be reported; no target was set)
+  rtx3090bfused018_tk8ctl_time.jsonl   264 rows
+  rtx3090bfused018_tk8ctl_cfg.jsonl      8 rows
+  rtx3090bfused018_tk8ctl_kern.jsonl    16 rows
+  rtx3090b_tk8ctl_run.log              284 lines
+  per-shape  dsv4flash 132, dsv4pro 132
+  per-exp    grid 78, fine8 94, fine1 52, dist 18, ratio 16, resident 6
+The control is smaller than the 306-row main matrix because --max-a 8192 removes
+the large-A cells: grid 78 vs 96, fine8 94 vs 112, dist 18 vs 24. fine1 (52),
+ratio (16) and resident (6) are identical in both runs, as expected -- those
+blocks are not max-a bounded.
+
+>>> CELLERR TAXONOMY: NONE. Zero CELLERR of any class in 264 cells. <<<
+
+TWO INDEPENDENT CONFIRMATIONS THAT THE v2 FIX IS CORRECT, NOT MERELY NON-FATAL
+  1. every one of the 264 control rows carries "topk": 8, and every one of the
+     306 main-matrix rows carries "topk": 6 -- the two families really were run
+     at their own top-k inside one session on one card.
+  2. the ratio experiment, the block that was unreachable in v1, emitted
+        ratio values {1.0, 1.5, 3.0, 8.0}  in the top-k-8 control
+        ratio values {1.0, 1.5, 3.0, 6.0}  in the top-k-6 matrix
+     which is exactly what min(8.0, float(SHAPES[name][3])) is supposed to do.
+     A fix that merely silenced the NameError (e.g. hardcoding 8.0 back) would
+     have produced 8.0 in both. It did not.
+
+CLOCK BEHAVIOUR (clock_khz)
+  step 3, top-k 6      n=306  min 1695  median 1830  max 1920  mean 1826.8
+      dsv4flash_tk6    n=153  min 1740  median 1845  max 1920  mean 1835.5
+      dsv4pro_tk6      n=153  min 1695  median 1830  max 1875  mean 1818.0
+  step 4, top-k 8      n=264  min 1650  median 1845  max 1950  mean 1843.3
+      dsv4flash        n=132  min 1710  median 1860  max 1950  mean 1858.4
+      dsv4pro          n=132  min 1650  median 1830  max 1875  mean 1828.2
+  The control sits 15 MHz higher at the median and 16.5 MHz higher on the mean.
+  That is a workload difference, not drift: the control was capped at
+  --max-a 8192, so it never runs the very large cells that hold the clock down,
+  and it also ran with no soak, entering from a cooler card. Both effects push
+  the control's clock UP, i.e. they work against the tk6 speed advantage
+  reported below rather than manufacturing it.
+
+--------------------------------------------------------------------------------
+R7. THE ORIGINALLY REQUESTED QUICK-LOOK
+--------------------------------------------------------------------------------
+FIRST, A GEOMETRY CORRECTION -- TWO OF THE THREE REQUESTED CELLS DO NOT EXIST
+The brief asked for the grid cells (K=8,A=1024), (K=16,A=4096) and (K=32,A=4096).
+The grid block does not enumerate A freely; it enumerates
+    A = K x B   for B in {1, 4, 16, 64, 256, 1024} (+ {2048, 4096} at the ends)
+so A must be K times a rung of that ladder. Actual grid A values in this run:
+    K=8   ->  8, 32, 128, 512, 2048, 8192, 16384, 32768
+    K=16  ->  16, 64, 256, 1024, 4096, 16384, 32768, 65536
+    K=32  ->  32, 128, 512, 2048, 8192, 32768, 65536, 131072
+Therefore:
+  (K=16, A=4096)  EXISTS as a grid cell (B=256). Reported exactly as asked.
+  (K=8,  A=1024)  is NOT a grid cell (1024/8 = 128, and B=128 is not a rung).
+                  It DOES exist in this run as exp="dist", dist="uniform".
+  (K=32, A=4096)  does not exist in ANY experiment (4096/32 = 128 again).
+This is a property of the benchmark's cell ladder, not of the run: no CELLERR,
+nothing skipped, nothing missing. Both runs are complete.
+
+THE SUBSTITUTES USED, AND WHY THEY ARE HONEST
+* For (K=8, A=1024) the row marked "dist-u" is exp="dist" with dist="uniform".
+  A grid cell IS a uniform-distribution cell: grid calls run_cell with the
+  default dist="uniform", ratio=1.5, e_local=K -- identical arguments to the
+  dist/uniform variant at the same (K, A). So dist/uniform at (8, 1024) is the
+  grid cell at (8, 1024) in all but the label. Empirical proof, from the very
+  cell where BOTH exps happen to exist in this same run:
+      dsv4flash_tk6  K=16 A=4096   grid 3800.1 us   dist/uniform 3801.1 us   ratio 1.00027
+      dsv4pro_tk6    K=16 A=4096   grid 9224.3 us   dist/uniform 9217.2 us   ratio 0.99924
+  i.e. the two agree to within 0.03% and 0.08%, well inside cell-to-cell noise.
+* For (K=32, A=4096), which exists nowhere, the two bracketing grid cells
+  K=32 A=2048 and K=32 A=8192 are given instead. They straddle the requested
+  point, so the value at A=4096 lies between the two ratios shown.
+* K=8 A=512 and K=8 A=2048 are added as the true grid cells bracketing
+  (K=8, A=1024), so that row has a pure-grid cross-check too.
+
+cold.med in microseconds; clk column is the tk6 / tk8ctl clock_khz for that cell.
+"*" marks the dist/uniform substitute discussed above.
+
+  shape      cell                        tk6_us   tk8ctl_us   tk6/tk8   clk tk6/tk8
+  dsv4flash  grid   K=16 A=4096          3800.1      3934.2    0.9659    1800/1830 
+  dsv4flash  dist-u K=8  A=1024*         1120.3      1164.3    0.9622    1845/1845 
+  dsv4flash  grid   K=8  A=512            654.3       671.7    0.9741    1830/1890 
+  dsv4flash  grid   K=8  A=2048          1997.8      2062.3    0.9687    1830/1860 
+  dsv4flash  grid   K=32 A=2048          3429.9      3466.2    0.9895    1815/1860 
+  dsv4flash  grid   K=32 A=8192          7492.6      7769.1    0.9644    1785/1815 
+
+  dsv4pro    grid   K=16 A=4096          9224.3      9493.8    0.9716    1770/1785 
+  dsv4pro    dist-u K=8  A=1024*         2407.8      2503.5    0.9618    1800/1785 
+  dsv4pro    grid   K=8  A=512           1571.7      1605.0    0.9793    1800/1815 
+  dsv4pro    grid   K=8  A=2048          4723.1      4876.4    0.9686    1800/1800 
+  dsv4pro    grid   K=32 A=2048          8562.5      8710.9    0.9830    1785/1800 
+  dsv4pro    grid   K=32 A=8192         18586.5     19098.8    0.9732    1740/1755 
+
+Whole-matrix comparison over every cell the two runs share (same exp, K, A, dist,
+ratio and elocal), 260 paired cells:
+  tk6/tk8ctl cold-median ratio
+      min 0.8984   p25 0.9657   median 0.9748   p75 0.9906   max 1.0765   mean 0.9757
+  46 further tk6 cells have no control twin because the control ran --max-a 8192.
+
+Reading, offered as observation only -- the orchestrator gates interpretation:
+* Every one of the twelve quick-look cells favours top-k 6, in a narrow band of
+  0.962-0.990. Across the whole 260-cell overlap the median is 0.9748, i.e.
+  top-k 6 costs about 2.5% less than top-k 8 on identical (K, A) work.
+* The gain is smaller here than the 0.9661 median seen at K=48/64 in section 8b,
+  which is consistent: the top-k width scales the per-row stages and the expanded
+  token axis, so its share of total cost grows with K and with A. The main matrix
+  is dominated by smaller cells than the K64 extension.
+* The ratio is NOT uniform: the p25-p75 spread 0.966-0.991 is wide relative to a
+  2.5% effect, and the max exceeds 1.0. A single scalar "top-k 6 is 2.5% cheaper"
+  will misdescribe individual cells, exactly as the 350 W-vs-250 W and the K64
+  comparisons already showed for this card.
+* Caveat the orchestrator should weigh: the control ran at --max-a 8192 and with
+  no soak, so its cells sit at a slightly HIGHER clock (median 1845 vs 1830 kHz).
+  That biases the comparison against top-k 6, so the true tk6 advantage is if
+  anything marginally larger than the numbers above, not smaller.
+
+--------------------------------------------------------------------------------
+R8. TIMELINE (v2 re-run)
+--------------------------------------------------------------------------------
+UTC (2026-09-04)     Asia/Shanghai        event
+13:55:52             21:55:52             show instances / show user; credit before
+                                          = 21.97072224317685; 4 sibling instances
+                                          noted, none touched
+13:55:5x             21:55:5x             fixed script md5 verified locally
+                                          = da0a77982f4326bcc1d731d7dc9a639c;
+                                          py_compile OK; run_shape scanned for a
+                                          bare `tk` -- none remain; ratio-cap
+                                          resolution checked for all 7 shapes
+13:55:5x             21:55:5x             all 10 target filenames verified ABSENT
+13:56:0x             21:56:0x             search 'machine_id=55917 rentable=true'
+                                          -> offer <id> rentable, first query
+13:56:32             21:56:32             create instance -> contract <id>
+13:56:34             21:56:34             instance start_date (billing starts)
+13:56:45             21:56:45             watchdog 49864566 7200 armed; launcher
+                                          4131077, REAL pid 4131080 (launcher+3;
+                                          found by argv, not arithmetic)
+13:57:26             21:57:26             actual_status "running" (~54 s boot)
+13:57:3x             21:57:3x             both SSH routes OK; direct route chosen
+13:57:56             21:57:56             hardware + POWER gate 350.00 W -- PASS;
+                                          venv stack -- PASS
+13:58:1x             21:58:1x             2 scripts scp'd, md5 3/3 verified
+13:58:31             21:58:31             smoke gate launched
+13:59:2x             21:59:2x             smoke PASS (90.112 / 1899.520 us), ALL
+                                          DONE, 0 CELLERR, ratio values incl. 6.0
+13:59:3x             21:59:3x             smoke_* deleted on the instance
+13:59:44             21:59:44             soak probe started (tk6b names)
+14:04:4x             22:04:4x             probe done -> RECOMMEND --soak-seconds 86
+14:04:58             22:04:58             STEP 3 main matrix launched (soak 86)
+14:06:2x             22:06:2x             "SOAK 86.0s done clk=1845"; cells begin
+14:12:5x             22:12:5x             STEP 3 ALL DONE, PIPESTATUS 0,
+                                          306/8/20, 2 banners, 0 CELLERR
+14:13:11             22:13:11             STEP 4 tk8 control launched (soak 0)
+14:16:3x             22:16:3x             STEP 4 ALL DONE, PIPESTATUS 0,
+                                          264/8/16, 2 banners, 0 CELLERR
+14:16:5x-14:17:52    22:16:5x-22:17:52    10 output files retrieved, md5 10/10
+14:18:04             22:18:04             teardown checks: power still 350.00 W;
+                                          script md5 2/2 still equal to expected
+14:18:1x             22:18:1x             credit sampled while running: 20.154558753176957
+14:18:20             22:18:20             vastai destroy instance <id> -y
+14:18:32             22:18:32             destroy confirmed (id absent)
+14:18:3x             22:18:3x             watchdog killed by exact pid 4131080 after
+                                          reading /proc/4131080/cmdline and matching
+                                          "watchdog_instance.sh <id> 7200".
+                                          No pkill. Sibling watchdogs 4041956 /
+                                          4083758 / 4187763 confirmed alive.
+
+Instance lifetime: 13:56:34Z -> 14:18:20Z = 1305.6 s = 21.76 min.
+GPU time on measurement: smoke ~0.9 + probe 5.0 + step 3 7.9 + step 4 3.4
+                       = ~17.2 min.
+Both steps 3 and 4 ran inside this ONE session on ONE card, which is the control
+the brief was after.
+
+--------------------------------------------------------------------------------
+R9. COST
+--------------------------------------------------------------------------------
+credit before   21.97072224317685    (13:55:52Z)
+credit after    19.999256413176965    (14:19Z, after destroy)
+  !! The credit delta is NOT this leg's cost: three-to-four sibling legs were
+     billing concurrently on this account throughout, and the sibling set changed
+     during the window (49862241 and 49862425 ended, 49865627 started). Use the
+     metered figure.
+metered estimate for THIS instance:
+    lifetime 1305.6 s = 0.3627 h
+    0.3627 h x $0.17444444/h = $0.0633
+    Image bandwidth ~0 (layers cached on host <id>; 54 s boot).
+Rentals used: 1 of the permitted 2. Spend cap $1.00 -- not approached.
+LEG TOTAL (v1 instance <id> $0.0549 + v2 instance <id> $0.0633) = $0.1182
+across both sessions, against the original ~$0.20 expectation.
+
+--------------------------------------------------------------------------------
+R10. OUTPUTS RETRIEVED (md5 identical remote vs local, 10/10)
+--------------------------------------------------------------------------------
+  c0ab573186cddb03668af05af9be6129  rtx3090bfused018_tk6_time.jsonl      306 rows
+  48ca9d3d55c701c6608fd10758914234  rtx3090bfused018_tk6_cfg.jsonl         8 rows
+  20fa05bbeef133f1122adff675a7e5bf  rtx3090bfused018_tk6_kern.jsonl       20 rows
+  5eaefddda8a9d82b78e1bad9211f9b8e  rtx3090bfused018_tk8ctl_time.jsonl   264 rows
+  4b00f19327a775acaa30facd76e86ca7  rtx3090bfused018_tk8ctl_cfg.jsonl      8 rows
+  d6967fe77b08e5e21988280fe539b4c1  rtx3090bfused018_tk8ctl_kern.jsonl    16 rows
+  2e93d8b32da2cf78326a2b1b02e77b12  rtx3090b_tk6_run.log                 327 lines
+  644dff068f77030aa8d6b4b619ee577a  rtx3090b_tk8ctl_run.log              284 lines
+  8bf9b7a7c8ddf484b555ffdbe318af61  rtx3090b_tk6b_clock_settle.json
+  60f14fb5ffed4745444dfa7ddacf2313  rtx3090b_tk6b_clock_settle.log
+All written to <local>
+Retrieval was fail-closed: every target name was tested for existence and the
+fetch aborted before scp if the name was taken; each file's md5 was read on the
+instance BEFORE the copy and compared to the local md5 after. Files were pulled
+one at a time. Nothing was overwritten.
+
+The v1 outputs were left untouched and verified unmodified after this re-run:
+rtx3090bfused018_tk6k64_{time,cfg,kern}.jsonl, rtx3090b_tk6k64_run.log,
+rtx3090b_tk6_clock_settle.{json,log}, rtx3090b_tk6_perf_under_load.txt -- note in
+particular that the v2 probe wrote to the *_tk6b_* names precisely so the v1
+probe outputs survived.
+
+STATUS OF THIS LEG AFTER THE RE-RUN: COMPLETE.
+All 15 files named in the original brief now exist, across the two sessions:
+  session v1 (49862154): tk6k64 x3, tk6k64 run log, tk6 clock_settle x2,
+                         tk6 perf_under_load                            = 7
+  session v2 (49864566): tk6 x3, tk8ctl x3, tk6 run log, tk8ctl run log = 8
+plus the v2 soak probe under the tk6b names (2 files) in place of a second copy
+of the v1 probe names.
+================================================================================

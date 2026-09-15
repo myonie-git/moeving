@@ -1,0 +1,119 @@
+FUSED018 K=48/64 EXTENSION -- A100-SXM4-80GB PROCUREMENT & RUN RECEIPT
+=====================================================================
+All wall-clock timestamps below are Asia/Shanghai (UTC+08:00) unless the line
+says "instance-local". The rented box ran on UTC; instance-side log stamps are
+therefore UTC and are annotated as such (UTC+08 = UTC + 8h).
+
+RENTAL
+------
+provider              vast.ai
+offer id              <id>
+instance / contract   <id>
+machine_id            <id>
+host_id               <id>
+geolocation           Czechia, CZ
+verification flag     verified   (vast field `verification` = "verified")
+reliability2          0.9947177
+price                 dph_base   $0.94667/h   (GPU)
+                      storage    $0.37333/mo-equivalent line item
+                      dph_total  $0.99852/h   (as billed while running)
+image                 myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+disk requested        100 GB   (overlay showed 100G, 1% used)
+onstart-cmd           mkdir -p /workspace/results
+
+HARDWARE
+--------
+GPU                   NVIDIA A100-SXM4-80GB  (81920 MiB, 108 SMs, ECC On, MIG disabled)
+driver                580.173.02   (nvidia-smi "CUDA Version: 13.0"; vast cuda_max_good 13.0)
+GPU idle at boot      27 C, 49 W / 400 W, P0, 0 MiB used, no other processes
+cpu_name              AMD EPYC 7742 64-Core Processor
+cpu cores visible     24 (nproc)   /  vast cpu_cores_effective 8.0
+cpu_ram (host)        302057 MB
+disk_bw / inet        3116.2 MB/s  /  1882.2 Mbps down, 1842.3 Mbps up
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before the run)
+---------------------------------------------------------------
+  NVIDIA A100-SXM4-80GB 108 2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 108 SMs  -- all as required.
+META line emitted by the bench:
+  {"device": "NVIDIA A100-SXM4-80GB", "sm": 108, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 0.0, "heat_every": 4, "heat_iters": 4}
+  (default knobs: no --soak-seconds, no --heat-* overrides)
+
+BENCH
+-----
+file                  bench_fused018_k64.py
+md5 local  (pre-upload)   a4e7bbac242c97bfd6f0da8ba7779445
+md5 remote (post-upload)  a4e7bbac242c97bfd6f0da8ba7779445   -- MATCH
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+      --out-prefix /workspace/results/a100fused018_k64 2>&1 \
+      | tee /workspace/results/a100_k64_run.log
+
+SSH ROUTE
+---------
+route used            vast jump host, first attempt, no fallback needed
+                      ssh -i ~/.ssh/vast.ai -o StrictHostKeyChecking=no \
+                          -p <port> root@<ip>
+direct route          <ip> : 44229  (available, NOT used)
+proxy                 none; SSH direct throughout. vastai API also reachable direct.
+
+TIMELINE (Asia/Shanghai, 2026-09-04)
+------------------------------------
+13:26:xx  vastai show instances --raw -> []  (no pre-existing instance of mine)
+13:26-13:30 venue search:
+          - machine <id> / host <id> (Taiwan, preferred): NOT rentable.
+            Polled 13:27:52, 13:28:49, 13:29:46 -> 0 offers each time.
+          - host <id> (Iowa, 2nd preference): 0 offers.
+          - spec search initially returned only host <id> (blacklisted) and
+            two Japan offers at $1.839 / $1.955/h (over the $1.5/h cap).
+          - 13:29:26 machine <id> / host <id> (Czechia, $0.949/h) and
+            machine <id> / host <id> (France, $1.028/h) appeared and both
+            satisfied the full spec filter. Cheapest compliant one taken.
+13:30:47  credit before recorded
+13:30:5x  create instance -> contract <id>
+13:31:11  watchdog_instance.sh <id> 5400 launched (PID 3384363; the $! 3384361
+          was the setsid wrapper). Max exposure 5400 s * $0.99852/h = $1.50.
+13:31:53  status loading, status_msg advancing ('b258a11cd2fe: Pull complete')
+13:32:41  loading ('3d5c3410eb43: Pull complete')
+13:33:28  loading ('234e9bdf2513: Verifying Checksum / Download complete')
+13:34:15  loading ('0fa4c93a052e: Verifying Checksum / Download complete')
+13:35:03  loading ('234e9bdf2513: Pull complete')
+13:35:50  status running -- image pull took ~4.7 min (well inside the 25 min abort rule)
+13:36:23  nvidia-smi + env-vllm verification PASS  (instance-local 05:36:23 UTC)
+13:37:0x  bench scp'd to /workspace/, md5 verified identical
+13:37:13  bench start (instance-local 05:37:13 UTC, first log line)
+13:39:36  "ALL DONE"  -- bench wall time ~2.4 min
+13:40:xx  on-instance verification: 135 / 15 / 10 rows, 0 CELLERR, 5 banners
+13:41:0x  scp back to results/, md5 verified on all 4 files
+13:41:12  credit sampled while still running: 26.636338911076734
+13:41:32  vastai destroy instance <id> -y  -> confirmed gone (show instances = 0)
+13:41:5x  watchdog killed by exact PID 3384363 (verified by its exact argv);
+          no watchdog_instance.sh processes remain
+13:42:04  credit after recorded
+Total instance lifetime: ~10.7 min (13:30:5x create -> 13:41:32 destroy).
+
+CREDIT
+------
+credit before   27.187178802016774   (2026-09-04 13:30:47)
+credit after    26.618842471076732   (2026-09-04 13:42:04)
+spend           0.568336330940042    -> $0.5683
+                (spend cap $2.00; not exceeded)
+
+OUTPUTS RETRIEVED (md5 identical remote vs local)
+-------------------------------------------------
+7b3e8f4401f9efa3e8b862258873568b  a100fused018_k64_time.jsonl   135 rows
+4e5099b425ba3bcb6b0ade457312b35f  a100fused018_k64_cfg.jsonl     15 rows
+19bcc5f5c5e52ed4f3e81d505e4c099c  a100fused018_k64_kern.jsonl    10 rows
+68578ab5585ede90d67900ec196074f4  a100_k64_run.log              158 lines
+All four written to <local> ; none existed
+beforehand and the directory went from 128 to 132 files (+4, nothing overwritten).
+
+NOTES
+-----
+* Another instance (49825425, H100 SXM, host <id>) was present on the account
+  during this run. It was created by someone else after my start snapshot and
+  was never touched.
+* One benign vLLM warning repeats in the log (not a CELLERR):
+  "Using default MoE config. Performance might be sub-optimal! Config file not
+   found at .../configs/E=32,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json"

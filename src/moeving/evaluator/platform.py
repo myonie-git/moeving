@@ -32,7 +32,8 @@ from moeving.evaluator.comm.ready_time import (
     NvlinkEndpointPhaseModel,
     ReadyTimeNvlinkCostModel,
 )
-from moeving.evaluator.compute.wave_core import Fused018WaveCoreCost
+from moeving.evaluator.compute.fused_wave import card_profile_path, resolve_profile_path
+from moeving.evaluator.compute.rank_service import FusedWaveRankCore
 from moeving.evaluator.contract import (
     V3_FROZEN_CONTRACT_ID,
     V3_FUSED018_WAVE_SCORER_ID,
@@ -55,6 +56,17 @@ from moeving.evaluator.work import MappedStepWork
 PROFILE_ROOT = Path(__file__).with_name("profiles")
 PLATFORM_DIR = PROFILE_ROOT / "platforms"
 PLATFORM_SCHEMA = "moeving-platform-v1"
+
+
+def _resolve_data_path(value: str | Path, base_dir: str | Path | None) -> Path:
+    """Absolute, packaged-relative or spec-relative data file reference."""
+
+    raw = Path(value)
+    candidates = [raw] if raw.is_absolute() else [PROFILE_ROOT / raw, *([Path(base_dir) / raw] if base_dir else []), raw]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+    raise FileNotFoundError(f"platform data file not found: {value}")
 
 
 def sha256_file(path: str | Path) -> str:
@@ -146,45 +158,39 @@ def endpoint_phase_model(fabric: Mapping[str, float]) -> NvlinkEndpointPhaseMode
     )
 
 
-def wave_core(
-    card: str, data_tag: str, fused_root: str | Path | None = None
-) -> tuple[Fused018WaveCoreCost, dict[str, dict[str, str]]]:
-    """Load the calibrated fused-kernel wave model for one card."""
+def wave_core(card: str, card_profile: str | Path | None = None) -> tuple[FusedWaveRankCore, dict[str, Any]]:
+    """Load the calibrated fused-kernel wave model of one card (compact profile)."""
 
-    root = PROFILE_ROOT / "fused018" if fused_root is None else Path(fused_root)
-    files = {
-        "node_profiles": root / "node_profiles.json",
-        "wave_profiles": root / "evaluator_wave_profiles_vllm018.json",
-        "selector": root / "results" / f"{data_tag}fused018_cfg.jsonl",
-        "measurement": root / "results" / f"{data_tag}fused018_time.jsonl",
-    }
-    core = Fused018WaveCoreCost(
-        card=card,
-        node_profile_path=files["node_profiles"],
-        wave_profile_path=files["wave_profiles"],
-        selector_path=files["selector"],
-        measurement_path=files["measurement"],
-    )
-    return core, {name: {"path": str(p), "sha256": sha256_file(p)} for name, p in files.items()}
+    path = card_profile_path(card) if card_profile is None else Path(card_profile).resolve()
+    core = FusedWaveRankCore(card=card, profile_path=path)
+    return core, {"card_profile": {"path": str(path), "sha256": core.profile_sha256}}
 
 
 def build_nvlink_platform(
     *,
     card: str = "a100",
-    data_tag: str | None = None,
+    card_profile: str | Path | None = None,
     platform_id: str = "a100_sxm8",
+    fabric: Mapping[str, float] | None = None,
     calibration_paths: Sequence[str | Path] | None = None,
-    fused_root: str | Path | None = None,
 ) -> tuple[FrozenV3Scorer, dict[str, Any]]:
-    """V3 outer contract + fused wave core + fitted NVLink endpoint operator."""
+    """V3 outer contract + fused wave core + fitted NVLink endpoint operator.
 
-    data_tag = card if data_tag is None else data_tag
-    if calibration_paths is None:
-        calibration_paths = sorted((PROFILE_ROOT / "nvlink_a100").glob("microcalibration_*.json"))
-    calibration_paths = [Path(p) for p in calibration_paths]
-    fabric = fit_nvlink_fabric(calibration_paths)
+    ``fabric`` (the fitted endpoint rates and startups) takes precedence; when
+    it is absent the rates are fitted from ``calibration_paths`` (default: the
+    packaged A100 microcalibration files).
+    """
+
+    if fabric is None:
+        if calibration_paths is None:
+            calibration_paths = sorted((PROFILE_ROOT / "nvlink_a100").glob("microcalibration_*.json"))
+        calibration_paths = [Path(p) for p in calibration_paths]
+        fabric = fit_nvlink_fabric(calibration_paths)
+    else:
+        fabric = {k: float(v) for k, v in fabric.items()}
+        calibration_paths = [Path(p) for p in (calibration_paths or [])]
     endpoint = endpoint_phase_model(fabric)
-    core, fused_files = wave_core(card, data_tag, fused_root)
+    core, fused_files = wave_core(card, card_profile)
     estimator = ReadyTimeNvlinkCostModel(
         platform_id=platform_id,
         profile_id=f"moeving-{platform_id}-settled-v3-fused018-wave-core",
@@ -205,8 +211,8 @@ def build_nvlink_platform(
         "platform_id": platform_id,
         "profile_id": estimator.profile_id,
         "calibration": {str(p): sha256_file(p) for p in calibration_paths},
-        "fabric": fabric,
-        "fused_profiles": fused_files,
+        "fabric": dict(fabric),
+        **fused_files,
     }
     return scorer, provenance
 
@@ -229,6 +235,7 @@ class Platform:
     kind: str
     world_size: int
     spec: dict[str, Any]
+    card_profile: Path | None = None
     provenance: dict[str, Any] = field(default_factory=dict)
     _shared: FrozenV3Scorer | None = None
     _per_model: dict[str, PcieProfile] = field(default_factory=dict)
@@ -246,10 +253,17 @@ class Platform:
         if spec.get("schema") != PLATFORM_SCHEMA:
             raise ValueError(f"unsupported platform schema {spec.get('schema')!r}")
         spec.update(overrides)
-        return cls.from_spec(spec)
+        return cls.from_spec(spec, base_dir=path.resolve().parent)
 
     @classmethod
-    def from_spec(cls, spec: Mapping[str, Any]) -> Platform:
+    def from_spec(cls, spec: Mapping[str, Any], *, base_dir: str | Path | None = None) -> Platform:
+        """Build a platform from a spec mapping.
+
+        ``card_profile`` / ``fabric_calibration`` entries may be absolute,
+        relative to the packaged ``profiles`` directory, or relative to
+        ``base_dir`` (the directory of the JSON file when loaded from disk).
+        """
+
         kind = str(spec["kind"])
         platform = cls(
             name=str(spec["name"]),
@@ -257,23 +271,30 @@ class Platform:
             world_size=int(spec["world_size"]),
             spec=dict(spec),
         )
+        card = str(spec["card"])
+        reference = spec.get("card_profile", spec.get("core_profile"))
+        platform.card_profile = (
+            card_profile_path(card) if reference is None else resolve_profile_path(str(reference), base_dir=base_dir)
+        )
         if kind == "nvlink_endpoint":
-            fused_root = PROFILE_ROOT / str(spec.get("fused_root", "fused018"))
-            calibration = [PROFILE_ROOT / p for p in spec["fabric_calibration"]]
+            calibration = [_resolve_data_path(p, base_dir) for p in spec.get("fabric_calibration", [])]
+            fabric = spec.get("fabric")
+            if fabric is None and not calibration:
+                raise ValueError("nvlink_endpoint platform needs an inline fabric block or fabric_calibration files")
             scorer, provenance = build_nvlink_platform(
-                card=str(spec["card"]),
-                data_tag=str(spec.get("data_tag", spec["card"])),
+                card=card,
+                card_profile=platform.card_profile,
                 platform_id=str(spec.get("platform_id", spec["name"])),
+                fabric=fabric,
                 calibration_paths=calibration,
-                fused_root=fused_root,
             )
             platform._shared = scorer
             platform.provenance = provenance
         elif kind in ("pcie_numa_wpf", "mesh_portaware_wpf"):
             platform.provenance = {
                 "binding": "pcie_numa_wpf_v1" if kind == "pcie_numa_wpf" else "mesh_portaware_wpf_v1",
-                "core_profile": str(PROFILE_ROOT / str(spec["core_profile"])),
-                "core_profile_sha256": sha256_file(PROFILE_ROOT / str(spec["core_profile"])),
+                "card_profile": str(platform.card_profile),
+                "card_profile_sha256": sha256_file(platform.card_profile),
             }
         else:
             raise ValueError(f"unknown platform kind {kind!r}")
@@ -312,7 +333,9 @@ class Platform:
         for candidate in candidates:
             if candidate in shape_by_model:
                 return shape_by_model[candidate]
-        return candidates[-1]
+        # Signature matching: the calibrated shape with the model's (hidden, inter, top_k).
+        assert self.card_profile is not None
+        return FusedWaveRankCore(card=str(self.spec["card"]), profile_path=self.card_profile).shape_for(spec)
 
     def scorer(self, model: str | MoEModelSpec) -> FrozenV3Scorer | PcieProfile:
         """The bound scorer for ``model`` (shared on NVLink, per shape on PCIe)."""
@@ -328,7 +351,7 @@ class Platform:
                 binding = MeshBindingSpec(
                     card=str(self.spec["card"]),
                     shape=str(shape),
-                    core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
+                    core_profile=str(self.card_profile),
                     route=str(self.spec.get("route", "xy")),
                     solver=str(self.spec.get("solver", "k3")),
                     fixed_iterations=int(self.spec.get("fixed_iterations", 3)),
@@ -339,7 +362,7 @@ class Platform:
                 binding = PcieBindingSpec(
                     card=str(self.spec["card"]),
                     shape=str(shape),
-                    core_profile=str(PROFILE_ROOT / str(self.spec["core_profile"])),
+                    core_profile=str(self.card_profile),
                     host_bytes_per_ns=float(self.spec["host_bytes_per_ns"]),
                     endpoint_bytes_per_ns=float(self.spec["endpoint_bytes_per_ns"]),
                     node_by_rank=tuple(int(n) for n in self.spec["node_by_rank"]),

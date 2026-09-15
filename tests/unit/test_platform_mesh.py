@@ -12,6 +12,7 @@ from moeving.evaluator import (
     RoutedStepTrace,
     load_model_profile,
 )
+from moeving.evaluator.compute.fused_wave import card_profile_path, wave_profile_sha256
 from moeving.evaluator.platform_mesh import (
     MeshBindingSpec,
     build_mesh_profile,
@@ -63,7 +64,7 @@ def test_numba_k3_matches_python_k3_on_the_mesh_graph():
 def test_mesh_kernel_sum_equals_reporting_scorer(solver):
     model = load_model_profile("qwen235b")
     profile = build_mesh_profile(MeshBindingSpec(solver=solver, world=16), model)
-    assert profile.provenance["core_profile"]["sha256"].startswith("500f7e03")
+    assert profile.provenance["core_profile"]["sha256"] == wave_profile_sha256(card_profile_path("a100"))
     rng = np.random.default_rng(3)
     routes = np.concatenate([_random_routes(rng, layers=2, tokens=64)] * 2)
     small = load_model_profile({"name": "qwen3-235b-a22b", "num_layers": 4, "num_experts": 128, "top_k": 8, "hidden_size": 4096, "intermediate_size": 1536})

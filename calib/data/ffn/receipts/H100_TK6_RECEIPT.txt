@@ -1,0 +1,544 @@
+FUSED018 TOP-K 6 SUPPLEMENT (dsv4flash_tk6 / dsv4pro_tk6) -- H100 SXM
+procurement + execution receipt
+================================================================================
+Campaign      : FUSED018 top-k-6 supplement. The two DeepSeek-V4 shapes are
+                re-declared as SEPARATE top-k-6 shapes -- same weight geometry,
+                but every per-row stage (id tensor, act_and_mul, moe_sum, align)
+                runs over R x 6 slots instead of R x 8 -- and measured with three
+                benches plus an in-session top-k-8 control, all in ONE rental
+                session on ONE card.
+Data tag      : h100
+Shapes        : dsv4flash_tk6 (4096, 2048, E=256, top_k 6)
+                dsv4pro_tk6   (7168, 3072, E=256, top_k 6)
+                controls: dsv4flash / dsv4pro (identical geometry, top_k 8)
+Benches       : bench_fused018_tk6.py        (main matrix + top-k-8 control)
+                bench_fused018_ratio_tk6.py  (A/R ratio campaign)
+                bench_fused018_k64_tk6.py    (K=48/64 extension)
+                probe_clock_settle.py        (soak probe, diagnostic only)
+Procedure     : replicated from results/H100_K64_RECEIPT.txt -- venue preference,
+                registry-login handling, ID-scoped watchdog, md5 discipline,
+                destroy-and-confirm teardown -- with the soak probe added by this
+                brief. NO CLOCK PINNING (see below).
+Outcome       : ALL SIX STEPS COMPLETED. 4/4 benches exit 0, ALL DONE, zero
+                CELLERR, zero KERNERR, zero Traceback. 18/18 artefacts retrieved
+                with md5 remote == local. One instance, no rotation.
+
+TIMEZONE
+--------------------------------------------------------------------------------
+All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock). The
+instance ran UTC (its nvidia-smi banner read 'Fri Sep  4 13:37:30 2026' while
+cbicr-21 read 21:37 +08), so instance-side stamps below are UTC where marked.
+Calendar date 2026-09-04 in both zones.
+
+================================================================================
+VENUE SELECTION  (sweep 2026-09-04 21:27:51 +08 / 13:27:51 UTC)
+================================================================================
+`vastai show instances --raw` immediately before renting returned []  -- zero
+instances on the account at that moment. Four sibling legs' instances appeared
+later (49862311 RTX 5090, 49863591 A100 SXM4, 49864566 RTX 3090, 49865627 RTX
+PRO 6000 WS); every one of them was READ-ONLY to this agent and all four were
+still running, untouched, at teardown. Their watchdogs were never signalled.
+
+Board of rentable, VERIFIED, 1-GPU, gpu_ram >= 79 GB offers: 58 matched, 12 were
+H100-class. The filter was applied CLIENT-SIDE on the gpu_name STRING containing
+"H100"; the documented `gpu_name=H100_SXM` quoting trap was avoided entirely.
+
+  offer      host    machine  gpu_name   $/h    rel     frac  cuda  disk   down Mb/s  geo
+  40179473   456754  59378    H100 SXM   1.735  0.9984 0.250  12.4    62     602.8   Washington, US  [disk 62 GB < 100 AND cuda_max_good 12.4 -> INELIGIBLE]
+  48184680   415248  148032   H100 SXM   2.404  0.9892 0.500  13.0   379     342.6   Japan, JP       <== CHOSEN
+  48635743   415248  56236    H100 SXM   2.536  0.9987 0.250  13.2   412     364.9   Japan, JP       [eligible; frac 0.25 = up to 3 co-tenants]
+  49858918   541626  114854   H100 NVL   2.695  0.9712 1.000  13.0   302    5422.6   United Kingdom  [NVL, not SXM]
+  49861793   544296  117747   H100 NVL   2.815  0.9730 1.000  13.0   302    9343.8   Iowa, US        [NVL, not SXM]
+  48666236   584587  145098   H100 NVL   2.870  0.9546 0.500  13.2  2316    8000.5   Romania, RO     [NVL, not SXM; rel 0.95]
+  49860483   437215  57775    H100 NVL   2.921  0.9895 1.000  13.0   747   32106.3   Virginia, US    [NVL, not SXM]
+  49516579   3497    147981   H100 PCIE  2.934  0.5939 0.250  13.3   620    2674.2   Czechia, CZ     [PCIe, not SXM; rel 0.59]
+  49751352   598051  148477   H100 PCIE  3.068  0.9853 0.125  13.2   440    8874.8   UAE             [PCIe; over the $3/h cap]
+  48991229   598051  149035   H100 PCIE  3.068  0.9838 0.125  13.0   343    7905.6   UAE             [PCIe; over the $3/h cap]
+  49467271   332010  142073   H100 SXM   3.137  0.9762 0.125  13.0   381     556.3   Taiwan, TW      [over the $3/h cap]
+  46368151   260094  144600   H100 SXM   4.861  0.9965 0.125  13.0  2133    6016.3   , US            [PREFERRED HOST -- but $4.861 > $3 cap]
+  36346709   260094  57753    H100 SXM   5.855  0.9975 0.125  13.0  2032   13667.0   , US            [PREFERRED HOST -- but $5.855 > $3 cap]
+
+Blacklist check: hosts 125728, 580011 and 214845 did not appear on this board at
+all; none was ever considered.
+
+Preference chain from the brief: host <id> FIRST. Its only two offers were
+$4.861/h and $5.855/h, BOTH above the hard $3/h price cap, so 260094 was
+unusable without breaching a hard rule. Fell through to the stated second
+choice, host <id> (venue B, Japan) -- the same venue the 2026-09-04 H100B
+double-check leg used. Of its two SXM offers the gpu_frac 0.500 one (48184680,
+$2.404/h) was taken over the gpu_frac 0.250 one (48635743, $2.536/h): cheaper
+AND at most one co-tenant instead of three, which matters for a DVFS-sensitive
+bench.
+
+NOTE ON "verified WHOLE machines" -- stated explicitly, not glossed over:
+no H100 SXM offer with gpu_frac 1.0 existed on the board at ANY price, including
+at the preferred venue 260094 whose own offers are gpu_frac 0.125. The only
+gpu_frac 1.0 H100-class offers were NVL parts, which the card-identity rule
+excludes. Both prior H100 legs of this campaign were likewise fractional
+(K64 on offer <id>, gpu_frac 0.5; H100B on offer <id>, gpu_frac 0.5).
+The most exclusive available H100 SXM slice (gpu_frac 0.5, verified) was taken,
+and the card was confirmed idle and process-free at handover: 0 MiB used, no
+compute apps, 26 C, 67 W.
+
+CLOCK PINNING: NOT PERFORMED, matching the replicated procedure.
+Neither prior H100 leg pinned clocks -- there is no `nvidia-smi -lgc`, `-ac`,
+`--lock-gpu-clocks` or `--applications-clocks` anywhere in H100_K64_RECEIPT.txt
+or H100B_RECEIPT.txt. The brief says to replicate that procedure "including
+clock pinning if it was done there"; it was not done there, so it was not done
+here. Independent confirmation from the under-load snapshot taken during the
+soak: "Applications Clocks Setting : Not Active" -- no pin was in force at any
+point. The card ran at stock DVFS with persistence mode Enabled, exactly as in
+the K64 and H100B legs.
+
+================================================================================
+RENTAL  (ONE instance, first offer, no rotation)
+================================================================================
+Provider           : vast.ai
+Instance / contract: <id>     (API returned "success": true)
+Offer / ask id     : 48184680
+Host ID            : <id>       (venue B, the brief's second preference)
+Machine ID         : <id>
+Geolocation        : Japan, JP
+Verified tier      : verification = "verified"
+Reliability        : reliability2 0.98923
+gpu_frac           : 0.500  (1 GPU held of a 2-GPU machine; at most 1 co-tenant)
+Price              : dph_base  $2.4000000 /h
+                     dph_total $2.4740741 /h   (GPU + 100 GB disk, as billed)
+                     storage_cost $0.5333 /mo-equivalent line item
+                     Cap was $3.00/h -- inside it with 21% headroom.
+Disk requested     : 100 GB   (container overlay 100G total, 1.4M used at run)
+inet_down / up     : 342.6 / 420.6 Mbit/s ; static_ip True
+onstart-cmd        : mkdir -p /workspace/results   (verified present on login)
+Rentals used       : 1 of the 3 permitted.   Instances burned: 0.
+
+HARDWARE (read on the running instance)
+--------------------------------------------------------------------------------
+GPU                : NVIDIA H100 80GB HBM3  -- SXM, as required (NOT NVL, NOT PCIe)
+                     81559 MiB, 132 SMs, compute capability 9.0,
+                     max SM boost clock 1980 MHz, Bus-Id 00000000:08:00.0,
+                     persistence mode Enabled, ECC Enabled, MIG Disabled, pstate P0
+GPU at handover    : 26 C, 67.31 W of a 700.00 W cap, 0 MiB used, ZERO compute procs
+Driver version     : 580.178.04  (nvidia-smi banner "CUDA Version: 13.0")
+                     [host <id> ran 580.126.20, H100B ran 580.173.02 -- same 580 branch]
+CPU (vast field)   : "Xeon(R) Platinum 8480+", cpu_cores 112, cpu_cores_effective 56.0
+CPU (lscpu)        : Intel(R) Xeon(R) Platinum 8480+, CPU(s) 112, nproc 112
+Host CPU RAM       : 515757 MB reported by vast; `free -g` total 503 GB
+Card identity gate : H100 80GB HBM3 / 132 SM / cc 9.0  -> PASS on all three.
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm BEFORE any bench work)
+--------------------------------------------------------------------------------
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+    torch.version.cuda 12.8 ; torch.cuda props: NVIDIA H100 80GB HBM3, 132 SMs, cc 9.0
+META line emitted by the main bench:
+    {"device": "NVIDIA H100 80GB HBM3", "sm": 132, "torch": "2.10.0+cu128",
+     "cuda": "12.8", "vllm": "0.18.0", "soak_s": 393.0, "heat_every": 4,
+     "heat_iters": 4}
+
+IMAGE
+--------------------------------------------------------------------------------
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e
+278c4f96a4b5f47
+Confirmed on the running instance:
+  image_uuid = myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58
+               b0e196003a381e278c4f96a4b5f47
+  status_msg = 'success, running myonie/routeweaver-moe_sha256_b11847c6adcb2619
+               516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47/ssh'
+Registry login: ~/.docker/config.json was read and the `--login` argument was
+composed INSIDE a Python subprocess (base64 auth blob decoded in-process, the
+argument passed as a list element to subprocess.run -- never through a shell).
+Subprocess stdout/stderr were scrubbed of the token, of EVERY prefix of the token
+of length >= 4, and of the base64 auth blob before anything was displayed. The
+token was never echoed, never written to any file, never placed on a shell
+command line, and appears nowhere in any log or artefact.
+
+SSH ROUTE
+--------------------------------------------------------------------------------
+BOTH routes worked on the first attempt -- no key detach/attach cycle was needed.
+  DIRECT : root@<ip> port 33461     <== USED for all work
+  JUMP   : root@<ip>  port 22240     (verified reachable, not used)
+Key     : ~/.ssh/vast.ai (ed25519, vast key id 1090181), already attached.
+Options : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+          -o BatchMode=yes -o ConnectTimeout=25
+`vastai attach ssh` was never needed. `reboot` was never issued. The vast API
+was reachable directly; proxy_on was never needed.
+
+================================================================================
+SCRIPT md5 TABLE
+================================================================================
+Two versions of the MAIN bench were in play: the campaign started on v1 and the
+coordinator supplied a fixed v2 mid-session (see DEFECT section). NO SCRIPT WAS
+EVER EDITED BY THIS AGENT; v2 was fetched from the local repo path and uploaded
+as-is.
+
+  file                          expected (brief)                  LOCAL                             REMOTE                            used for
+  bench_fused018_tk6.py  v1     d99ddcb999a76a89100403366b300763  d99ddcb999a76a89100403366b300763  d99ddcb999a76a89100403366b300763  step 1 (smoke gate) ONLY
+  bench_fused018_tk6.py  v2     da0a77982f4326bcc1d731d7dc9a639c  da0a77982f4326bcc1d731d7dc9a639c  da0a77982f4326bcc1d731d7dc9a639c  steps 3 and 4
+  bench_fused018_ratio_tk6.py   adaece686bd9c14a968e9dbb1d0500b4  adaece686bd9c14a968e9dbb1d0500b4  adaece686bd9c14a968e9dbb1d0500b4  step 5
+  bench_fused018_k64_tk6.py     d8a224933532ffc913da7b267e14d82b  d8a224933532ffc913da7b267e14d82b  d8a224933532ffc913da7b267e14d82b  step 6
+  probe_clock_settle.py         1cd034b280aa5e57de6248588f0ff270  1cd034b280aa5e57de6248588f0ff270  1cd034b280aa5e57de6248588f0ff270  step 2
+
+v1 md5 verified LOCAL == REMOTE == EXPECTED at 21:37:49 +08 (before the smoke run).
+v2 md5 verified LOCAL == REMOTE == da0a7798... at 21:56:4x +08 (before steps 3-6).
+All four remote md5 re-read at 22:15:2x +08, immediately before teardown, and
+were UNCHANGED -- proof nothing was edited on either end during the session.
+
+================================================================================
+DEFECT FOUND AND ITS RESOLUTION (reported verbatim)
+================================================================================
+The step-1 smoke run on bench_fused018_tk6.py v1 crashed. Traceback exactly as
+printed by the interpreter:
+
+Traceback (most recent call last):
+  File "/workspace/bench_fused018_tk6.py", line 492, in <module>
+    main()
+  File "/workspace/bench_fused018_tk6.py", line 488, in main
+    Campaign(args).run()
+  File "/workspace/bench_fused018_tk6.py", line 470, in run
+    self.run_shape(name)
+  File "/workspace/bench_fused018_tk6.py", line 419, in run_shape
+    for ratio in (1.0, 1.5, 3.0, min(8.0, float(tk))):   # tk6: 6.0 replaces 8.0 (a row holds tk slots)
+                                                ^^
+NameError: name 'tk' is not defined. Did you mean: 'k'?
+
+Read-only diagnosis (nothing was changed by this agent): every other method of
+Campaign opens with `h, i, eg, tk = SHAPES[name]` (lines 248, 265, 343, 444);
+`run_shape` (line 374) never did, so the name `tk` introduced by the top-k-6
+edit at line 419 was unbound there. Unconditional -- independent of --max-a,
+--shapes, --soak-seconds and of the GPU. It fires after the grid/fine8/fine1/
+dist blocks of the FIRST shape, destroying the `ratio`, `resident` and kern
+subsets and aborting before the second shape.
+  * bench_fused018_ratio_tk6.py has the same source pattern at line 261 but is
+    CORRECT there -- its run() unpacks `h, i, eg, tk = SHAPES[name]` at line 251.
+  * bench_fused018_k64_tk6.py has no ratio block. Unaffected.
+The same fault was independently caught by the 3090 leg, and the coordinator
+supplied v2 while step 3 was running. v2 differs in exactly one line:
+  v1  for ratio in (1.0, 1.5, 3.0, min(8.0, float(tk))):
+  v2  for ratio in (1.0, 1.5, 3.0, min(8.0, float(SHAPES[name][3]))):
+
+WHAT WAS DISCARDED, AND WHY NOTHING WAS OVERWRITTEN
+  The v1 step-3 run (21:47:16 -> 21:54:41 +08, exit 1) produced a PARTIAL
+  h100fused018_tk6_time.jsonl of 165 rows (dsv4flash_tk6 only) + 4 cfg + 0 kern.
+  A v1 second-shape salvage invocation had just started and was killed at
+  21:56:08 +08; the GPU was then confirmed free of compute processes. NOTHING
+  from any v1 run was ever retrieved to cbicr-21. All v1 partial outputs and
+  their log were deleted ON THE INSTANCE at 21:56:4x, so the v2 runs wrote into
+  empty filenames: no append, no mixing of script versions, and no local file
+  was ever read-modified or overwritten.
+
+EXIT-CODE PROTOCOL
+  `python ... 2>&1 | tee log` makes `$?` the status of tee, so PIPESTATUS[0] is
+  recorded for every run from the v2 driver onward, and every log was
+  additionally grepped for "Traceback" and "CELLERR". (The step-1 and step-2
+  runners used `set -o pipefail`, so their recorded rc already reflected python:
+  smoke rc=1 = the NameError, probe rc=0.)
+
+================================================================================
+STEP 1 -- CPU-FLOOR SMOKE GATE   21:38:14 -> 21:38:41 +08 (27 s)
+================================================================================
+  /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py --shapes dsv4flash_tk6 \
+      --max-a 64 --soak-seconds 0 --out-prefix /workspace/results/smoke_tk6 \
+      2>&1 | tee /workspace/results/smoke_tk6.log
+
+  Gate rows, shape dsv4flash_tk6, exp == "grid", cold.med:
+    K=1  A=1    0.000062528 s =  62.53 us   (clk 1980 kHz)
+        limit 1.30 x 63 us  =  81.90 us     -> PASS, at 76.4% of the limit
+    K=32 A=32   0.000552400 s = 552.40 us   (clk 1980 kHz)
+        limit 1.15 x 571 us = 656.65 us     -> PASS, at 84.1% of the limit
+  CELLERR in the smoke log: 0.
+  VERDICT: PASS on both cells, both measured at 100% of the 1980 MHz boost
+  clock. Top-k 6 is not slower than this card's top-k-8 references. No rotation.
+  Per the brief the smoke_* files were DELETED on the instance and NOT retrieved.
+  (The gate rows were written before the crash point, so the verdict stands; the
+  crash is reported above.)
+
+================================================================================
+STEP 2 -- SOAK PROBE   21:41:24 -> 21:46:27 +08 (300 s trace + summary), rc 0
+================================================================================
+  /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+      --out /workspace/results/h100_tk6_clock_settle.json \
+      2>&1 | tee /workspace/results/h100_tk6_clock_settle.log
+
+  DEVICE NVIDIA H100 80GB HBM3 | SM 132 | cc 9.0
+    settle_s          255.4
+    steady_mhz       1380.0
+    peak_mhz         1980.0
+    steady_over_peak  0.697
+    final_temp_c       62.0
+    final_power_w     699.12   (of a 700 W cap)
+    RECOMMEND --soak-seconds 393       <== used VERBATIM for steps 3 and 6
+
+  Second shell, at probe t = 235 s (13:45:22 UTC; the brief asked for "about
+  t = 240 s"), the required snapshot was taken:
+    nvidia-smi -q -d PERFORMANCE,CLOCK,POWER > /workspace/results/h100_tk6_perf_under_load.txt
+  Key lines from it:
+    Performance State                    P0
+    Clocks Event Reasons: SW Power Cap        ACTIVE
+                          HW Thermal Slowdown Not Active  (counter 0 us)
+                          SW Thermal Slowdown Not Active  (counter 0 us)
+                          HW Power Brake      Not Active  (counter 0 us)
+                          Applications Clocks Setting Not Active  <- no pin in force
+    Average Power Draw 688.70 W / Current Power Limit 700.00 W (default 700, max 700)
+    Instantaneous 792.97 W; power samples over 2.38 s: max 816.22 W, min 303.91 W
+  => the 1980 -> ~1380 MHz slide over the soak is POWER-capped, not thermal;
+     temperature topped out at 62 C. Normal H100 SXM behaviour under back-to-back
+     dense bf16 GEMM, and consistent with the clock spread the K64 and H100B legs
+     recorded. Reported as measurement; no judgement is made here.
+
+================================================================================
+STEPS 3-6 -- COMMANDS AS RUN (v2 main bench, one hot session, in order)
+================================================================================
+All via /opt/moe-compare/env-vllm/bin/python with cwd /workspace, each `2>&1 |
+tee` to its named log, launched back-to-back by one detached driver so step 5
+followed step 4 with no cooldown, as required.
+
+3. /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+       --out-prefix /workspace/results/h100fused018_tk6 --soak-seconds 393 \
+       2>&1 | tee /workspace/results/h100_tk6_run.log
+4. /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+       --shapes dsv4flash,dsv4pro --max-a 8192 --soak-seconds 0 \
+       --out-prefix /workspace/results/h100fused018_tk8ctl \
+       2>&1 | tee /workspace/results/h100_tk8ctl_run.log
+5. /opt/moe-compare/env-vllm/bin/python bench_fused018_ratio_tk6.py \
+       --out-prefix /workspace/results/h100fused018_tk6ratio \
+       2>&1 | tee /workspace/results/h100_tk6ratio_run.log
+6. /opt/moe-compare/env-vllm/bin/python bench_fused018_k64_tk6.py \
+       --out-prefix /workspace/results/h100fused018_tk6k64 --soak-seconds 393 \
+       2>&1 | tee /workspace/results/h100_tk6k64_run.log
+
+--max-a was left at its default (131072) for steps 3 and 6, as instructed.
+
+================================================================================
+ROW COUNTS AND CELLERR TAXONOMY, PER RUN
+================================================================================
+  run        wall (+08)             PIPESTATUS[0]  banners  ALL DONE  CELLERR  KERNERR  Traceback  log lines
+  step 3     21:56:51 -> 22:05:09   0              2        1         0        0        0          352
+  step 4     22:05:09 -> 22:06:10   0              2        1         0        0        0          309
+  step 5     22:06:10 -> 22:06:40   0              2        1         0        0        0          294
+  step 6     22:06:40 -> 22:13:52   0              2        1         0        0        0           69
+
+  CELLERR TAXONOMY: EMPTY. Zero CELLERR strings across all four logs; zero
+  KERNERR; zero Tracebacks. There is nothing to report verbatim from the v2 runs.
+
+  run        file                              rows   expected   verdict
+  step 3     h100fused018_tk6_time.jsonl        329   306        MORE (+23, fully explained below)
+             h100fused018_tk6_cfg.jsonl           8     8        EXACT
+             h100fused018_tk6_kern.jsonl         23    20        MORE (+3, same cause)
+  step 4     h100fused018_tk8ctl_time.jsonl     287     -        reported as asked
+             h100fused018_tk8ctl_cfg.jsonl        8     -
+             h100fused018_tk8ctl_kern.jsonl      20     -
+  step 5     h100fused018_tk6ratio_time.jsonl   252   252        EXACT
+             h100fused018_tk6ratio_kern.jsonl    28    28        EXACT
+  step 6     h100fused018_tk6k64_time.jsonl      54    54        EXACT
+             h100fused018_tk6k64_cfg.jsonl        6     6        EXACT
+             h100fused018_tk6k64_kern.jsonl       4     4        EXACT
+
+  Banners seen, in order:
+    step 3  "===== dsv4flash_tk6 ====="  (line 3)   "===== dsv4pro_tk6 ====="  (line 190)
+    step 4  "===== dsv4flash ====="      (line 2)   "===== dsv4pro ====="      (line 168)
+    step 5  "===== dsv4flash_tk6 ====="  (line 2)   "===== dsv4pro_tk6 ====="  (line 150)
+    step 6  "===== dsv4flash_tk6 k64 =====" (line 3) "===== dsv4pro_tk6 k64 =====" (line 38)
+
+WHY STEP 3 HAS 329 TIME ROWS AND 23 KERN ROWS, NOT 306 / 20  (measured, not guessed)
+--------------------------------------------------------------------------------
+  per-shape: dsv4pro_tk6  153 rows = EXACTLY the expected 153.
+             dsv4flash_tk6 176 rows = 153 + 23, ALL of the excess in `fine8`.
+  per-experiment, per shape:
+             grid 48/48, fine1 26/26, dist 12/12, ratio 8/8, resident 3/3  (both shapes)
+             fine8: dsv4pro_tk6 56, dsv4flash_tk6 79   <- the only difference
+  The fine8 sweep adds CONFIG-SELECTOR BAND-EDGE probe points, and the band table
+  is device- and (E_local, N)-specific. Bands actually measured this run:
+             dsv4flash_tk6: e=1 -> 6 bands,  e=8 -> 17 bands, e=16 -> 7, e=32 -> 7
+             dsv4pro_tk6  : e=1 -> 16 bands, e=8 ->  7 bands, e=16 -> 7, e=32 -> 7
+  dsv4flash (inter 2048) hits a SHIPPED TUNED vLLM config for its e_local=8 pair
+  on this exact device, so its e=8 table has 17 bands instead of the usual 7 ->
+  3 extra probe points per extra band -> 79 fine8 rows instead of 56 -> +23.
+  dsv4pro (inter 3072) instead hits a tuned file at e_local=1 (16 bands), which
+  changes no row count because fine1 does not use band edges.
+  kern follows the same table: min(10, #bands) fine8 band mids + 3 fixed grid
+  points per shape -> dsv4flash 10+3 = 13, dsv4pro 7+3 = 10, total 23.
+  This is the same shipped-tuned-config effect H100_K64_RECEIPT.txt documented
+  for qwen235b at e_local=64 (14 bands instead of 7). It is EXTRA data, not an
+  error: no expected cell is missing.
+
+================================================================================
+SM CLOCK (clock_khz field, every timed row)
+================================================================================
+  run                      n     min      median   max
+  step 3  tk6              329   1410     1950     1980
+  step 4  tk8ctl           287   1425     1980     1980
+  step 5  tk6ratio         252   1500     1980     1980
+  step 6  tk6k64            54   1425     1710     1980
+  Max SM boost on this part is 1980 MHz, so every run's maximum is 100% of boost.
+  The soak probe's own steady state under a saturating dense GEMM was 1380 MHz
+  (69.7% of boost) -- the bench's per-cell clocks sit well above that because
+  its cells are short and interleaved with the L2 flush, not because anything was
+  pinned. Reported as measurement; gating is the orchestrator's call.
+
+================================================================================
+QUICK-LOOK -- top-k 6 vs the in-session top-k 8 control
+================================================================================
+CELL-AVAILABILITY NOTE (read this before the table).
+The brief asked for "the grid cells (K=8,A=1024), (K=16,A=4096), (K=32,A=4096)".
+Two of those three are not grid cells of this bench. The grid enumerates
+A = K x b for b in {1,4,16,64,256,1024,2048,4096}, so the A values actually
+produced are:
+    K=8  -> 8, 32, 128, 512, 2048, 8192, 16384, 32768      (A=1024 NOT a grid cell)
+    K=16 -> 16, 64, 256, 1024, 4096, 16384, 32768, 65536   (A=4096 IS a grid cell)
+    K=32 -> 32, 128, 512, 2048, 8192, 32768, 65536, 131072 (A=4096 NOT produced at all)
+(K=8, A=1024) exists ONLY as a `dist` cell (uniform/geom/extreme); (K=32, A=4096)
+does not exist in any experiment of this bench. So the table below gives the two
+requested cells that exist -- (K=8,A=1024) from `dist`/uniform and (K=16,A=4096)
+from BOTH `grid` and `dist`/uniform -- and, in place of the non-existent
+(K=32,A=4096), the two neighbouring K=32 grid cells that bracket it, A=2048 and
+A=8192. Nothing was interpolated or invented.
+
+cold.med in microseconds; tk6 = the *_tk6 shape, tk8 = the same geometry at top_k 8.
+
+  shape       exp      K       A     tk6 us    tk8 us   tk6/tk8   clk6   clk8
+  dsv4flash   dist     8    1024      273.3     286.2    0.9552   1965   1980
+  dsv4flash   grid    16    4096      676.7     714.2    0.9475   1770   1785
+  dsv4flash   dist    16    4096      678.5     716.4    0.9470   1920   1770
+  dsv4flash   grid    32    2048      710.7     730.6    0.9728   1950   1980
+  dsv4flash   grid    32    8192     1318.0    1394.0    0.9454   1725   1755
+  dsv4pro     dist     8    1024      525.3     541.0    0.9711   1965   1935
+  dsv4pro     grid    16    4096     1504.7    1581.7    0.9513   1500   1635
+  dsv4pro     dist    16    4096     1507.5    1605.9    0.9387   1560   1650
+  dsv4pro     grid    32    2048     1648.9    1682.2    0.9802   1860   1875
+  dsv4pro     grid    32    8192     3175.8    3341.9    0.9503   1425   1425
+
+  Two extra small-A grid anchors, same convention:
+  dsv4flash   grid     8     512      230.4     236.7    0.9737   1965   1980
+  dsv4flash   grid     8    2048      343.8     363.9    0.9449   1965   1980
+  dsv4pro     grid     8     512      462.8     472.6    0.9791   1965   1965
+  dsv4pro     grid     8    2048      784.3     803.0    0.9767   1545   1695
+
+  Every tk6/tk8 ratio in the table lies in 0.939-0.980. Reported WITHOUT
+  judgement -- note in particular that the paired clocks differ between the two
+  columns in several rows (e.g. dsv4pro grid K=16 A=4096: 1500 vs 1635 kHz), so
+  these ratios are NOT clock-normalised. The orchestrator gates.
+
+STEP 6 K=48/64 SPOT VALUES (cold.med / warm.med, microseconds)
+  shape           K    A     cold      warm     clk
+  dsv4flash_tk6  48    48    805.1     795.1   1980
+  dsv4flash_tk6  48   192    836.8     825.9   1980
+  dsv4flash_tk6  64    64   1066.7    1056.0   1950
+  dsv4flash_tk6  64   256   1099.1    1088.5   1965
+  dsv4pro_tk6    48    48   2034.5    2023.1   1965
+  dsv4pro_tk6    48   192   2098.8    2090.3   1980
+  dsv4pro_tk6    64    64   2699.4    2688.5   1965
+  dsv4pro_tk6    64   256   2791.2    2782.1   1980
+
+================================================================================
+TIMELINE (Asia/Shanghai +08; instance-side UTC in parentheses), 2026-09-04
+================================================================================
+  21:26     local md5 of all four scripts computed -- all match the brief
+  21:27:51  (13:27:51)  market sweep; 58 verified 1-GPU >=79 GB offers, 12 H100-class
+  21:29:17  (13:29:17)  create instance on offer <id> -> contract <id>, success true
+  21:29:28  watchdog armed, ID-scoped: launcher PID 4039966, real watchdog PID 4039968, budget 7200 s
+  21:30:18  (13:30:18)  status loading, image layers downloading
+  21:36:06  (13:36:06)  container apt phase
+  21:36:38  (13:36:38)  actual_status = running  -- 7 min 21 s from create
+  21:37:2x  SSH: DIRECT (<ip>:<port>) and JUMP (ssh6.vast.ai:<port>) both OK first try
+  21:37:30  (13:37:30)  hardware gate PASS (H100 80GB HBM3 / 132 SM / cc 9.0 / 1980 MHz / 0 MiB used)
+  21:37:3x  stack gate PASS (torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0)
+  21:37:49  4 scripts uploaded; md5 LOCAL == REMOTE == EXPECTED (4/4)
+  21:38:14  (13:38:15)  STEP 1 smoke gate launched
+  21:38:41  (13:38:37)  smoke gate PASS on both cells; NameError surfaced (rc 1)
+  21:41:24  (13:41:25)  STEP 2 soak probe launched
+  21:45:22  (13:45:22)  perf-under-load snapshot taken at probe t = 235 s (second shell)
+  21:46:27  (13:46:27)  probe done rc 0; RECOMMEND --soak-seconds 393
+  21:47:16  (13:47:16)  STEP 3 launched on v1
+  21:54:41  (13:54:41)  STEP 3 (v1) died on the NameError, exit 1, partial output
+  21:55     coordinator supplied v2 (md5 da0a7798...)
+  21:56:08  (13:56:08)  v1 driver + its salvage invocation killed; GPU confirmed process-free
+  21:56:4x  v1 partial outputs deleted ON THE INSTANCE; v2 uploaded; md5 LOCAL == REMOTE
+  21:56:51  (13:56:51)  STEP 3 relaunched on v2
+  22:05:09  (14:05:09)  STEP 3 done, PIPESTATUS[0] 0, ALL DONE      (8 min 18 s)
+  22:05:09  (14:05:09)  STEP 4 top-k-8 control starts
+  22:06:10  (14:06:10)  STEP 4 done, PIPESTATUS[0] 0, ALL DONE      (61 s)
+  22:06:10  (14:06:10)  STEP 5 ratio campaign starts immediately, card hot
+  22:06:40  (14:06:40)  STEP 5 done, PIPESTATUS[0] 0, ALL DONE      (30 s)
+  22:06:40  (14:06:40)  STEP 6 K=48/64 extension starts
+  22:13:52  (14:13:52)  STEP 6 done, PIPESTATUS[0] 0, ALL DONE      (7 min 12 s)
+  22:14:16  full taxonomy read off the instance; all four rc files = PIPESTATUS0=0
+  22:15:0x  18 target filenames re-verified ABSENT locally; remote md5 taken
+  22:15:13  18 files scp'd back; md5 remote == local, 18/18
+  22:15:2x  final remote md5 of all four scripts re-read -- UNCHANGED
+  22:15:36  `vastai destroy instance <id> -y`
+  22:15:4x  confirmed GONE from `vastai show instances` (only the 4 sibling legs remain)
+  22:16:05  watchdog PID 4039968 killed by EXACT PID after argv verification
+  Total rental wall time: 21:29:17 -> 22:15:36 = 46 min 19 s.
+  GPU time actually benching: 393 s x 2 soaks + ~9.5 min of cells; the rest was
+  the 7 min image pull, the 5 min probe, and the discarded 7.5 min v1 attempt.
+
+================================================================================
+COST
+================================================================================
+Metered rate x lifetime for THIS instance (the account-wide credit delta is
+contaminated by FOUR sibling legs billing to the same account concurrently, so
+it is NOT used to attribute this leg's spend):
+
+  create -> destroy   21:29:17 -> 22:15:36   2779 s = 0.7719 h  x $2.4740741/h = $1.9098
+  running -> destroy  21:36:38 -> 22:15:36   2338 s = 0.6494 h  x $2.4740741/h = $1.6068
+  vast start_date -> destroy                 2794 s = 0.7761 h  x $2.4740741/h = $1.9202
+
+  => THIS LEG'S COST: $1.61 - $1.92 depending on whether vast bills from create
+     or from running. Take $1.92 as the conservative upper bound.
+  Brief's expectation ~$2.00 : MET.   Hard spend cap $6.00 : MET (32% used).
+  Rentals used 1 of 3.
+
+  Account credit readings, given only for the record and explicitly NOT used for
+  attribution: $23.067150 at 21:26 +08 (before create), $20.338012 at 22:15:3x
+  (just before destroy), $20.220899 at 22:16 (after destroy). The $2.85 account
+  delta spans four concurrent sibling legs (RTX 5090 49862311, A100 SXM4
+  49863591, RTX 3090 49864566, RTX PRO 6000 WS 49865627), all of which were
+  still running at teardown and none of which was ever touched by this agent.
+
+================================================================================
+RETRIEVED FILES  (md5 remote == local, 18/18)  -> <local>
+================================================================================
+  06568441cc8e83629d60b5616e726713  h100fused018_tk6_time.jsonl        329 rows
+  e2a4b684fea6766f0d0229ef2cf82d39  h100fused018_tk6_cfg.jsonl           8 rows
+  44cc3e6f6c07afabf39d688c46956985  h100fused018_tk6_kern.jsonl         23 rows
+  17bc7748b24c58cea12d00e9effb538b  h100fused018_tk8ctl_time.jsonl     287 rows
+  e9266a33d9985eeaa8cd1112a9887213  h100fused018_tk8ctl_cfg.jsonl        8 rows
+  84cce48b183433ea83c362cd9ea64331  h100fused018_tk8ctl_kern.jsonl      20 rows
+  4627d899e76806553fc5fc3b645569cc  h100fused018_tk6ratio_time.jsonl   252 rows
+  da1bcf461d662046fe820cfd9936ff6c  h100fused018_tk6ratio_kern.jsonl    28 rows
+  e5c26e91d1679891791ccb79ff9b6433  h100fused018_tk6k64_time.jsonl      54 rows
+  9c48f2803db1a4cdfc56b2e842bb3e3e  h100fused018_tk6k64_cfg.jsonl        6 rows
+  40083280b9b15c7012b3141e19095245  h100fused018_tk6k64_kern.jsonl       4 rows
+  01ac404cf74a381e46e92f3e270cb251  h100_tk6_run.log                   352 lines
+  fa7b4dfaf35f1308ff572ae28092ac7e  h100_tk8ctl_run.log                309 lines
+  5a0eb952334b2d29cda805df583c7182  h100_tk6ratio_run.log              294 lines
+  05a50878451eb647402f816e79a17473  h100_tk6k64_run.log                 69 lines
+  32cf4567215dc4630220826cdaeb5821  h100_tk6_clock_settle.json
+  b3096373d0982db9d5dbf72da6de08ff  h100_tk6_clock_settle.log
+  ae3ce4265785521d0f4672a6b99976c3  h100_tk6_perf_under_load.txt
+
+Every one of these 18 basenames was verified ABSENT in results/ immediately
+before the scp loop, which aborts if any target exists. No pre-existing local
+file was read-modified or overwritten by this leg. The smoke_* files were
+deleted on the instance and deliberately not retrieved, per the brief.
+
+================================================================================
+TEARDOWN
+================================================================================
+  22:15:36  vastai destroy instance <id> -y  -> "destroying instance <id>."
+  22:15:4x  `vastai show instances --raw` returns [49862311, 49863591, 49864566,
+            49865627] -- 49862241 ABSENT. Confirmed gone.
+  22:16:05  Watchdog killed by EXACT PID after argv verification:
+              PID 4039968, argv "bash <local> <id> 7200"
+            `kill 4039968` only. NO pkill-by-name was used at any point.
+            After the kill, no watchdog for 49862241 exists; the four sibling
+            watchdogs (PIDs 4041956/49862311, 4083758/49863591, 4131080/49864566,
+            4187763/49865627) were verified STILL ALIVE and untouched.
+  watchdog.log contains ZERO entries for 49862241 -- the timer never fired.
+
+================================================================================
+Receipt written 2026-09-04 (+08) by the FUSED018 top-k-6 supplement
+procurement+execution agent. Instance destroyed and confirmed gone; watchdog
+killed by exact PID; sibling legs untouched. No pass/fail judgement on the
+science is made here.

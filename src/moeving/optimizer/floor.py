@@ -20,8 +20,10 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from time import perf_counter
+from typing import Any
 
 import numpy as np
 
@@ -34,11 +36,7 @@ except ImportError:  # pragma: no cover - exercised only without scipy
 
 from moeving.evaluator.comm.ready_time import PapAwareA2ACompletion
 from moeving.evaluator.compute.fused_wave import _floor_ns, wave_profile_sha256
-from moeving.evaluator.compute.wave_core import (
-    Fused018WaveCoreCost,
-    _intermediate_size,
-    _selector_bucket,
-)
+from moeving.evaluator.compute.rank_service import FusedWaveRankCore
 from moeving.evaluator.lowering import RoutedStepTrace
 from moeving.evaluator.lowering import assignments_by_home as _assignments_by_home
 from moeving.evaluator.model import MoEModelSpec
@@ -120,10 +118,57 @@ def _lower_hull_lines(
     return tuple(lines)
 
 
+def _wave_core_floor(
+    card_profile: Mapping[str, Any],
+    shape_key: str,
+    model: MoEModelSpec,
+    experts_per_rank: int,
+) -> tuple[int, Mapping[str, Any], float, tuple[tuple[float, float], ...]]:
+    """``(bucket, overhead, rho_min, floor hull lines)`` of one shape in a card profile."""
+
+    shape_profile = card_profile["shapes"][shape_key]
+    hidden = int(shape_profile["hidden"])
+    intermediate = int(shape_profile["inter"])
+    if hidden != model.hidden_size:
+        raise ValueError("wave profile hidden size does not match the model spec")
+    buckets = sorted(int(v) for v in shape_profile["selectors"])
+    eligible = [b for b in buckets if b <= experts_per_rank]
+    bucket = max(eligible) if eligible else buckets[0]
+    tail = card_profile["tail_discount"]
+    sm = int(card_profile["sm"])
+    rho_candidates: list[float] = []
+    seen: set[str] = set()
+    for band in shape_profile["selectors"][str(bucket)]:
+        config = dict(band["cfg"])
+        config_key = json.dumps(config, sort_keys=True, separators=(",", ":"))
+        if config_key in seen:
+            continue
+        seen.add(config_key)
+        wave_band = shape_profile["configs"].get(config_key)
+        if wave_band is None:
+            continue  # selector interval without a fitted Wave row
+        occupancy = int(wave_band["w13"]["resident_ctas_per_sm"])
+        capacity = sm * occupancy
+        block_m = int(config["BLOCK_SIZE_M"])
+        block_n = int(config["BLOCK_SIZE_N"])
+        f13 = -(-2 * intermediate // block_n)
+        f2 = -(-hidden // block_n)
+        slope = _linear_wave_slope(capacity, tail)
+        sigma13 = float(wave_band["w13"]["ns_per_wave"]) * slope
+        sigma2 = float(wave_band["w2"]["ns_per_wave"]) * slope
+        rho_candidates.append((sigma13 * f13 + sigma2 * f2) / block_m)
+    if not rho_candidates:
+        raise ValueError("no calibrated Wave config in the selector bucket")
+    anchors = shape_profile["gemm_floor"]["anchors_K_to_ns"]
+    ks = np.arange(1, experts_per_rank + 1, dtype=np.float64)
+    floor_values = np.array([_floor_ns(anchors, int(k)) for k in ks])
+    return bucket, shape_profile["overhead"], min(rho_candidates), _lower_hull_lines(ks, floor_values)
+
+
 def extract_floor_params(
     estimator, model: MoEModelSpec, trace: RoutedStepTrace, *, layer: int = 0
 ) -> FloorParams:
-    """Derive optimistic floor constants from the frozen Wave estimator.
+    """Derive optimistic floor constants from the frozen Wave estimator (NVLink).
 
     Equal-capacity contract only: the selector bucket is pinned by the
     constant ``E/W`` resident slots, so one bucket's configs cover every
@@ -135,7 +180,7 @@ def extract_floor_params(
     ):
         raise ValueError("floor extraction requires PAP dispatch/combine")
     core = estimator.core
-    if not isinstance(core, Fused018WaveCoreCost):
+    if not isinstance(core, FusedWaveRankCore):
         raise ValueError("floor extraction requires the FUSED018-Wave core")
     rates = {
         **estimator.dispatch.rates_by_regime,
@@ -143,45 +188,9 @@ def extract_floor_params(
     }.values()
     tx = max(rate.tx_bytes_per_ns for rate in rates)
     rx = max(rate.rx_bytes_per_ns for rate in rates)
-
     epr = trace.num_experts // trace.world_size
-    signature = (model.hidden_size, _intermediate_size(model, layer), int(model.top_k))
-    try:
-        shape = core._signatures[signature]
-    except KeyError as exc:
-        raise ValueError(f"no wave calibration for expert shape {signature} (hidden, inter, top_k)") from exc
-    buckets = sorted(bucket for candidate, bucket in core._selectors if candidate == shape)
-    bucket = _selector_bucket(epr, buckets)
-    intermediate = _intermediate_size(model, layer)
-    tail = core._wave_card["tail_discount"]
-    sm = int(core._wave_card["sm"])
-    rho_candidates: list[float] = []
-    seen_configs: set[str] = set()
-    for band in core._selectors[(shape, bucket)]:
-        config = band["cfg"]
-        key = str(sorted(config.items()))
-        if key in seen_configs:
-            continue
-        seen_configs.add(key)
-        config_key = json.dumps(dict(config), sort_keys=True, separators=(",", ":"))
-        wave_band = core._bands[(shape, config_key)]
-        occupancy = int(wave_band["w13"]["resident_ctas_per_sm"])
-        capacity = sm * occupancy
-        block_m = int(config["BLOCK_SIZE_M"])
-        block_n = int(config["BLOCK_SIZE_N"])
-        f13 = -(-2 * intermediate // block_n)
-        f2 = -(-model.hidden_size // block_n)
-        slope = _linear_wave_slope(capacity, tail)
-        sigma13 = float(wave_band["w13"]["ns_per_wave"]) * slope
-        sigma2 = float(wave_band["w2"]["ns_per_wave"]) * slope
-        rho_candidates.append((sigma13 * f13 + sigma2 * f2) / block_m)
-    shape_payload = core._wave_card["shapes"][shape]
-    overhead = shape_payload["overhead"]
-    anchors = shape_payload["gemm_floor"]["anchors_K_to_ns"]
-    ks = np.arange(1, epr + 1, dtype=np.float64)
-    floor_values = np.array(
-        [Fused018WaveCoreCost._floor_ns(anchors, int(k)) for k in ks]
-    )
+    shape = core.shape_for(model, layer)
+    bucket, overhead, rho, hull = _wave_core_floor(core.card_profile, shape, model, epr)
     return FloorParams(
         tx_bytes_per_ns=tx,
         rx_bytes_per_ns=rx,
@@ -189,10 +198,10 @@ def extract_floor_params(
         combine_row_bytes=model.combine_row_bytes,
         overhead_a_ns=float(overhead["a_ns"]),
         overhead_b_ns_per_row=float(overhead["b_ns_per_row"]),
-        rho_ns_per_assignment=min(rho_candidates),
-        floor_hull_lines=_lower_hull_lines(ks, floor_values),
+        rho_ns_per_assignment=rho,
+        floor_hull_lines=hull,
         experts_per_rank=epr,
-        provenance=f"wave:{core.card}:{shape}:bucket{bucket}",
+        provenance=f"wave:{core.card}:{shape}:bucket{bucket}:{core.profile_sha256[:12]}",
     )
 
 
@@ -806,6 +815,14 @@ def step_floor(
 # ---------------------------------------------------------------------------
 
 
+def _card_profile_and_shape(profile: PcieProfile) -> tuple[Mapping[str, Any], str]:
+    spec = profile.spec
+    blob = json.loads(spec.core_profile_path.read_text(encoding="utf-8"))
+    card_profile = blob["cards"][spec.card]
+    shape_key = blob.get("aliases", {}).get(spec.shape, spec.shape)
+    return card_profile, shape_key
+
+
 def extract_floor_params_pcie(
     profile: PcieProfile, model: MoEModelSpec, experts_per_rank: int
 ) -> FloorParams:
@@ -815,51 +832,12 @@ def extract_floor_params_pcie(
     (``endpoint_bytes_per_ns``) on both ends, so the endpoint rate is a valid
     optimistic bound for both directions; the shared host resources only slow
     flows further.  Core: same construction as the NVLink extractor, read
-    from the bound Wave profile JSON (shape resolved by name/alias, never by
-    signature).
+    from the bound Wave profile JSON (shape resolved by name/alias).
     """
 
     spec = profile.spec
-    blob = json.loads(spec.core_profile_path.read_text(encoding="utf-8"))
-    card_profile = blob["cards"][spec.card]
-    shape_key = blob.get("aliases", {}).get(spec.shape, spec.shape)
-    shape_profile = card_profile["shapes"][shape_key]
-    hidden = int(shape_profile["hidden"])
-    intermediate = int(shape_profile["inter"])
-    if hidden != model.hidden_size:
-        raise ValueError("wave profile hidden size does not match the model spec")
-    buckets = sorted(int(v) for v in shape_profile["selectors"])
-    eligible = [b for b in buckets if b <= experts_per_rank]
-    bucket = max(eligible) if eligible else buckets[0]
-    tail = card_profile["tail_discount"]
-    sm = int(card_profile["sm"])
-    rho_candidates: list[float] = []
-    seen: set[str] = set()
-    for band in shape_profile["selectors"][str(bucket)]:
-        config = dict(band["cfg"])
-        config_key = json.dumps(config, sort_keys=True, separators=(",", ":"))
-        if config_key in seen:
-            continue
-        seen.add(config_key)
-        wave_band = shape_profile["configs"].get(config_key)
-        if wave_band is None:
-            continue  # selector interval without a fitted Wave row
-        occupancy = int(wave_band["w13"]["resident_ctas_per_sm"])
-        capacity = sm * occupancy
-        block_m = int(config["BLOCK_SIZE_M"])
-        block_n = int(config["BLOCK_SIZE_N"])
-        f13 = -(-2 * intermediate // block_n)
-        f2 = -(-hidden // block_n)
-        slope = _linear_wave_slope(capacity, tail)
-        sigma13 = float(wave_band["w13"]["ns_per_wave"]) * slope
-        sigma2 = float(wave_band["w2"]["ns_per_wave"]) * slope
-        rho_candidates.append((sigma13 * f13 + sigma2 * f2) / block_m)
-    if not rho_candidates:
-        raise ValueError("no calibrated Wave config in the selector bucket")
-    overhead = shape_profile["overhead"]
-    anchors = shape_profile["gemm_floor"]["anchors_K_to_ns"]
-    ks = np.arange(1, experts_per_rank + 1, dtype=np.float64)
-    floor_values = np.array([_floor_ns(anchors, int(k)) for k in ks])
+    card_profile, shape_key = _card_profile_and_shape(profile)
+    bucket, overhead, rho, hull = _wave_core_floor(card_profile, shape_key, model, experts_per_rank)
     rate = float(spec.endpoint_bytes_per_ns)
     if not math.isfinite(rate) or rate <= 0:
         raise ValueError("endpoint rate must be finite and > 0")
@@ -870,8 +848,8 @@ def extract_floor_params_pcie(
         combine_row_bytes=model.combine_row_bytes,
         overhead_a_ns=float(overhead["a_ns"]),
         overhead_b_ns_per_row=float(overhead["b_ns_per_row"]),
-        rho_ns_per_assignment=min(rho_candidates),
-        floor_hull_lines=_lower_hull_lines(ks, floor_values),
+        rho_ns_per_assignment=rho,
+        floor_hull_lines=hull,
         experts_per_rank=experts_per_rank,
         provenance=(
             f"wave:{spec.card}:{shape_key}:bucket{bucket}:"
@@ -884,45 +862,8 @@ def extract_floor_params_mesh(
     profile: PcieProfile, model: MoEModelSpec, experts_per_rank: int
 ) -> FloorParams:
     spec = profile.spec
-    blob = json.loads(spec.core_profile_path.read_text(encoding="utf-8"))
-    card_profile = blob["cards"][spec.card]
-    shape_key = blob.get("aliases", {}).get(spec.shape, spec.shape)
-    shape_profile = card_profile["shapes"][shape_key]
-    hidden = int(shape_profile["hidden"])
-    intermediate = int(shape_profile["inter"])
-    if hidden != model.hidden_size:
-        raise ValueError("wave profile hidden size does not match the model spec")
-    buckets = sorted(int(v) for v in shape_profile["selectors"])
-    eligible = [b for b in buckets if b <= experts_per_rank]
-    bucket = max(eligible) if eligible else buckets[0]
-    tail = card_profile["tail_discount"]
-    sm = int(card_profile["sm"])
-    rho: list[float] = []
-    seen: set[str] = set()
-    for band in shape_profile["selectors"][str(bucket)]:
-        config = dict(band["cfg"])
-        key = json.dumps(config, sort_keys=True, separators=(",", ":"))
-        if key in seen:
-            continue
-        seen.add(key)
-        wave_band = shape_profile["configs"].get(key)
-        if wave_band is None:
-            continue
-        capacity = sm * int(wave_band["w13"]["resident_ctas_per_sm"])
-        block_m = int(config["BLOCK_SIZE_M"])
-        block_n = int(config["BLOCK_SIZE_N"])
-        f13 = -(-2 * intermediate // block_n)
-        f2 = -(-hidden // block_n)
-        slope = _linear_wave_slope(capacity, tail)
-        rho.append(
-            (float(wave_band["w13"]["ns_per_wave"]) * slope * f13
-             + float(wave_band["w2"]["ns_per_wave"]) * slope * f2) / block_m
-        )
-    if not rho:
-        raise ValueError("no calibrated Wave config in the selector bucket")
-    overhead = shape_profile["overhead"]
-    ks = np.arange(1, experts_per_rank + 1, dtype=np.float64)
-    floor_values = np.array([_floor_ns(shape_profile["gemm_floor"]["anchors_K_to_ns"], int(k)) for k in ks])
+    card_profile, shape_key = _card_profile_and_shape(profile)
+    bucket, overhead, rho, hull = _wave_core_floor(card_profile, shape_key, model, experts_per_rank)
     paths, capacity, _latency = mesh_port_graph(spec.route, spec.world)
     tx, rx = rank_link_rates(paths, capacity)
     return FloorParams(
@@ -932,8 +873,8 @@ def extract_floor_params_mesh(
         combine_row_bytes=model.combine_row_bytes,
         overhead_a_ns=float(overhead["a_ns"]),
         overhead_b_ns_per_row=float(overhead["b_ns_per_row"]),
-        rho_ns_per_assignment=min(rho),
-        floor_hull_lines=_lower_hull_lines(ks, floor_values),
+        rho_ns_per_assignment=rho,
+        floor_hull_lines=hull,
         experts_per_rank=experts_per_rank,
         provenance=(
             f"wave:{spec.card}:{shape_key}:bucket{bucket}:"

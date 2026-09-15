@@ -1,0 +1,427 @@
+FUSED018 DENSE PER-EXPERT SWEEP -- RTX 5090 (data tag rtx5090)
+===============================================================
+TIMEZONE: all wall-clock stamps are Asia/Shanghai (UTC+08:00) unless marked
+"instance-local". The rented box ran on UTC (UTC+08 = UTC + 8h).
+
+SCOPE
+-----
+Measures the batch-efficiency sawtooth of the vLLM 0.18.0 fused MoE kernel for
+shape qwen235b at K=8 and K=32 on a DENSE tokens-per-expert grid (M = 1..16
+step 1, 18..64 step 2, then x1.12 geometric, plus -1/0/+1 probes around every
+BLOCK_SIZE_M multiple up to 4096). exp label "dense"; A = K*M, uniform split,
+A/R = 1.5. These cells are an OUT-OF-SAMPLE test of the calibrated profile and
+are NOT pooled into the fit. All results come from ONE rental.
+
+RENTALS ATTEMPTED
+-----------------
+Budget: max 3 rentals, spend cap $2.00, expected ~$0.4, price cap $1.5/h.
+USED: 1 rental. No rotation was needed -- the first host passed the gate.
+
+RENTAL #1  (PASSED THE GATE -- all results come from this machine)
+  instance / contract   <id>
+  offer id              <id>
+  machine_id            <id>
+  host_id               <id>            (not on the 125728/580011/214845 blacklist)
+  geolocation           Taiwan, TW
+  cpu_name              AMD Ryzen 9 9950X 16-Core Processor      <-- Zen 5 desktop
+  cpu_cores (vast)      30
+  cpu_cores_effective   30.0
+  cpu_ram               96482 MB
+  gpu_frac              1.00   <-- EXCLUSIVE machine, no CPU contention from
+                                   neighbours. Per the brief this is the
+                                   decisive property for the launch-floor test.
+  nproc inside container 30  (lscpu: Thread(s) per core 1, Core(s) per socket 30,
+                              NUMA node0 CPU(s) 0-29)
+  verification          verified
+  reliability2          0.9753395 at rental (offer listing showed 0.9682089)
+  hosting_type          None (community)
+  mobo_name             Vesta-8F-GPU-Node
+  os_version            24.04
+  gpu                   NVIDIA GeForce RTX 5090, 32607 MiB, 170 SM, cc 12.0
+                        shared_memory_per_block_optin 101376 B
+                        torch reports total_memory 31.36 GiB
+  GPU UUID              GPU-ccb7947d-fa98-b106-a4e0-de10b0bd368f
+  container hostname    d220b79065ed
+  driver                580.159.03  (>= 570 required: MET); CUDA UMD 13.0
+  power limit           Current / Requested / Default / Max all 600.00 W
+                        (the brief set no power-limit requirement for this leg;
+                         recorded for completeness. The limit never bound -- see
+                         SOAK below: peak draw 510.5 W, all Clocks Event Reasons
+                         "Not Active".)
+  disk                  100 GB requested (overlay 100G, 1% used); offer had 1246 GB
+  inet_down             895.9 Mbps
+  price                 dph_base $0.4666667/h, dph_total $0.4912963/h
+                        storage_cost $0.1773333/h-unit,
+                        storage_total_cost $0.0246296/h
+  image                 myonie/routeweaver-moe@sha256:
+                        b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+  onstart               mkdir -p /workspace/results
+  connection            DIRECT (public <ip> port 42853). No jump host
+                        needed; SSH connected on the FIRST attempt and no
+                        `vastai attach ssh` key re-attach was required.
+  image pull            NONE. The image was already cached on this machine (it
+                        served the 2026-09-04 RTX5090_TK6 leg), so actual_status
+                        reached "running" 30 s after create instead of the ~27 min
+                        pull observed in the TK6 leg. This is why the whole leg
+                        cost $0.13 instead of the ~$0.4 expectation.
+
+VENUE SELECTION
+---------------
+The brief's FIRST preferred venue (host <id> / machine <id>) was searched
+first and WAS available:
+  `machine_id=147292 rentable=true` -> 1 offer, id 47700659, RTX 5090,
+  Ryzen 9 9950X, gpu_frac 1.00, $0.4679/h listed, driver 580.159.03, disk 1246 GB.
+It was taken. This is the same machine that passed the 5090 gate in the
+2026-09-04 RTX5090_TK6 leg, so the launch-floor property was already known-good.
+
+The second preferred venue was also alive and was recorded as the backup:
+  host <id> / machine <id> -> offer <id>, Ryzen 9 9950X, gpu_frac 1.00,
+  $0.6336/h, driver 610.57.04, disk 845 GB, reliability2 0.9990.
+It was NOT rented (no rotation was needed).
+
+An open fallback pool was also enumerated in case both preferred venues had to
+be abandoned:
+  Search: gpu_name=RTX_5090 num_gpus=1 verified=true rentable=true
+          disk_space>=100 dph_total<=1.5   -> 55 offers.
+  Filters: host not blacklisted, gpu_frac == 1.00, driver major >= 570,
+           disk >= 100 GB  -> 15 candidates, ranked by single-thread CPU strength:
+    9950X (Taiwan, offer <id>)             <- backup
+    5x Ryzen 7 7800X3D (South Korea, host <id>, $0.4023/h)
+    i9-13900KF (Czechia), Ryzen 5 5600X / 3600 / 9600X, i5-12400F,
+    then EPYC/Xeon parts (lowest rank).
+  The dominant rejection reason in the 55-offer pool was gpu_frac < 1 (shared
+  host CPU) -- exactly the configuration that produced the launch-floor artifact
+  described in the brief's background note.
+NOTE: offer <id> does NOT appear in that broad 55-offer listing (the API's
+ranked pool omitted it) but IS returned by the direct machine_id query and
+rented successfully on the first attempt. Recorded as an observation about the
+search API, not a property of the host.
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm BEFORE any measurement)
+------------------------------------------------------------------------
+  NVIDIA GeForce RTX 5090 170 101376 2.10.0+cu128 0.18.0 3.6.0
+  cc 12 0  mem_GB 31.36  cuda 12.8
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 170 SMs -- all as required.
+  VERIFIED FLAG: PASS.
+
+SCRIPTS (uploaded unedited; md5 local == remote == expected)
+------------------------------------------------------------
+  bench_fused018_dense.py   local = remote = 9df213aa48974692430e559709890196
+                            MATCH (== expected in brief)
+  probe_clock_settle.py     local = remote = 1cd034b280aa5e57de6248588f0ff270
+                            MATCH (== expected in brief)
+No script was edited by this agent. No mid-task script revision was issued.
+
+One ADDITIONAL helper, verify_dense.py, was written by this agent and uploaded
+to /workspace AFTER the sweep had already finished and its files were closed.
+It is read-only (it opens the three output JSONL files and prints counts /
+medians) and ran no GPU work; it produced the row counts, clock statistics and
+quick-look table below. It is not part of the campaign, was not retrieved, and
+touched no measurement.
+
+EXIT CODES
+----------
+`python ... 2>&1 | tee log` makes `$?` the status of tee, so ${PIPESTATUS[0]}
+was captured for every run into a sidecar file on the instance
+(/workspace/results/stepN.exit) and is reported below. The sidecar files were
+NOT retrieved. Every log was additionally grepped for "Traceback" and "CELLERR".
+(The probe log is the one exception: PROBE_EXIT=0 was appended as a final line
+INSIDE rtx5090_dense_clock_settle.log, so that retrieved file carries one extra
+trailing line beyond the probe's own output.)
+
+STEP 1 -- CPU-FLOOR SMOKE GATE (run BEFORE the soak probe, on a COLD GPU)
+-------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+      --shapes dsv4flash --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_dense \
+      2>&1 | tee /workspace/results/smoke_dense.log
+ORDER NOTE: the gate ran before the soak probe as the brief directs. The gate
+command specifies --soak-seconds 0, and the card was at P8 / 37 C idle when it
+started, so this is the harsher cold test.
+GATE_EXIT (PIPESTATUS[0]) = 0 ; "ALL DONE" present ; no Traceback ; 0 CELLERR.
+10 time rows, 2 cfg rows, kern file 0 lines.
+
+gate numbers, shape dsv4flash, exp=dense, from smoke_dense_time.jsonl:
+  K=8  A=8    cold.med = 2.846720e-04 s =  284.67 us
+               threshold 1.30 x 278 us  =  361.40 us   -> PASS  (79% of budget)
+  K=32 A=32   cold.med = 1.021008e-03 s = 1021.01 us
+               threshold 1.15 x 1020 us = 1173.00 us   -> PASS  (87% of budget)
+  GATE RESULT: PASS (both conditions)
+
+full gate grid for the record (cold.med us / warm.med us / warm-over-cold):
+  K=8  A=8     284.67 /  269.95 / 0.948   bm=16 tiles=8
+  K=8  A=16    286.72 /  275.71 / 0.962   bm=16 tiles=8
+  K=8  A=24    292.86 /  279.90 / 0.956   bm=16 tiles=8
+  K=8  A=32    303.42 /  290.51 / 0.957   bm=16 tiles=8
+  K=8  A=40    311.30 /  298.90 / 0.960   bm=16 tiles=8
+  K=8  A=48    319.23 /  304.94 / 0.955   bm=16 tiles=8
+  K=8  A=56    280.58 /  269.68 / 0.961   bm=32 tiles=8
+  K=8  A=64    281.47 /  269.66 / 0.958   bm=32 tiles=8
+  K=32 A=32   1021.01 /  985.50 / 0.965   bm=16 tiles=32
+  K=32 A=64   1017.86 /  983.63 / 0.966   bm=32 tiles=32
+EVERY warm/cold in the gate is <= 0.966, i.e. warm is FASTER than cold on all
+ten cells. The launch-floor artifact the brief warns about shows up as
+warm/cold >> 1 in the micro-cells (the 2026-08-28 shared-CPU 5090 reference
+recorded 16.8 on its smallest cell); nothing of the kind is present here.
+smoke_dense* files were deleted on the instance and NOT retrieved, as instructed.
+
+STEP 2 -- SOAK CALIBRATION
+--------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/rtx5090_dense_clock_settle.json \
+      2>&1 | tee /workspace/results/rtx5090_dense_clock_settle.log
+PROBE_EXIT (PIPESTATUS[0]) = 0
+result JSON
+  settle_s 5.1 | steady_mhz 2940.0 | peak_mhz 2992.0 | steady_over_peak 0.983
+  final_temp_c 72.0 | final_power_w 506.89
+  RECOMMEND --soak-seconds 17        <-- used VERBATIM in step 3
+trace shape: 300 MHz / 14.5 W / 37 C at t=0.1 s -> 2992 MHz / 491.7 W / 56 C by
+t=5.1 s -> oscillating 2940-2970 MHz for the rest of the 300 s, power drifting
+491 -> 507 W, temperature 56 -> 72 C. No collapse, no thermal cliff.
+(For calibration: the same machine in the 2026-09-04 TK6 leg settled to
+2962 MHz at 77 C. This session settled to 2940 MHz at a cooler 72 C.)
+
+second-shell capture at t = 244 s, from a separate SSH session while the probe
+was still running:
+  nvidia-smi -q -d PERFORMANCE,CLOCK,POWER \
+      > /workspace/results/rtx5090_dense_perf_under_load.txt
+  spot values at that instant (queried on the GPU UUID, confirmed to be ours):
+    GPU-ccb7947d-fa98-b106-a4e0-de10b0bd368f, 2955 MHz, 502.01 W, 72 C, 100 %, P1
+  file contents: Performance State P1; SM/Graphics clock 2955 MHz;
+  Memory 13801 MHz; Average Power Draw 502.01 W; Instantaneous 510.46 W;
+  Current Power Limit 600.00 W; ALL Clocks Event Reasons "Not Active"
+  (Idle, Applications Clocks Setting, SW Power Cap, HW Slowdown,
+   HW Thermal Slowdown, HW Power Brake Slowdown, Sync Boost,
+   SW Thermal Slowdown, Display Clock Setting).
+  nvidia-smi --query-compute-apps at that instant listed exactly ONE process,
+  our own probe (PID 1225, /opt/moe-compare/env-vllm/bin/python, 674 MiB).
+  No neighbour and no foreign process was ever on this card.
+
+STEP 3 -- DENSE SWEEP
+----------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+      --out-prefix /workspace/results/rtx5090fused018_dense --soak-seconds 17 \
+      2>&1 | tee /workspace/results/rtx5090_dense_run.log
+--shapes              left at DEFAULT (qwen235b only)
+--ks                  left at DEFAULT 8,32
+--max-a               left at DEFAULT 131072. NOT lowered.
+BENCH_EXIT (PIPESTATUS[0]) = 0
+META    {"device": "NVIDIA GeForce RTX 5090", "sm": 170, "torch": "2.10.0+cu128",
+         "cuda": "12.8", "vllm": "0.18.0", "soak_s": 17.0, "heat_every": 4,
+         "heat_iters": 4}
+soak confirmation     log line 2: "SOAK 17.0s done clk=2985"
+shape banner          1 / 1 expected:  line 3  "===== qwen235b ====="
+K lines               line   6  "[qwen235b/dense] K=8: 131 tokens-per-expert
+                                 points, M in [1, 14745]"      (expected 131 OK)
+                      line 138  "[qwen235b/dense] K=32: 118 tokens-per-expert
+                                 points, M in [1, 4096]"       (expected 118 OK)
+terminator            line 257  "ALL DONE"  (count 1)
+Traceback             none
+row counts            time 249  (expected 249)  OK  -- 131 at K=8, 118 at K=32
+                      cfg    2  (expected   2)  OK  -- elocal 8 and elocal 32
+                      kern   0 lines, file present but EMPTY (0 bytes)
+                             (brief: "kern file empty or absent" -- empty OK)
+shape field           qwen235b on all 249 rows (single shape)
+exp field             "dense" on all 249 rows
+topk field            8 on all 249 rows
+A coverage            K=8:  A in [8, 117960]   (M in [1, 14745])
+                      K=32: A in [32, 131072]  (M in [1, 4096])
+CELLERR TAXONOMY      0 (zero). No CELLERR line of any class was emitted, so
+                      the taxonomy is empty. Nothing was retried or tuned.
+run wall time         ~3 min (16:17:23 launch, soak+first cell 16:17:44,
+                      "ALL DONE" by 16:20:5x)
+
+POST-CHECK (required by the brief)
+  qwen235b dense K=32 A=32
+      cold.med = 7.721000e-04 s = 772.10 us
+      shipped main-matrix reference: rtx5090fused018_time.jsonl,
+        qwen235b exp=grid K=32 A=32, cold.med = 769.02 us
+      band 769 us +- 15% = [653.67, 884.37] us
+      -> 772.10 us is INSIDE the band. PASS. Delta vs shipped: +0.40 %.
+      NO DEGRADATION.
+
+CLOCKS  (field name is clock_khz; the values are MHz)
+-----------------------------------------------------
+  subset        n rows   min    median   max
+  K=8            131     2940    2985    3015
+  K=32           118     2925    2955    2992
+  ALL            249     2925    2970    3015
+The soak probe's steady state was 2940 MHz and its 300 s peak was 2992 MHz.
+Every one of the 249 rows was measured at or above 2925 MHz, i.e. at or above
+sustained-serving clocks, and the overall median (2970 MHz) sits above the
+probe's steady state. The K=32 subset runs ~30 MHz cooler in the median than
+K=8 because its cells are larger and denser, which is the expected direction.
+There is no clock collapse anywhere in the sweep.
+
+WARM/COLD (CPU launch-floor health, all 249 rows)
+--------------------------------------------------
+  worst warm/cold = 1.006  (K=32, A=31072)
+  best  warm/cold = 0.936
+  rows with warm/cold > 1.1 : 0  (zero)
+On this exclusive-CPU host not a single cell in the whole dense sweep is
+CPU-launch-bound, including the M=1 micro-cells that are the usual failure
+mode. For calibration: on the 2026-08-28 shared-CPU 5090 reference host the
+smallest cell recorded warm/cold = 16.8.
+
+QUICK-LOOK -- the sawtooth at the two requested boundaries (K=8, cold.med)
+---------------------------------------------------------------------------
+M = tokens per expert, A = 8*M. All from rtx5090fused018_dense_time.jsonl.
+
+  M      A        cold.med (us)   warm.med (us)  BLOCK_SIZE_M  tiles  waves_w13  clk
+  ----------------------------------------------------------------------------------
+  63     504         264.19          257.22           64          8       2      2992
+  64     512         264.19          257.71           64          8       2      2992
+  65     520         290.82          284.93           64         16       3      2992
+  127    1016        375.81          364.16          128          8       2      3000
+  128    1024        376.54          366.50          128          8       2      2985
+  129    1032        515.81          511.34          128         16       3      2985
+
+Reading (statement of fact, no pass/fail judgement): both boundaries show the
+expected cliff. Crossing M = 64 -> 65 costs +10.1 % (264.19 -> 290.82 us) as
+tiles go 8 -> 16 and w13 waves 2 -> 3; crossing M = 128 -> 129 costs +37.0 %
+(376.54 -> 515.81 us) on the same tile/wave transition at BLOCK_SIZE_M = 128.
+Inside each plateau the cost is flat to within 0.3 % (63 and 64 are identical
+to 5 significant figures; 127 and 128 differ by 0.19 %), which is the flat
+tooth of the sawtooth: adding tokens per expert is free until a tile boundary
+is crossed, then one extra token costs a full extra tile row.
+
+LARGEST STEP-UPS IN THE K=8 DENSE SWEEP (adjacent sampled M)
+------------------------------------------------------------
+  M     ->  M       cold us -> cold us      step     BLOCK_SIZE_M   tiles
+  128   ->  129      376.54 ->   515.81    +37.0 %     128->128      8->16
+  256   ->  257      591.87 ->   726.21    +22.7 %     128->128     16->24
+  384   ->  385      813.14 ->   972.80    +19.6 %     128->128     24->32
+  867   ->  971     1773.10 ->  2096.11    +18.2 %     128->128     56->64
+  617   ->  691     1284.29 ->  1499.90    +16.8 %     128->128     40->48
+  96    ->  97       303.22 ->   351.97    +16.1 %      64->128     16->8
+  2405  ->  2694    4946.82 ->  5628.30    +13.8 %     128->128    152->176
+  5955  ->  6670   12254.98 -> 13786.22    +12.5 %     128->128    376->424
+The teeth decay with M (37 % at the first BLOCK_SIZE_M=128 boundary, ~12 % out
+at M ~ 6000) because each extra tile row is a smaller fraction of a larger job.
+The M 96 -> 97 entry is the one step driven by a CONFIG change rather than a
+pure tile crossing (the selector moves BLOCK_SIZE_M 64 -> 128, so tiles fall
+16 -> 8 while cost still rises).
+The largest step-DOWNS across the whole K=8 sweep are all within -0.3 %
+(e.g. M 4095 -> 4096, 8425.50 -> 8417.28 us, -0.1 %), i.e. the curve is
+monotone non-decreasing to measurement noise -- there is no configuration
+switch anywhere in this sweep that actually buys time back.
+
+TIMELINE (Asia/Shanghai, 2026-09-06)
+------------------------------------
+16:06:19  pre-flight; local script md5s checked against the brief (both MATCH);
+          8 target filenames verified ABSENT in results/; credit before recorded
+          (10.87979340237672); sibling snapshot taken (50024001, RTX 3090 leg) --
+          never touched
+16:06:2x  machine <id> searched -> offer <id> available (preferred venue #1);
+          machine <id> searched -> offer <id> available (recorded as backup);
+          open pool of 55 verified 5090 offers enumerated and ranked as fallback
+16:06:3x  create instance <id> -> contract <id>, success:true
+          (--login composed inside a python subprocess; token never on a
+           command line, never in output, never in a file)
+16:06:37  instance start_date (instance-local 08:06:37 UTC)
+16:06:5x  watchdog_instance.sh <id> 5400 launched with setsid nohup;
+          launcher PID 3099535, REAL watchdog PID 3099537 located by argv
+          (`bash ./watchdog_instance.sh <id> 5400`).
+          Max exposure 5400 s x $0.4912963/h = $0.74.
+16:07:07  actual_status RUNNING, direct port 42853 published. Image was cached
+          on this machine, so there was no pull wait.
+16:09:5x  DIRECT SSH connected on the FIRST attempt; hostname d220b79065ed,
+          GPU UUID GPU-ccb7947d-fa98-b106-a4e0-de10b0bd368f -> confirmed OURS
+          before any command was run
+16:10:02  (instance-local 08:10:02 UTC) nvidia-smi / power limit / lscpu / df
+          captured; /workspace/results confirmed EMPTY; 30 threads visible
+16:10:1x  stack probe PASS (170 SM, 2.10.0+cu128 / 0.18.0 / 3.6.0, cc 12.0)
+16:10:3x  two scripts scp'd; md5 local == remote == expected on both
+16:10:45  CPU-FLOOR GATE start (card idle at P8 / 37 C)
+16:10:56  GATE end -> PASS (284.67 us / 1021.01 us), GATE_EXIT=0
+16:11:4x  smoke_dense* deleted on the instance
+16:11:45  soak probe launched (detached, so a second shell could sample it)
+16:15:49  perf_under_load captured from a second shell at t = 244 s
+16:16:4x  probe done -> RECOMMEND --soak-seconds 17, PROBE_EXIT=0
+16:17:23  step 3 (dense sweep) launched with --soak-seconds 17
+16:17:40  "SOAK 17.0s done clk=2985"; first cell at 16:17:44
+16:20:5x  step 3 "ALL DONE", BENCH_EXIT=0; on-instance verification 249/2/0 rows,
+          0 CELLERR, 0 Traceback, banner + both K lines present;
+          post-check K=32 A=32 = 772.10 us PASS
+16:21:0x  absence of all target filenames RE-verified locally (immediately
+          before scp); remote md5s taken; scp back; local md5s taken -> 6/6 MATCH
+16:22:16  instance metadata + credit sampled (credit 9.527174292376742,
+          contaminated by five concurrent sibling legs)
+16:22:32  vastai destroy instance <id> -y
+16:22:4x  confirmed gone from `vastai show instances`. Remaining ids were
+          50024001, 50042422, 50042588, 50042880, 50042964 -- all sibling legs
+          (RTX 3090 x2, H100, RTX PRO 6000, A100), none touched
+16:22:5x  watchdog killed by exact PID 3099537 AFTER re-reading its argv
+          (/proc/3099537/cmdline == "bash ./watchdog_instance.sh <id> 5400").
+          Sibling watchdogs 3103928 (50042422), 3105658 (50042588) and
+          3111899 (50042880) were left running and untouched.
+          No pkill by name was ever used.
+Instance lifetime: 15.91 min (16:06:37 start_date -> 16:22:32 destroy).
+
+FOREIGN-WRITE CHECK
+-------------------
+The 2026-09-04 TK6 leg on this same machine recorded a foreign file
+(a100_tk6_perf_under_load.txt) appearing in /workspace/results, written by a
+mis-targeted sibling leg. That did NOT recur here: /workspace/results was empty
+at 16:10:02 and at teardown contained exactly the 7 files this leg created
+(5 outputs + step1.exit + step3.exit) plus nothing else. Every listing during
+the leg was checked. nvidia-smi --query-compute-apps showed only our own PID at
+t=244 s of the probe.
+
+COST
+----
+Per-instance, metered rate x lifetime (the method the brief requires; the
+account-wide credit delta is contaminated by five sibling legs):
+  lifetime 15.91 min = 0.2652 h
+  0.2652 h x $0.4912963/h dph_total = $0.1303    <-- headline figure
+  0.2652 h x $0.4666667/h dph_base  = $0.1238    (GPU-only component)
+This came in well under the ~$0.4 expectation purely because the image was
+already cached on machine <id>, eliminating the ~27 min pull that dominated
+the TK6 leg's billed lifetime.
+Budget: 1 of 3 rentals used; $0.13 of the $2.00 cap.
+RAW ACCOUNT CREDIT (NOT attributable to this leg alone)
+  credit before      10.87979340237672   (16:06:19)
+  credit at 16:22:16  9.527174292376742
+  delta 1.3526 -- dominated by five concurrent sibling legs billing the same
+  account throughout (H100, A100, RTX PRO 6000, 2x RTX 3090).
+  Use the $0.1303 metered figure for this leg.
+
+OUTPUTS RETRIEVED (md5 identical remote vs local, 6/6)
+-------------------------------------------------------
+6b7ccdcd3a25976081b40b6e167ba5bc  rtx5090fused018_dense_time.jsonl    249 rows
+b6de9b622f33108e4cd8fcda4601837f  rtx5090fused018_dense_cfg.jsonl       2 rows
+d12a0732bd6aa86c6b9cf4ed976b3d3a  rtx5090_dense_run.log               257 lines
+079804bbe9caef486c365ed7b14ec81a  rtx5090_dense_clock_settle.json
+0f05cfb652ecb69070d843c99559fe3e  rtx5090_dense_clock_settle.log
+d8d7abfecf3d483cd3e0545d725bdbeb  rtx5090_dense_perf_under_load.txt
+All six written to <local>
+OVERWRITE CHECK: all target names were verified ABSENT twice -- once at
+pre-flight (16:06:19) and again immediately before the scp (16:21:0x). No
+existing results file was overwritten by this leg.
+NOT RETRIEVED:
+  rtx5090fused018_dense_kern.jsonl -- the file exists on the instance but is
+    EMPTY (0 bytes, 0 lines). The brief says to retrieve it only "if non-empty",
+    and the expectation line says "kern file empty or absent", so it was
+    deliberately left behind. The dense sweep calls run_cell only, never
+    run_cell_kern_only, so no kernel-profile row can be produced by design.
+  smoke_dense* -- deleted on the instance after the gate passed, per the brief.
+  step1.exit / step3.exit -- exit-code sidecars.
+  verify_dense.py -- this agent's read-only post-hoc verification helper.
+
+NOTES
+-----
+* Benign (NOT CELLERR) log noise present in rtx5090_dense_run.log: exactly two
+  vLLM warnings, "Using default MoE config. Performance might be sub-optimal!
+  Config file not found at ...E={8,32},N=1536,device_name=
+  NVIDIA_GeForce_RTX_5090.json" (fused_moe.py:<port>), one per E_local band map.
+  Nothing else. No profiler warnings appear because no kernel profiling ran.
+* The Docker Hub token was read from ~/.docker/config.json and composed into
+  the --login argument INSIDE a python subprocess. It was never placed on a
+  command line, echoed, logged, or written to any file; subprocess stdout and
+  stderr were scrubbed of the token and of every prefix of it of length >= 4
+  before display.
+* No campaign script was edited. GPU timing was never run on the local machine.
+* No pass/fail judgement on the physics is made in this receipt.

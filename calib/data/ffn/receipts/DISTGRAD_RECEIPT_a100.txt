@@ -1,0 +1,305 @@
+FUSED018 "distgrad" supplement campaign -- A100 procurement + execution receipt
+================================================================================
+Campaign      : FUSED018 distgrad (qwen235b skew-gradient splits)
+Bench script  : bench_fused018_distgrad.py
+                md5 135820e6f8d3f3a4a09cae88f9d6b24b (local == remote, verified)
+                script NOT modified
+
+RENTAL
+------
+Provider          : vast.ai
+Instance ID       : <id>
+Offer / ask id    : 47168215
+Host ID           : <id>        (known-good host from 2026-08-16 clean run)
+Machine ID        : <id>
+Geolocation       : Iowa, US
+Verified tier     : verification = "verified"   [hard requirement SATISFIED]
+Reliability       : 0.9870
+GPU               : NVIDIA A100-SXM4-80GB, 81920 MiB, 108 SMs, 1 x GPU
+                    max SM boost clock 1410 MHz
+Driver version    : 580.173.02   (driver-reported CUDA 13.0)
+Disk allocated    : 100 GB
+Host CPU RAM      : 342405 MB
+inet_down (adv.)  : 11924.5 Mbit/s
+Price             : dph_base   $1.0666667 /h
+                    dph_total  $1.2055556 /h  (GPU + disk, as billed)
+                    offer-list $1.0736 GPU + $0.0069 storage = $1.0806 /h
+                    (within the $1.5/h cap)
+
+IMAGE
+-----
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+(digest confirmed on the running instance via image_uuid)
+Registry login passed to vast --login via a Python subprocess; the Docker Hub
+token was never echoed, logged, or printed in any form.
+
+venv /opt/moe-compare/env-vllm verified on boot:
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+META line: {"device":"NVIDIA A100-SXM4-80GB","sm":108,"torch":"2.10.0+cu128",
+            "cuda":"12.8","vllm":"0.18.0"}
+
+SSH ROUTE
+---------
+Route used     : jump host (first attempt, succeeded immediately)
+                 ssh3.vast.ai:<port>, user root
+Key            : ~/.ssh/vast.ai  (ed25519, vast key id 1090181,
+                 SHA256:pKe0dQgXmnmv5aohCiLsrM3J3g9mGNRzX4JNXCvmaEA)
+Options        : -o StrictHostKeyChecking=no
+Fallbacks used : NONE. No detach/attach/reboot cycle was needed; the direct
+                 route (<ip>:<port>) and the clash ProxyCommand
+                 fallback were never exercised.
+
+TIMELINE (UTC, 2026-08-21)
+--------------------------
+17:33:31  create instance <id> on offer <id>
+17:33:32  billing watchdog armed (PID 1446777, budget 5400 s)
+17:34:32  status loading, image layers pulling (no auth/DNS error)
+17:38:27  status running  -- 236 s (3 min 56 s) from create to ready
+17:39:21  nvidia-smi + torch/vllm/triton version gates PASS
+17:39:5x  bench script uploaded, md5 verified identical
+17:40:0x  --dry-run completed, "DRY RUN OK"
+17:40:13  run A launched  (prefix a100fused018_distgrad)
+17:40:54  run A "ALL DONE"      (~41 s incl. imports; 36 timed + 27 profiler cells)
+17:42:32  run B launched  (prefix a100fused018_distgradB, second replicate)
+17:42:55  run B "ALL DONE"      (~23 s)
+17:43:xx  all 8 output files retrieved, md5 verified against remote
+17:44:01  destroy instance <id>  -- confirmed gone, 0 instances remain
+17:44:0x  watchdog PID 1446777 killed by exact PID (never fired)
+
+Total rental wall time: ~10 min 30 s (17:33:31 -> 17:44:01)
+
+SPEND
+-----
+Credit before create : $33.15108879501656
+Credit after destroy : $33.03205554661662
+Measured spend       : $0.11903324839994   (~$0.119)
+Target <= $1.00      : MET
+Hard cap $4.00       : MET
+Instances burned     : 0  (single instance, first offer, produced data)
+
+RESULT FILES RETRIEVED  -> <local>
+-------------------------------------------------------------------
+run A (primary)
+  a100fused018_distgrad_time.jsonl    36 rows  md5 c50d4e227c22a55ffa00d243aa38f60e
+  a100fused018_distgrad_cfg.jsonl      2 rows  md5 ff6823d31a2dd188643dff0bd51d178d
+  a100fused018_distgrad_kern.jsonl    27 rows  md5 779d296ce7dbc0eab228eaad909b4da1
+  distgrad_run.log                    47 lines md5 9cc0d71a9c0366208eaa38a1a559518e
+run B (second replicate, same frozen image/instance)
+  a100fused018_distgradB_time.jsonl   36 rows  md5 076b2f6f9faefa8bfb9b218e0470f68d
+  a100fused018_distgradB_cfg.jsonl     2 rows  md5 ff6823d31a2dd188643dff0bd51d178d
+  a100fused018_distgradB_kern.jsonl   27 rows  md5 30822ede0deeebcbb0cc51b1a4c95882
+  distgrad_runB.log                   45 lines md5 825023ea67d303898a5517ee1db17ca5
+All row counts match the expected 36 / 2 / 27. All md5s match the remote copies.
+No pre-existing local file was overwritten (checked before scp).
+
+CELLERR / ANOMALIES
+-------------------
+CELLERR count: 0 in both runs.
+Tiles: all 7 gated anchor tile counts match expectation in BOTH runs
+  (K8A1024 8/13/15, K8A4096 32, K16A4096 32/42/47) -- construction is sound.
+Clocks: 1 of 36 cells per run below the 8%-of-max threshold (1297 kHz):
+  the FIRST cell of each run (K=8 A=1024 uniform) reads clk=1155; every other
+  cell sits at 1350-1410 (healthy sustained A100 boost). Reproducible in both
+  runs -> boost ramp-up from idle on the first timed cell, not throttling.
+  Because only 1/36 cells was low (not "many"), the clock rule did not mandate
+  a re-run; run B was taken anyway as a cheap independent replicate.
+Warm-timer floor at K=8 A=1024 (see report): warm > cold and warm is flat at
+  ~0.57 ms across all 9 distributions, while cold tracks the skew normally.
+  Reproducible across both runs. Affects 3 of the 7 gated anchors.
+vLLM emitted "Using default MoE config ... Config file not found at
+  E=8,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json" (and E=16) -- the stock
+  tuned-config file is absent from this image for these expert counts.
+
+No pass/fail judgment is made here; the orchestrator gates the anchors.
+Receipt written 2026-08-21 by the procurement+execution agent.
+
+
+================================================================================
+ROUND 2 (Taiwan) -- ABORTED, NO RENTAL, ZERO SPEND
+================================================================================
+When   : 2026-08-21 ~17:51-17:55 UTC  (= 2026-08-22 ~01:51-01:55 CST local;
+         the round-2 note was drafted against the local date, the UTC clock
+         on cbicr-21 read 2026-08-21 throughout)
+Target : the 2026-08-13 reference venue -- machine <id> / host <id>,
+         Taiwan TW, Xeon(R) Platinum 8368, warm launch floor ~0.30 ms
+Result : `vastai search offers 'machine_id=41522 ...'` returned every offer on
+         that machine with rentable=false -- the host had unlisted the box.
+         No 1-GPU rentable offer existed.
+Action : aborted before any create. No instance was created, no image pulled,
+         no watchdog armed. ZERO SPEND. Credit unchanged.
+
+
+================================================================================
+ROUND 3 -- TAIWAN REFERENCE VENUE (re-listed), GPU-BOUND / VENUE CLEARS
+================================================================================
+Bench script  : bench_fused018_distgrad.py
+                md5 a7470fe863d8b7227fe0ed9a479d20e2  (local == remote, verified)
+                script NOT modified
+                NOTE: this is a DIFFERENT md5 from the round-1 section above
+                (135820e6...). The script gained the 3 s process-start SOAK
+                between round 1 and round 3; the round-1 log has no SOAK line.
+
+VENUE SELECTION (2026-08-21 ~17:57 UTC)
+---------------------------------------
+Step 1 re-check of the reference venue SUCCEEDED -- machine <id> was back
+with a rentable 1-GPU offer, and it was ALSO the cheapest on the board, so it
+was taken outright and step 2 was informational only.
+Full 1-GPU A100_SXM4 gpu_ram>=80 rentable board at selection time (4 offers):
+
+  offer      host    machine  CPU                              GHz    cores/eff   $/h      geo            rel      verif     inet_down
+  36994163   109790  41522    Intel Xeon Platinum 8368         3.40   152 / 19    0.9343   Taiwan, TW     0.9985   verified   857.7    <== CHOSEN (reference venue, cheapest)
+  46967724   60897   146621   AMD EPYC 7742 64-Core            2.246    8 / 8     0.9493   Czechia, CZ    0.9870   verified  1791.8    (EPYC 7xx2 = old low-clock, explicit bad sign)
+  40876715   4535    27283    AMD EPYC 7763 64-Core            3.530  256 / 32    1.2814   Minnesota, US  0.9993   verified 15393.9    (EPYC 7xx3, would have been 2nd choice)
+  47502756   458442  65208    AMD EPYC 7713 64-Core            3.721  128 / 16    1.3281   Japan, JP      0.9984   verified  5161.2    (disk 19 GB < 100 GB required anyway)
+
+Blacklisted hosts 125728 / 580011 did not appear. H100-era host <id> did not
+appear. All four candidates were verification="verified" and reliability>0.97.
+
+RENTAL
+------
+Provider          : vast.ai
+Instance ID       : <id>
+Offer / ask id    : 36994163
+Host ID           : <id>        (2026-08-13 reference venue)
+Machine ID        : <id>
+Geolocation       : Taiwan, TW
+Verified tier     : verification = "verified"   [hard requirement SATISFIED]
+Reliability       : 0.9985192
+GPU               : NVIDIA A100-SXM4-80GB, 81920 MiB, 108 SMs, 1 x GPU
+                    NVLink 300 GB/s, PCIe gen4, max SM boost clock 1410 MHz
+Driver version    : 570.172.08   (driver-reported CUDA 12.8)
+CPU (from offer)  : cpu_name "Xeon(R) Platinum 8368 ", cpu_ghz 3.4,
+                    cpu_cores 152, cpu_cores_effective 19.0
+CPU (from lscpu)  : "Intel(R) Xeon(R) Platinum 8368 CPU @ 2.40GHz"
+                    CPU max MHz 3400.0000 ; nproc = 152
+                    -> confirms the offer field; Ice Lake-SP, the same host CPU
+                       class as the 2026-08-13 reference run
+Disk allocated    : 100 GB   (offer disk_space 160.6 GB, avail_vol 269 GB)
+Host CPU RAM      : 257983 MB
+inet_down (adv.)  : 857.7 Mbit/s ; inet_up 530.0 Mbit/s
+Price             : dph_base   $0.9333333 /h
+                    dph_total  $0.9342593 /h  (offer, GPU + disk)
+                    as billed  $0.9518519 /h  (instance dph_total after create)
+
+IMAGE
+-----
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+(vast status_msg confirmed: "success, running
+ myonie/routeweaver-moe_sha256_b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47/ssh")
+Registry login passed to vast --login via a Python subprocess reading
+~/.docker/config.json; the Docker Hub token was never echoed, logged or
+printed in any form (subprocess output was string-redacted before display).
+
+venv /opt/moe-compare/env-vllm verified on boot:
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+    torch.cuda props: NVIDIA A100-SXM4-80GB, 108 SMs, 85.1 GB
+META line: {"device":"NVIDIA A100-SXM4-80GB","sm":108,"torch":"2.10.0+cu128",
+            "cuda":"12.8","vllm":"0.18.0"}
+
+SSH ROUTE
+---------
+Route used     : DIRECT (first attempt, succeeded immediately)
+                 root@<ip> port 18612  (container 22/tcp -> 18612)
+Key            : ~/.ssh/vast.ai  (vast key id 1090181)
+Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+Fallbacks used : NONE. The jump host (ssh3.vast.ai:<port>) was never needed; no
+                 key detach/attach, no reboot, no clash ProxyCommand.
+
+TIMELINE (UTC, 2026-08-21)
+--------------------------
+17:57:xx  market re-checked; machine <id> rentable again, offer <id>
+17:58:54  create instance <id> on offer <id>
+17:59:08  billing watchdog armed (setsid PID 1576411 / worker PID 1576413,
+          budget 5400 s)
+18:00:04  status loading, image layers pulling (no auth / DNS error)
+18:08:19  status running -- 565 s (9 min 25 s) from create to ready
+          (slower pull than round 1's 236 s; 857 Mbit/s link vs 11.9 Gbit/s)
+18:10:10  nvidia-smi + torch/vllm/triton version gates PASS
+18:10:2x  bench script uploaded, md5 verified identical both ends
+18:10:3x  --dry-run completed, "DRY RUN OK" (all 36 cells enumerated)
+18:10:45  run C launched (prefix a100fused018_distgradC)
+18:11:xx  run C "ALL DONE"  (~60 s incl. imports + 3 s SOAK)
+18:11:3x  all 4 output files retrieved, md5 verified against remote
+18:11:49  destroy instance <id> -- confirmed gone, 0 instances remain
+18:11:5x  watchdog killed by exact PID (1576411 + worker 1576413); never fired
+
+Total rental wall time: ~12 min 55 s (17:58:54 -> 18:11:49)
+
+SPEND
+-----
+Credit before create : $32.94974179661665
+Credit at destroy+0m : $32.88137214951666
+Credit at destroy+2m : $32.86254438251666
+Credit at destroy+6m : $32.84387879851664
+Credit settled       : $32.79342578751664   (vast bills with a several-minute
+                       lag; stable across two reads 2 min apart, ~14 min after
+                       destroy -- this is the final figure)
+Measured spend       : $0.15631600910001    (~$0.156)
+Target <= $1.00      : MET
+Hard cap $2.00       : MET
+Instances burned     : 0  (ONE instance, first offer, produced data)
+
+RESULT FILES RETRIEVED -> <local>
+-------------------------------------------------------------------
+  a100fused018_distgradC_time.jsonl   36 rows  md5 1226cb3c38ffe0027d95002611ab2a07
+  a100fused018_distgradC_cfg.jsonl     2 rows  md5 ff6823d31a2dd188643dff0bd51d178d
+  a100fused018_distgradC_kern.jsonl   27 rows  md5 253533658f793531ba2ca376ee9c04bf
+  distgrad_runC.log                   48 lines md5 683fda0008d082beea4463bebe43fc80
+Row counts match the expected 36 / 2 / 27. All md5s match the remote copies.
+The cfg md5 (ff6823d3...) is BYTE-IDENTICAL to rounds 1 and B -- the same
+Triton config (BLOCK 128x128x64, GROUP_SIZE_M 1, SPLIT_K 1, warps 8, stages 3)
+was selected on this venue.
+No pre-existing local file was overwritten (checked before scp; no
+*distgradC* or *runC* file existed).
+
+CELLERR / CLOCKS / ANOMALIES
+----------------------------
+CELLERR count      : 0
+SOAK               : "SOAK done clk=1290"  (process-start soak, not a timed cell)
+Clocks, 36 cells   : min 1365, max 1410 kHz
+                     histogram {1365: 10, 1380: 19, 1395: 5, 1410: 2}
+                     ALL 36 cells inside the healthy 1350-1410 band. Unlike
+                     round 1, the first timed cell was NOT cold-clocked
+                     (1410 kHz) -- the 3 s SOAK did its job.
+Tiles              : all 7 gated anchor tile counts match expectation
+                     (K8A1024 8/13/15, K8A4096 32, K16A4096 32/42/47).
+vLLM warning       : "Using default MoE config ... Config file not found at
+                     E=8,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json" (and
+                     E=16) -- same stock-tuned-config absence as round 1;
+                     identical on both venues, so it does not confound.
+
+WARM-TIMER QUICK-LOOK (no judgment -- the orchestrator gates)
+-------------------------------------------------------------
+K=8 A=1024, round 1 cells, warm vs cold medians (ms):
+  dist       warm     cold    warm/cold  tiles  clk
+  uniform    0.3860   0.3942    0.979      8    1410
+  geom090    0.4722   0.4721    1.000     12    1410
+  geom080    0.4676   0.4692    0.997     11    1395
+  geom070    0.4697   0.4743    0.990     12    1380
+  geom       0.4868   0.4906    0.992     13    1380
+  geom050    0.5613   0.5615    1.000     14    1395
+  twohot     0.5642   0.5659    0.997     14    1395
+  fourhot    0.4809   0.4778    1.006     12    1395
+  extreme    0.5702   0.5711    0.999     15    1395
+  warm/cold: min 0.979, max 1.006, mean 0.996 -- 9/9 inside 0.95-1.05, 0/9 >1.15
+  warm_med spread 0.3860 -> 0.5702 ms (range 0.184 ms), tracking the skew.
+For contrast, the SAME nine cells on round 1 (Iowa host <id>) were flat at
+0.5089-0.5793 ms warm with warm/cold up to 1.225 -- the CPU-floored signature.
+
+7 GATED ANCHORS (warm medians, ms; "old" = 2026-08-13 reference run)
+  cell                  old warm    C r1    d%      C r2    d%     tiles  exp
+  K8  A1024 uniform      0.3840   0.3860  +0.53   0.3902  +1.62      8     8
+  K8  A1024 geom         0.4833   0.4868  +0.72   0.4892  +1.22     13    13
+  K8  A1024 extreme      0.5632   0.5702  +1.25   0.5750  +2.10     15    15
+  K8  A4096 uniform      1.2749   1.2857  +0.85   1.2806  +0.45     32    32
+  K16 A4096 uniform      1.3112   1.2963  -1.14   1.3060  -0.40     32    32
+  K16 A4096 geom         1.5196   1.5251  +0.36   1.5220  +0.16     42    42
+  K16 A4096 extreme      1.6312   1.6252  -0.36   1.6255  -0.35     47    47
+  All 7 tile counts match; all deltas within +/-2.2%.
+
+No pass/fail judgment is made here; the orchestrator gates the anchors.
+Round-3 receipt written 2026-08-21 (UTC) by the procurement+execution agent.

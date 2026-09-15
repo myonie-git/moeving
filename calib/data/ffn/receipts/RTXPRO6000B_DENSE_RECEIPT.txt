@@ -1,0 +1,506 @@
+FUSED018 DENSE PER-EXPERT SWEEP, qwen235b, K=8 and K=32
+TAG rtxpro6000b_dense   --   2026-09-06
+=========================================================================
+Purpose: measure the batch-efficiency sawtooth of the vLLM 0.18.0 fused MoE
+kernel for shape qwen235b at top-k-slot counts K=8 and K=32 on a DENSE
+tokens-per-expert grid (M = 1..16 step 1, 18..64 step 2, then x1.12
+geometric, plus -1/0/+1 probes around every BLOCK_SIZE_M multiple up to
+4096), on the RTX PRO 6000 Blackwell Workstation Edition. These cells are an
+OUT-OF-SAMPLE test of the calibrated wave/tile profile -- they are not pooled
+into the fit.
+
+All wall-clock timestamps are Asia/Shanghai (UTC+08:00) unless marked
+"instance-local". Instance-side stamps are UTC (UTC+08 = UTC + 8h).
+
+OUTCOME: 1 rental used of the 3 permitted. It passed BOTH gates on the first
+try and produced the complete dataset -- 249 timing rows, 2 cfg rows, empty
+kern file, zero CELLERR, exit 0 everywhere. No rotation was needed.
+
+The brief's preferred venue is "host <id> / machine <id> ... or host
+<id> / machine <id>". At 16:08 neither of those MACHINES had an offer
+(`vastai search offers machine_id=140637` and `machine_id=13996` both
+returned 0 rows; `host_id=43425` returned 0 rows). Host <id> itself DID
+have one live offer, on a sibling machine <id>, and that is what was
+rented: same host, same CPU model (AMD Ryzen 7 9700X 8-Core), same driver
+(580.159.03) as the machine that passed both gates in the previous
+(rtxpro6000b_tk6) session. This is the closest available match to the
+preferred venue, not the brief's generic fallback.
+
+CARD-NAME NOTE for future legs: on vast this card's gpu_name string is
+"RTX PRO 6000 WS", NOT "RTX PRO 6000 Blackwell Workstation Edition". The
+same catalogue also lists "RTX PRO 6000 Max-Q" and "RTX PRO 6000 S"
+(Server Edition), which are different SKUs, plus the decoys the brief calls
+out, "RTX 6000Ada" (cc 8.9 / 48 GB) and "Q RTX 6000" (Turing). A search on
+the full product name returns 0 offers.
+
+=========================================================================
+RENTAL 1 of 3 -- 50042588 -- BOTH GATES PASS, FULL DATASET CAPTURED
+=========================================================================
+offer / host / machine   <id> / 395870 / 140634
+geolocation              South Korea, KR
+price                    offer dph_total $1.35206/h (dph_base $1.35067,
+                         storage_cost $0.20/GB-month) ; instance metered
+                         dph_total $1.38400/h (includes the 120 GB disk)
+                         verification "verified" ; reliability2 0.9977152
+                         gpu_frac 1.00 ; num_gpus 1 ; gpu_max_power 600.0 W
+                         disk_space 1402 GB ; inet_down 710.6 Mbit/s
+                         static_ip true ; driver_version 580.159.03
+selection rationale      The brief's preferred HOST is 395870. A host-scoped
+                         query, `vastai search offers host_id=395870
+                         rentable=true`, returned exactly one live offer --
+                         48635918 on machine <id> -- verified, gpu_frac
+                         1.00, num_gpus 1, gpu_max_power 600.0 W, $1.35206/h.
+                         It satisfies the card-identity requirement outright
+                         and is well under the $2.5/h cap, so it was taken
+                         without looking further.
+                         For the record, the wider price-sorted catalogue at
+                         the same minute (`search offers gpu_name="RTX PRO
+                         6000 WS" verified=true rentable=true num_gpus=1
+                         gpu_frac=1.0`) held 13 offers, of which several were
+                         rejected on card identity alone (gpu_max_power
+                         280 / 400 / 500 W rather than 600 W). NOTE that the
+                         two listings DISAGREED about which of host <id>'s
+                         machines was on offer -- the price-sorted one showed
+                         46182076 on machine <id> and then dropped host
+                         <id> entirely on the next call, while the
+                         host-scoped one consistently showed 48635918 on
+                         machine <id>. The host-scoped query is the one
+                         that was acted on and the create succeeded on it.
+blacklist check          hosts 125728 / 580011 / 214845 / 70142 / 501595 /
+                         553845 all avoided. For the record, two blacklisted
+                         hosts DID have live 600 W offers for this card at
+                         survey time and were skipped on the blacklist alone:
+                           70142  offer <id> (machine <id>, $1.60231/h,
+                                  gpu_frac 0.50 -- would have failed the
+                                  whole-machine rule regardless)
+                           553845 offers 46205793 (machine <id> -- the very
+                                  machine that produced the 2040 MHz plateau
+                                  FAIL in the previous leg) and 49979608
+                                  (machine <id>), both gpu_frac 1.00 at
+                                  $1.48898/h
+watchdog                 PID 3105658, budget 6000 s, armed 16:09:09.
+                         6000 s (not 5400) was chosen deliberately so the
+                         whole sequence plus a >15 min margin fitted inside
+                         ONE budget and no mid-bench watchdog swap was ever
+                         needed. Exactly one watchdog of mine was live at any
+                         instant. Spawned with
+                           setsid nohup ROOT/watchdog_instance.sh <id> 6000 \
+                             > /dev/null 2>&1 & echo $!
+                         The echoed $! (3105656) was the setsid wrapper,
+                         which exits immediately; the REAL watchdog PID was
+                         located by argv (`ps -eo pid,lstart,args | grep
+                         "[w]atchdog_instance.sh 50042588"`) and confirmed
+                         against /proc/3105658/cmdline before the kill.
+create                   `vastai create instance <id> --image <digest>
+                         --login <composed in python> --disk 120 --label
+                         rwdense-m140634 --ssh --direct --raw` returned
+                         {"new_contract": 50042588, "success": true}.
+                         No `vastai start instance` nudge was needed; the
+                         recoverable "success:false + stopped" signature the
+                         previous leg documented did not occur.
+boot                     create 16:09:00 -> cur_state running 16:12:52
+                         = 3.87 min, the fastest boot in this venue's
+                         history. Image pull finished ~16:12:10 (~2.4 min at
+                         710 Mbit/s); the vast provisioning layer's apt step
+                         took only ~40 s, versus the 26 min it took on the
+                         previous leg's rental 1. status_msg advanced
+                         continuously; the 25-minute loading-abort rule was
+                         never close to firing.
+ssh route                BOTH routes initially returned "Permission denied
+                         (publickey)". Two separate causes, in this order:
+                         (1) `vastai attach ssh 50042588 "<pubkey text>"`
+                             returned {'success': False, 'msg': 'SSH key
+                             already associated with instance.'}, so the
+                             detach / re-attach cycle from the previous leg
+                             was used and both halves returned success:
+                               vastai detach ssh 50042588 1090181
+                               vastai attach ssh 50042588 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
+                             This CLI build (1.3.0) needs the literal public
+                             key text, not the key id.
+                         (2) The refusal PERSISTED after the re-attach. The
+                             actual fix was `-o IdentitiesOnly=yes`: without
+                             it ssh offered the local agent's other identities
+                             first and the server closed the connection before
+                             reaching the -i key. With IdentitiesOnly BOTH the
+                             direct route <ip>:<port> and the jump
+                             route ssh5.vast.ai:<port> came up on the first
+                             try. DIRECT was used for all work.
+                         NEW OPERATIONAL NOTE for future legs: scp needs the
+                         port as `-P`, not `-p`. Reusing the ssh option string
+                         verbatim for scp silently dials port 22 and dies with
+                         "connect to host ... port 22: Connection timed out".
+                         That cost one retry here and nothing else; no file
+                         was transferred by the failed attempt.
+                         No proxy was needed at any point in the session.
+
+CARD IDENTITY -- CONFIRMED
+  nvidia-smi   NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               97887 MiB, compute_cap 12.0, power limit 600.00 W
+               (Min 150.00 / Max 600.00 / Default 600.00 W)
+               uuid GPU-9054e147-2bdb-b773-a89f-e2a32c28bb8d
+  torch        NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               188 SMs, cc12.0, 97247 MiB, smem/block_optin 101376 B
+  => intended GB202 card: cc 12.0 + ~97 GB + 188 SM + 600 W.
+     NOT "RTX 6000Ada" (cc 8.9 / 48 GB), NOT "Q RTX 6000" (Turing),
+     NOT the Max-Q or Server-Edition SKUs.
+  driver       580.159.03
+  cpu_name     AMD Ryzen 7 9700X 8-Core Processor (nproc 16)
+  idle state   27 C, 15.77 W / 600 W, P8, 1 MiB used, no other GPU
+               processes, load average 0.47 / 0.62 / 0.28
+  idle perf    results/rtxpro6000b_dense_perf_idle.txt (88 lines), captured
+               with `nvidia-smi -q -d PERFORMANCE,CLOCK,POWER` at 16:14
+               BEFORE the smoke gate. At idle ALL Clocks Event Reasons were
+               "Not Active" (including SW Power Cap); counters SW Power
+               Capping 33392960666 us, Sync Boost 0, SW Thermal 0,
+               HW Thermal 0, HW Power Braking 0; Average Power Draw 18.80 W.
+  ownership    every command was issued over an ssh session opened to the
+               ssh_host/ssh_port that `vastai show instances` reported for
+               instance id <id> specifically, and the GPU UUID above was
+               read back before any bench. The four sibling legs' instances
+               (50024001 / m149939, 50042422 / m25317, 50042880 / m37857,
+               50043698 / m17680) were only ever READ from `show instances`
+               and never signalled or connected to.
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before any bench)
+  NVIDIA RTX PRO 6000 Blackwell Workstation Edition 188 cc12.0 97247 101376
+  2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 188 SMs -- all as
+     required. The run's own META line independently records
+     {"device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+      "sm": 188, "torch": "2.10.0+cu128", "cuda": "12.8", "vllm": "0.18.0",
+      "soak_s": 77.0, "heat_every": 4, "heat_iters": 4}
+
+SCRIPTS (md5; local == remote == expected; neither file was edited by me)
+  bench_fused018_dense.py    9df213aa48974692430e559709890196   (expected)
+  probe_clock_settle.py      1cd034b280aa5e57de6248588f0ff270   (expected)
+  Verified three times: local before the scp, local after, and remote on the
+  instance with `md5sum` in /workspace. All three agree with the brief.
+
+=========================================================================
+GATE 1 -- CPU-FLOOR SMOKE  **PASS**
+=========================================================================
+  command (cwd /workspace, instance-local 08:18:06-08:18:30 UTC)
+    /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+        --shapes dsv4flash --max-a 64 --soak-seconds 0 \
+        --out-prefix /workspace/results/smoke_dense \
+        2>&1 | tee /workspace/results/smoke_dense.log
+    PIPESTATUS[0] = 0 ; "ALL DONE" ; 10 rows ; 0 CELLERR ; 0 Traceback
+  gate rows (shape dsv4flash, exp "dense", cold.med)
+    K=8   A=8    282.62 us   limit 1.30 x 277  =  360.10 us  -> PASS (clk 2610)
+    K=32  A=32  1047.58 us   limit 1.15 x 1042 = 1198.30 us  -> PASS (clk 2790)
+    => the gate requires BOTH; both passed with margin (78.5 % and 87.4 %
+       of their limits).
+  reference check   the two reference numbers in the brief were re-derived
+    from the previous healthy session's own file in results/,
+    rtxpro6000bfused018_time.jsonl:
+        dsv4flash grid K=8  A=8   cold.med  277.42 us  (clk 2422)
+        dsv4flash grid K=32 A=32  cold.med 1042.43 us  (clk 2407)
+    so 277 and 1042 are that card's own healthy floors, and this host
+    reproduces them to +1.9 % and +0.5 % respectively.
+  smoke-run clocks  n=10  min 2610  median 2722  max 2850 (clock_khz field)
+  host quiescence   load average 0.14 / 0.31 / 0.22, no competing GPU
+    process (`nvidia-smi --query-compute-apps` empty), GPU back to 180 MHz /
+    15.8 W / 28 C immediately after -- the machine was idle apart from me.
+  on PASS the smoke_dense_{time,cfg,kern}.jsonl and smoke_dense.log were
+  DELETED on the instance and never retrieved, so the rtxpro6000b_dense_*
+  target names hold the real run's data exclusively.
+
+=========================================================================
+GATE 2 -- SOAK CALIBRATION + CLOCK HEALTH  **PASS**
+=========================================================================
+  command (launched detached at 16:18:50 so the t=240 s capture could fire
+  from a second shell)
+    /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+        --out /workspace/results/rtxpro6000b_dense_clock_settle.json \
+        2>&1 | tee /workspace/results/rtxpro6000b_dense_clock_settle.log
+    PIPESTATUS[0] = 0 ; PROBE_DONE 2026-09-06T08:23:54Z ; 70 log lines
+  result
+    {"settle_s": 45.1, "steady_mhz": 2280.0, "peak_mhz": 2385.0,
+     "steady_over_peak": 0.956, "final_temp_c": 86.0,
+     "final_power_w": 599.98}
+    RECOMMEND --soak-seconds 77
+  GATE  **PASS** -- steady_mhz 2280.0 >= 2100 threshold, i.e. 8.6 % ABOVE
+    the bar and 165 MHz above the 2115 MHz that the two previously passing
+    sessions produced. steady_over_peak 0.956 is the highest this leg's
+    family has recorded (0.922 on the last passing session, 0.904 on the
+    2040 MHz FAIL).
+  trace shape (60 samples, 5 s apart)
+      t=  0.1 s   525 MHz    20 W   29 C   (still leaving idle)
+      t=  5.1 s  2385 MHz   600 W   53 C   <- peak
+      t= 45.1 s  2340 MHz   600 W   71 C   <- settle detector fires here
+      t= 90.2 s  2317 MHz   600 W   79 C
+      t=150.3 s  2287 MHz   600 W   84 C
+      t=180.4 s  2280 MHz   600 W   86 C
+      t=295.6 s  2295 MHz   600 W   86 C
+    The decay is smooth and monotonic with temperature and then holds
+    2272-2295 MHz for the last ~120 s at 85-87 C on a flat 600 W. From
+    t=45.1 s onward the whole remaining trace sits inside a 3.0 % band
+    (min 2272, max 2340, median 2302), which is exactly the condition the
+    probe's settle detector tests, hence settle_s 45.1 and
+    RECOMMEND 77 (= int(45.1 * 1.5 + 10)). steady_mhz 2280 is the median of
+    the last 15 samples (min 2272, max 2295).
+  SOAK USED   77, the printed RECOMMEND, used VERBATIM for the dense sweep.
+  under-load event reasons (captured at instance-local 08:22:53 UTC =
+  16:22:53, t = 243 s into the probe, from a second shell while the heater
+  ran; results/rtxpro6000b_dense_perf_under_load.txt, 88 lines)
+      Idle                        : Not Active
+      Applications Clocks Setting : Not Active
+      SW Power Cap                : ACTIVE
+      HW Slowdown                 : Not Active
+        HW Thermal Slowdown       : Not Active
+        HW Power Brake Slowdown   : Not Active
+      Sync Boost                  : Not Active
+      SW Thermal Slowdown         : Not Active
+      Display Clock Setting       : Not Active
+      counters: SW Power Capping 33630683050 us; Sync Boost 0;
+                SW Thermal 0; HW Thermal 0; HW Power Braking 0
+      Average Power Draw 599.99 W
+      sampled line: 2295 MHz, 599.99 W, 86 C, 100 % util
+  reading     SW Power Cap active at 2280-2295 MHz / 600 W / 86 C is the
+      expected steady state for a healthy 600 W card at full load, and the
+      brief is explicit that this reason alone is not a gate signal. It is
+      the same event-reason signature as the previous leg's 2040 MHz FAIL
+      and its 577 MHz FAIL; only the clock discriminates, and here the clock
+      is the best this campaign has seen. The SW Power Capping counter moved
+      33392960666 -> 33630683050 us, i.e. +237.7 s, between the idle capture
+      (16:14) and this one (16:22:53). The only GPU load in that window was
+      the 24 s smoke gate plus the 243 s of probe heat elapsed by the capture
+      instant, so essentially all of the loaded time was power-limited --
+      exactly what a 600 W part pinned at 100 % util should report, and the
+      reason SW Power Cap reads Active here. No thermal or hardware slowdown
+      of any kind was ever registered: HW Thermal, SW Thermal and HW Power
+      Braking all still read 0 us in BOTH captures.
+
+=========================================================================
+DENSE SWEEP -- the matrix
+=========================================================================
+  command (cwd /workspace, --shapes / --ks / --max-a all left at their
+  defaults: qwen235b only, ks "8,32", max-a 131072)
+    /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+        --out-prefix /workspace/results/rtxpro6000bfused018_dense \
+        --soak-seconds 77 \
+        2>&1 | tee /workspace/results/rtxpro6000b_dense_run.log
+    PIPESTATUS[0] = 0        (captured explicitly -- `| tee` otherwise masks
+                              python's status behind tee's own 0)
+    DENSE_DONE 2026-09-06T08:27:41Z
+  expected vs observed
+    banner            "===== qwen235b ====="                      OK (1)
+    K=8 line   "[qwen235b/dense] K=8: 131 tokens-per-expert points,
+                M in [1, 14745]"                                  OK
+    K=32 line  "[qwen235b/dense] K=32: 118 tokens-per-expert points,
+                M in [1, 4096]"                                   OK
+    timing rows       249            (expected 249)               OK
+    cfg rows          2              (expected 2)                 OK
+    kern rows         0 -- file present but ZERO BYTES            OK
+                      (run_shape never calls run_cell_kern_only in
+                       the dense variant, so this is by design)
+    "ALL DONE"        present, last line of the log               OK
+    PIPESTATUS[0]     0                                           OK
+    CELLERR           0                                           OK
+    Traceback         0                                           OK
+  row counts per K (from the jsonl, not the log)
+    K=8   131 rows      K=32  118 rows      total 249
+    all 249 rows: shape "qwen235b", exp "dense", dist "uniform", ratio 1.5,
+    elocal == K, topk 8, eglobal 128
+  independent data-side check
+    0 of 249 rows carry an "err" field; 0 of 249 are missing a "cold" block;
+    the 249 (K, A) pairs are exactly the 249 the script's M ladder predicts
+    when re-derived offline from the source.
+  M ladder actually swept (K=8)
+    1..16 step 1, 18..64 step 2, then x1.12 geometric to 14745, plus the
+    -1/0/+1 probes at every BLOCK_SIZE_M multiple in
+    (16,32,48,64,96,128,192,256,384,512,768,1024,1536,2048,3072,4096).
+    K=32 is the same ladder truncated at cap_m = min(16384, 131072/32) =
+    4096, which is why it holds 118 points rather than 131.
+  timing   launched 16:24:13 -> soak begins ~16:24:18 (after imports) ->
+           "SOAK 77.0s done clk=2302" and the first cell at 16:25:35
+           (instance-local 08:25:35 UTC, stamped by the two vLLM WARNING
+           lines that follow it) -> 249 rows and ALL DONE at 16:27:41.
+           Total 3.47 min wall, of which 77 s is the mandated soak, so the
+           249 timed cells themselves took 2.1 min.
+  log shape   257 lines = 251 data lines (249 cell lines + the two
+           "tokens-per-expert points" summary lines) + META + SOAK +
+           "===== qwen235b =====" + 2 vLLM WARNINGs + "ALL DONE".
+           "ALL DONE" is the last line of the file.
+
+  CELLERR TAXONOMY: EMPTY. Zero occurrences of any kind. A grep for
+  CELLERR / Traceback / Error / error across the whole 257-line run log
+  returns NOTHING. The only non-data lines in the log are the two benign,
+  always-present vLLM notices
+      "Using default MoE config. Performance might be sub-optimal! Config
+       file not found at .../configs/E=8,N=1536,device_name=NVIDIA_RTX_PRO_
+       6000_Blackwell_Workstation_Edition.json"
+      (and the same for E=32,N=1536)
+  which are expected -- no tuned MoE config ships for this card. Nothing was
+  retried and nothing was skipped.
+
+=========================================================================
+CLOCK DISTRIBUTION (clock_khz field; torch.cuda.clock_rate returns MHz)
+=========================================================================
+  rtxpro6000b DENSE all   n=249  min 2302  median 2565  max 2812
+    K=8                   n=131  min 2302  median 2587  max 2812
+    K=32                  n=118  min 2475  median 2561  max 2715
+  for context, the same field on this card's earlier datasets in results/:
+    rtxpro6000b MAIN (tk8) n=765  min 1875  median 2565  max 2842
+    rtxpro6000b tk6 MAIN   n=306  min 2032  median 2392  max 2835
+  The dense run's median (2565) is identical to the 765-row main matrix's,
+  and its MINIMUM (2302) is 427 kHz above that run's -- i.e. this session
+  held a tighter and higher clock band than any previous session on this
+  card. Since the dense sweep marches monotonically upward in M, the clock
+  drifts DOWN with cell size in an orderly way (2812 max in the small-M
+  region, 2565 flat from M~2000 up), so per-cell clocks are carried
+  alongside every quick-look number below and no comparison relies on the
+  aggregate.
+
+=========================================================================
+QUICK-LOOK -- the sawtooth at the requested points (K=8, A = 8*M)
+=========================================================================
+Requested cells, cold.med with each row's own clock:
+
+      M        A   cold.med us   clk_kHz      R   tiles  BLOCK_SIZE_M
+     63      504        253.95      2647    336       8            64
+     64      512        254.16      2647    342       8            64
+     65      520        299.10      2647    347      16            64
+    127     1016        339.58      2812    678       8           128
+    128     1024        340.86      2812    683       8           128
+    129     1032        374.78      2640    688      16           128
+
+READING (factual): both requested triples land exactly on a tile cliff.
+  * 63 -> 64 costs +0.08 % (253.95 -> 254.16 us) at constant tiles=8: the
+    kernel is filling the last BLOCK_SIZE_M=64 tile for free.
+  * 64 -> 65 costs +17.68 % (254.16 -> 299.10 us) because one extra token
+    per expert doubles the tile count 8 -> 16. Both rows carry the SAME
+    clock (2647), so the step is not a DVFS artefact.
+  * 127 -> 128 costs +0.38 % at constant tiles=8; 128 -> 129 costs +9.95 %
+    as tiles go 8 -> 16 under BLOCK_SIZE_M=128. Here the two rows do differ
+    in clock (2812 vs 2640, i.e. the +1 row ran 6.1 % SLOWER-clocked), so
+    the 9.95 % is if anything an over-estimate of the pure tile effect; the
+    clock-corrected step is about +3.3 %. This is flagged, not adjusted.
+The K=8 config bands that produce these cliffs, read off the run itself:
+    BLOCK_SIZE_M = 16  for M in [1, 6]
+    BLOCK_SIZE_M = 32  for M in [7, 18]
+    BLOCK_SIZE_M = 64  for M in [20, 96]
+    BLOCK_SIZE_M = 128 for M in [97, 14745]
+
+SUPPORTING -- every power-of-two +1 cliff the dense grid resolved (K=8):
+      M ->  M+1     tiles        cold.med us        step     clk
+     64 ->   65     8 ->  16    254.16 ->  299.10  +17.68 %  2647 -> 2647
+    128 ->  129     8 ->  16    340.86 ->  374.78   +9.95 %  2812 -> 2640
+    256 ->  257    16 ->  24    468.99 ->  548.86  +17.03 %  2625 -> 2587
+    384 ->  385    24 ->  32    652.80 ->  730.91  +11.97 %  2535 -> 2535
+    512 ->  513    32 ->  40    831.49 ->  927.76  +11.58 %  2520 -> 2520
+    768 ->  769    48 ->  56   1237.97 -> 1329.76   +7.41 %  2527 -> 2527
+   1024 -> 1025    64 ->  72   1635.42 -> 1729.52   +5.75 %  2527 -> 2535
+   1536 -> 1537    96 -> 104   2456.61 -> 2550.62   +3.83 %  2550 -> 2550
+   2048 -> 2049   128 -> 136   3269.31 -> 3366.03   +2.96 %  2550 -> 2550
+   3072 -> 3073   192 -> 200   4930.69 -> 5022.18   +1.86 %  2557 -> 2557
+   4096 -> 4097   256 -> 264   6579.22 -> 6671.90   +1.41 %  2565 -> 2565
+  The relative cliff decays monotonically as the tile count grows (one extra
+  tile out of 8 costs 17.7 %; one out of 256 costs 1.4 %) while the ABSOLUTE
+  step stays near-constant at 90-96 us from M=384 upward. That is the
+  signature the dense grid was commissioned to resolve, and every one of
+  these points is out-of-sample with respect to the fitted profile.
+
+=========================================================================
+TIMELINE (Asia/Shanghai, 2026-09-06)
+=========================================================================
+  16:06:13  session start; offer survey begins
+  16:07:5x  local md5 of both scripts verified against the brief; all 8
+            target filenames verified ABSENT in results/
+  16:08:0x  preferred venue check: machine_id=140637 -> 0 offers;
+            host_id=43425 -> 0 offers; machine_id=13996 -> 0 offers.
+            host_id=395870 -> 1 offer, 48635918 on machine <id>.
+  16:09:00  RENTAL 1 create -> 50042588 (success:true); vast start_date
+            16:09:02
+  16:09:09  watchdog PID 3105658 (6000 s) armed; argv confirmed via
+            /proc/3105658/cmdline
+  16:09:53  polling begins; image pull in progress
+  16:12:10  image pull complete; vast provisioning (apt) begins
+  16:12:52  cur_state running (3.87 min from create)
+  16:13:0x  both SSH routes refuse (publickey)
+  16:14:1x  attach ssh -> "already associated"; detach 1090181 + re-attach
+            key text, both success
+  16:14:3x  still refused; -o IdentitiesOnly=yes fixes it; DIRECT
+            <ip>:<port> up (jump ssh5.vast.ai:<port> also up)
+  16:14:32  card identity + idle state read back; idle perf captured
+  16:15:0x  stack verified in /opt/moe-compare/env-vllm
+  16:17:0x  first scp fails ("port 22: Connection timed out") -- scp needs
+            -P not -p; corrected
+  16:17:3x  both scripts on /workspace; remote md5 == local == expected
+  16:18:06  SMOKE GATE start
+  16:18:30  SMOKE GATE PASS (282.62 / 1047.58 us); smoke_* deleted on the
+            instance
+  16:18:50  probe start (detached)
+  16:22:53  t=243 s under-load perf capture fires from a second shell
+  16:23:54  probe done -> steady 2280 MHz -> CLOCK GATE PASS, soak 77
+  16:24:13  dense sweep start (soak 77)
+  16:25:3x  "SOAK 77.0s done clk=2302"; first cells
+  16:27:41  dense sweep 249 rows, ALL DONE, PIPESTATUS 0
+  16:28:0x  on-instance verification (row counts, banners, CELLERR grep,
+            kern file size 0)
+  16:28:13  retrieval: 7 target names re-checked ABSENT, remote md5 taken,
+            scp, local md5, compare -> MD5 MATCH on all 7
+  16:29:23  RENTAL 1 destroyed (`vastai destroy instance <id> -y`);
+            confirmed absent from `show instances` (4 instances remain, all
+            sibling legs')
+  16:29:4x  watchdog PID 3105658 killed by exact PID after re-reading
+            /proc/3105658/cmdline; confirmed gone; the three sibling
+            watchdogs (3103928, 3111899, 3130829) left running
+
+=========================================================================
+COST -- from the metered rate x lifetime (NOT the account delta)
+=========================================================================
+  rental 1  50042588   16:09:02 -> 16:29:23 = 20.34 min = 0.3390 h
+                       0.3390 h x $1.38400/h = $0.4692
+  session total                              =  $0.4692   (cap $4.00)
+  1 rental of the 3 permitted; expected ~$0.8, came in at 59 % of that
+  because both gates passed on the first host and the boot was 3.9 min.
+  The account-wide credit delta is NOT this session's cost and is not quoted
+  as such: four sibling legs (A100, H100, 3090, 5090) were billing
+  concurrently under the same account throughout. For the record only, the
+  account credit read 10.90044545 at 16:06 and 8.55172772 at 16:30; that
+  $2.35 spans all five legs.
+
+=========================================================================
+OUTPUTS RETRIEVED (md5 identical remote vs local, all 7)
+=========================================================================
+  b3a61e03033a94478c1c42164dee8923  rtxpro6000bfused018_dense_time.jsonl   249 rows
+  d6520220e62b60dbc71659e2daef33c8  rtxpro6000bfused018_dense_cfg.jsonl      2 rows
+  5fd3a17341a0d80c14c1ea2f792b88a0  rtxpro6000b_dense_run.log              257 lines
+  6d238d5d63c46365d34d7a85cb3d324b  rtxpro6000b_dense_clock_settle.json
+  9c03b6ee26bdbc01a1a7296cf3060866  rtxpro6000b_dense_clock_settle.log      70 lines
+  291c87a4aee914cef04bb96754179024  rtxpro6000b_dense_perf_idle.txt         88 lines
+  1fa0b41b0c644c56f5653488993009ec  rtxpro6000b_dense_perf_under_load.txt   88 lines
+
+  NOT retrieved, by the brief's own rule ("kern file empty or absent"):
+  rtxpro6000bfused018_dense_kern.jsonl existed on the instance at 0 bytes.
+  Its size was checked with `stat -c %s` BEFORE the transfer list was built,
+  and the file was excluded, so no empty file was written into results/.
+
+  All 7 target names were verified ABSENT immediately before the scp; the
+  retrieval script aborts wholesale if any one of them exists, so nothing
+  could have been overwritten. Note results/ is shared with the four sibling
+  legs, which were writing their own files throughout, so a plain
+  before/after file count is not a meaningful check here -- the per-name
+  absent test is.
+
+NOTES
+  * 1 rental used of the 3 permitted; 0 gates failed; no rotation, no
+    cooldown, no same-host retry needed.
+  * Both gates were nonetheless exercised in full and both are recorded with
+    their numbers, because either could have failed: the smoke gate probes
+    the host CPU/launch path (this host reproduced the reference floors to
+    within 2 %), the clock gate probes the machine's cooling (this machine
+    holds 2280 MHz, the highest steady clock this campaign has measured on
+    the card).
+  * The watchdog was killed by exact PID, after reading /proc/<pid>/cmdline
+    to confirm the argv, and only once the instance was confirmed destroyed.
+    pkill-by-name was never used. The four sibling legs' instances and their
+    watchdogs were never signalled; `vastai show instances` was only ever
+    read.
+  * Docker credentials were composed inside a python subprocess for the
+    create, and the subprocess scrubbed its own stdout/stderr before
+    printing. The token appears in no command line, output, log or file.
+  * Neither script was edited. --shapes, --ks and --max-a were left at their
+    defaults for the sweep exactly as the brief specifies, so the 249/2/0
+    row counts are the script's own, unaltered matrix.

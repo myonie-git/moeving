@@ -1,0 +1,691 @@
+================================================================================
+FUSED018 DENSE PER-EXPERT SWEEP -- RTX 3090  (data tag rtx3090b)
+shape qwen235b, K = 8 and 32, dense tokens-per-expert grid
+Procurement & run receipt
+================================================================================
+TIMEZONE: stamps in this file are UTC (suffix "Z"). The orchestrator host runs
+Asia/Shanghai (+08), so local = Z + 8h. All three rented boxes ran UTC, so
+instance-side stamps are on the same clock as this receipt. A Shanghai-local
+timeline is given in section 9.
+
+>>> HEADLINE: THE SWEEP IS COMPLETE AND CLEAN -- 249/249 CELLS, ZERO CELLERR,
+    PIPESTATUS 0 -- BUT IT WAS NOT TAKEN AT THE 350 W VENUE. <<<
+The preferred venue (host <id> / machine <id>, the box behind every existing
+rtx3090b file) was NOT rentable at any point in this session: its offer <id>
+was listed with rentable=False, rented=False, i.e. the machine was offline.
+Two substitute RTX 3090s were rented and BOTH failed the >=340 W power gate
+(300 W and 330 W host-imposed caps) and were destroyed unused, exactly as the
+brief requires. The third rental PASSED the gate at 420.00 W and carried the run.
+
+  420 W is this card's OWN stock setting -- Current == Requested == Default ==
+  420.00 W, nothing capped, nothing raised by me -- but it is a HIGHER stock
+  board power than the 350 W card the rtx3090b tag has meant until now. The
+  sweep therefore ran at a steady 1890 MHz instead of the rtx3090b reference's
+  1845 MHz. Section 8 measures the size of that offset directly against the
+  existing 350 W rtx3090b main matrix on 16 exactly-matched (K, A) cells:
+  median 420W/350W cold ratio 0.9839, i.e. this venue is about 1.6% faster
+  overall and 2.5-3.1% faster on the large compute-bound cells. The orchestrator
+  gates whether that is small enough to keep the rtx3090b tag or whether the
+  files should be retagged; nothing in the data was adjusted for it.
+
+WHAT RAN
+  step 1  CPU-floor smoke gate ....... RAN, PASSED both criteria ...... section 4
+  step 2  soak probe + under-load cap . RAN, complete .................. section 5
+  step 3  dense sweep, qwen235b K=8,32  RAN, complete, PIPESTATUS 0 ... section 6
+  step 4  retrieval ................... 6 of 7 files (the 7th is empty) section 12
+  step 5  this receipt
+  step 6  teardown .................... all 3 instances destroyed, own watchdogs
+                                        killed by exact PID .......... section 9
+Rentals used: 3 of the permitted 3. Spend: $0.1221 of the $1.00 cap.
+Nothing was overwritten; nothing was retried or tuned; no script was edited.
+
+--------------------------------------------------------------------------------
+1. VENUE -- PREFERRED HOST UNAVAILABLE, TWO POWER-GATE ROTATIONS, THIRD PASSED
+--------------------------------------------------------------------------------
+1.0 PREFERRED VENUE, CHECKED TWICE, NOT OBTAINABLE
+    08:05:47Z  search offers 'machine_id=55917 rentable=true'  -> 0 offers
+    08:23:xxZ  search offers 'machine_id=55917 rentable=any'   -> 1 offer,
+               id 37949793, num_gpus 1, gpu_frac 1.0, dph_total 0.14805555,
+               rentable: False, rented: False
+    The ask still exists but the machine was not accepting rentals. Host <id>'s
+    only other listing at the time was an RTX PRO 6000 WS (offer <id>,
+    $1.2681/h) -- wrong card, and it belongs to a sibling leg's venue class.
+    Blacklist honoured throughout: hosts 125728 / 580011 / 214845 / 87657 were
+    never queried for a rental and never used. 87657 (the 250 W-capped host) was
+    NOT used.
+
+1.1 RENTAL 1 -- host <id> / machine <id> -- POWER GATE FAIL (300 W)
+    Chosen because it is the SAME HOST as the reference venue, in the same
+    location (Nevada), on the same public IP <ip>, same driver
+    580.173.02, same i5-11600K-class CPU -- the closest obtainable analogue of
+    machine <id>.
+    Provider / offer (ask)     vast.ai, 49784184
+    Instance / contract ID     50042448
+    Host / Machine             <id> / 54392
+    Geolocation / public IP    Nevada, US / <ip>
+    Verification / rel2        verified / 0.7706 (search) 0.7919 (instance)
+    gpu_frac / num_gpus        1.0 (dedicated whole machine) / 1
+    Price as billed            dph_total $0.17444444444444446/h
+                                 dph_base $0.14666666666666667/h
+                                 storage_cost $0.19999999999999998
+    Search-time $/h            $0.14805555555555555   (cap $0.5/h -- well under)
+    mobo / os / pci            PRIME Z590-P / Ubuntu 22.04 / gen 4.0, 19.9 GB/s
+    inet_down / inet_up        951.8 / 979.9 Mbps
+    Disk requested             100 GB ;  onstart-cmd  mkdir -p /workspace/results
+    Boot                       create 08:07:21Z -> running 08:11:41Z (~4.3 min;
+                               image layers NOT cached on this machine)
+    Image                      myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3
+                               dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+                               image_uuid on the running instance matched the
+                               digest exactly.
+    >>> POWER GATE FAIL at 08:12:27Z. Current Power Limit 300.00 W < 340 W. <<<
+            Current Power Limit    : 300.00 W
+            Requested Power Limit  : 300.00 W
+            Default Power Limit    : 420.00 W
+            Min / Max Power Limit  : 100.00 W / 450.00 W
+        i.e. a 420 W-default card held down to 300 W by the host. Destroyed
+        at 08:13:09Z without running anything. GPU-23f70214-d6fe-ef12-4a22-
+        cb74c02436d3, RTX 3090, 24576 MiB, drv 580.173.02, idle 53 C / 32.07 W,
+        zero other compute processes.
+
+1.2 RENTAL 2 -- host <id> / machine <id> -- POWER GATE FAIL (330 W)
+    Provider / offer (ask)     vast.ai, 48238573
+    Instance / contract ID     50042964
+    Host / Machine             <id> / 148160
+    Geolocation / public IP    New Brunswick, CA / <ip>
+    Verification / rel2        verified / 0.9897
+    gpu_frac / num_gpus        1.0 / 1
+    Price as billed            dph_total $0.18777777777777777/h
+                                 dph_base $0.16/h ; storage_cost $0.2
+    Search-time $/h            $0.1613888888888889
+    mobo / os / pci            PRIME B365M-A / Ubuntu 22.04 / gen 3.0, 12.5 GB/s
+    >>> `create instance` RETURNED success:false AND LEFT THE INSTANCE stopped,
+        exactly the failure mode the brief warns about. <<<
+        08:14:03Z create -> {"new_contract": 50042964, "success": false}
+        08:14:29Z vastai start instance <id>
+                  -> "Required resources are currently unavailable, state change
+                      queued."   (cur_state stayed "stopped")
+        08:16:43Z vastai start instance <id> (re-issued)
+                  -> "starting instance <id>."  cur_state/intended flipped to
+                     running and the image pull began within seconds.
+        A single `start` was NOT enough here; the second one took. Worth carrying
+        forward: the queued message is not necessarily terminal, and re-issuing
+        `start` is cheaper than rotating (the instance bills at storage rate only
+        while stopped).
+    Boot                       running by 08:21:24Z (~7.4 min from create)
+    >>> POWER GATE FAIL at 08:21:56Z. Current Power Limit 330.00 W < 340 W. <<<
+            Current Power Limit    : 330.00 W
+            Requested Power Limit  : 330.00 W
+            Default Power Limit    : 350.00 W
+            Min / Max Power Limit  : 100.00 W / 350.00 W
+        A reference-spec 350 W card held down to 330 W -- 10 W short of the gate.
+        Destroyed at 08:22:49Z without running anything. GPU-8e5dde45-276c-57ee-
+        c859-f35d844d8dd8, drv 580.173.02, idle 34 C / 19.61 W, 0 compute procs.
+    SSH note: on this box the jump route ssh3.vast.ai:<port> answered
+        "Permission denied (publickey)" while the direct route worked on the
+        first try. Not investigated further -- the box failed the gate anyway.
+
+1.3 RENTAL 3 -- host <id> / machine <id> -- POWER GATE PASS (420 W) -- THE RUN
+    Provider / offer (ask)     vast.ai, 47957869
+    Instance / contract ID     50043698
+    Host / Machine             <id> / 17680
+    Geolocation / public IP    Taiwan, TW / <ip>
+    Verification / rel2        verified / 0.9990 (highest of the candidate pool)
+    gpu_frac / num_gpus        1.0 (dedicated whole machine) / 1
+    Price as billed            dph_total $0.20111111111111113/h
+                                 dph_base $0.17333333333333334/h
+                                 storage_cost $0.19999999999999998
+    Search-time $/h            $0.17472222222222222   (cap $0.5/h -- well under)
+    cpu / ram                  Xeon E5-2680 v4, 12 vCPU visible, 30054 MB
+    mobo / os / pci            X99 6PLUS / Ubuntu 22.04 / gen 3.0, 5.4 GB/s
+    inet_down / inet_up        861.6 / 521.6 Mbps
+    Disk requested             100 GB (overlay 100G, 1% used)
+    onstart-cmd                mkdir -p /workspace/results
+    Boot                       create 08:24:04Z -> running 08:30:29Z (~6.4 min;
+                               image pulled fresh, layers not cached)
+    Image                      myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3
+                               dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+                               image_uuid on the running instance matched exactly.
+    Container hostname         d80ef8f23924
+    GPU UUID                   GPU-e7af9830-5099-c5c5-31d6-9dbd988201aa
+                               (verified before every command on this instance)
+
+REGISTRY LOGIN (all three creates)
+    The Docker Hub user and token were read from ~/.docker/config.json and the
+    `--login '-u <user> -p <token> docker.io'` argument was composed INSIDE a
+    python subprocess (subprocess.run with an argv list), so the token never
+    entered a shell command line. The subprocess's stdout/stderr were scrubbed of
+    the token, the login string and the base64 auth blob before anything was
+    printed. The token appears in no log, no file and no command line produced by
+    this leg.
+
+CONCURRENT WORK ON THE SAME ACCOUNT -- NEVER TOUCHED
+    Read-only via `vastai show instances --raw` only. Present during the window:
+      50024001  8x RTX 3090, machine <id>, host <id>, label rw3090-probe-m149939,
+                started 03:03:41Z -- NOT mine, still running at teardown, untouched.
+      50042409 / 50042422 / 50042588 / 50042880  sibling legs; their watchdogs
+                3099537 / 3103928 / 3105658 / 3111899 were observed and left alone.
+    My three watchdogs were killed one at a time by exact PID after reading
+    /proc/<pid>/cmdline and matching "watchdog_instance.sh <my id> 5400". No pkill,
+    no pattern kill, no arithmetic on $!.
+
+--------------------------------------------------------------------------------
+2. HARDWARE / STACK GATE ON THE RUN VENUE (rental 3) -- ALL PASS
+--------------------------------------------------------------------------------
+GPU                      NVIDIA GeForce RTX 3090          REQUIRED -- match
+SM count                 82                               REQUIRED -- match
+Compute capability       cc 8.6 (sm_86, compute_cap 860)  REQUIRED -- match
+Total memory             24576 MiB (nvidia-smi); torch reports 24124 MiB usable
+                                                          REQUIRED 24 GB -- match
+Driver version           580.126.20 (nvidia-smi "CUDA Version: 13.0")
+smem/block_optin         101376 B (99 KiB)
+Persistence mode         Enabled
+GPU idle at boot         38 C, 43 W / 420 W, P8, 1 MiB used, no other processes
+
+>>> POWER LIMIT GATE: PASS.  Required >= 340 W; measured 420.00 W. <<<
+nvidia-smi -q -d POWER at 08:30:51Z, verbatim:
+        Current Power Limit                            : 420.00 W
+        Requested Power Limit                          : 420.00 W
+        Default Power Limit                            : 420.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 450.00 W
+RE-CHECKED AT TEARDOWN 08:46:57Z -- byte-identical: Current 420.00, Requested
+420.00, Default 420.00, Min 100.00, Max 450.00. The cap did not move during the
+session, and I did not touch it (no nvidia-smi -pl, no persistence change).
+
+  READ THIS AS: the card is at ITS OWN factory setting. Current == Default, so
+  nothing was throttled down by the host and nothing was raised by me. It is
+  simply a higher-binned board than the 350 W card behind the existing rtx3090b
+  files. See section 8 for the measured consequence.
+
+venv /opt/moe-compare/env-vllm -- verbatim probe output:
+  NVIDIA GeForce RTX 3090 82 101376 2.10.0+cu128 0.18.0 3.6.0
+  cc 8 6 totalmem_MiB 24124
+  cuda_ver 12.8
+  => torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0  -- ALL AS REQUIRED.
+
+--------------------------------------------------------------------------------
+3. SCRIPTS UPLOADED (not edited -- md5 verified three ways, twice)
+--------------------------------------------------------------------------------
+                            expected / local / remote-at-upload / remote-at-teardown
+bench_fused018_dense.py     9df213aa48974692430e559709890196   all four MATCH
+probe_clock_settle.py       1cd034b280aa5e57de6248588f0ff270   all four MATCH
+
+The teardown re-check (08:46:57Z, after everything had run) is the audit trail
+for "did anything mutate the scripts?". Answer: no. No edit, no sed, no
+sitecustomize, no monkey-patch, on either side.
+Upload route: scp one file at a time over the direct route. /workspace/results
+already existed from the onstart-cmd; `mkdir -p` was re-issued anyway.
+Three small shell wrappers of my own (r_smoke.sh / r_probe.sh / r_run.sh) were
+also uploaded; they only launch the two campaign scripts with the exact command
+lines quoted below under setsid+nohup and record ${PIPESTATUS[0]}. They touch no
+benchmark logic and produced no output file that was retrieved.
+
+--------------------------------------------------------------------------------
+4. STEP 1 -- CPU-FLOOR SMOKE GATE: PASS (both criteria)
+--------------------------------------------------------------------------------
+command (run BEFORE the probe, as the brief orders)
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+      --shapes dsv4flash --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke_dense \
+      2>&1 | tee /workspace/results/smoke_dense.log
+  (launched detached under setsid+nohup, stdin </dev/null, so an SSH drop could
+   not kill it)
+start / end        08:31:51Z -> 08:32:22Z
+${PIPESTATUS[0]}   0        "ALL DONE" present; Traceback 0; CELLERR 0
+census             10 timing rows (K=8: 8 points M in [1,8]; K=32: 2 points
+                   M in [1,2]), 2 cfg rows, 0 kern rows, 1 shape banner
+
+GATE ARITHMETIC -- from smoke_dense_time.jsonl, shape dsv4flash, exp "dense":
+
+  cell          cold.med        threshold                    verdict  vs ref
+  K=8   A=8      497.664 us     1.30 x  499 us =  648.7 us    PASS     0.9973 x
+  K=32  A=32    1918.976 us     1.15 x 1926 us = 2214.9 us    PASS     0.9964 x
+
+  >>> SMOKE GATE: PASS on both criteria. <<<
+  Both cells land essentially ON the CPU-floor references (-0.3% and -0.4%), not
+  merely inside the tolerance band -- the host CPU (Xeon E5-2680 v4) is not
+  starving the launch path despite being an older part than the reference venue's
+  i5-11600K. Verbatim row fragment for the first cell:
+    {"key":"dsv4flash|dense|k8|a8|uniform|r1.5|e8", "shape":"dsv4flash",
+     "exp":"dense","K":8,"A":8,"R":6,"topk":8,"tiles":8,
+     "cfg":{"BLOCK_SIZE_M":16,...},
+     "cold":{"med":0.0004976640045642852,...},"clock_khz":<port>}
+  The K=32 A=32 cell recorded clock_khz 1965 -- already above anything the 350 W
+  venue reaches, which is the first visible sign of the 420 W budget.
+
+  Because the gate PASSED, the "FAIL -> record, destroy, rotate" branch does not
+  apply. Per the brief the smoke_* files were deleted on the instance on PASS and
+  were NOT retrieved; the numbers above were extracted first, so nothing was lost.
+
+  !! PROCEDURAL NOTE, carried forward from RTX3090B_TK6_RECEIPT section 5 and
+     re-confirmed here: `python ... 2>&1 | tee <log>` makes the shell's $? the
+     status of tee, not of python. Every exit-status check in this leg used
+     ${PIPESTATUS[0]}, captured inside the launcher script and written to a
+     one-line .rc file that was read back over ssh.
+
+--------------------------------------------------------------------------------
+5. STEP 2 -- SOAK CALIBRATION AND UNDER-LOAD CAPTURE
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/rtx3090b_dense_clock_settle.json \
+      2>&1 | tee /workspace/results/rtx3090b_dense_clock_settle.log
+start / end        08:33:05.149Z -> 08:38:2xZ   ; ${PIPESTATUS[0]} 0
+result   settle_s          10.4
+         steady_mhz        1890.0
+         peak_mhz          1950.0
+         steady_over_peak  0.969
+         final_temp_c      82.0
+         final_power_w     416.83
+         RECOMMEND --soak-seconds 25
+SOAK USED: 25   (the printed recommendation was used verbatim, as instructed)
+
+Trace shape (60 samples over 300 s): 1800 MHz / 43.9 W / 41 C at t=0.3; 1950 MHz
+by t=5.3 s; 1935 MHz from t=10.4 s; then a slow step down to 1890 MHz from
+t=85.9 s, where it stays for the remaining 32 samples. Power climbs 388.8 ->
+419.1 W and settles at 415-418 W; temperature 41 -> 82 C. Distinct clocks seen:
+{1800, 1890, 1905, 1920, 1935, 1950}.
+The probe's settle rule tripped at 10.4 s because the 1935 MHz plateau is within
+3% of the 1950 MHz peak; the card then drifted a further 45 MHz down AFTER the
+rule had fired. The brief anticipates exactly this ("the probe's settle rule can
+be tripped by a single clock sample ... use it anyway"), so 25 s was used.
+CONSEQUENCE, STATED PLAINLY: with a 25 s soak the matrix entered at clk=1905
+("SOAK 25.0s done clk=1905"), i.e. 15 MHz ABOVE the 1890 MHz the card holds under
+sustained load. The early K=8 cells are therefore the hottest-clocked cells in
+the file. The clock census in section 6 shows the drift: K=8 median 1905, K=32
+median 1875, and no cell ran below 1800.
+
+UNDER-LOAD CAPTURE (second shell, scheduled to fire at t=240 s)
+  file    rtx3090b_dense_perf_under_load.txt   (4771 bytes)
+  taken   08:37:05.201Z == probe start 08:33:05.149Z + 240.05 s  (mtime confirms)
+  command nvidia-smi -q -d PERFORMANCE,CLOCK,POWER > .../rtx3090b_dense_perf_under_load.txt
+  key lines, verbatim:
+        Performance State                  : P2
+        Clocks Event Reasons
+            Idle                           : Not Active
+            Applications Clocks Setting    : Not Active
+            SW Power Cap                   : Active        <-- the binding limit
+            HW Slowdown                    : Not Active
+                HW Thermal Slowdown        : Not Active
+                HW Power Brake Slowdown    : Not Active
+            SW Thermal Slowdown            : Not Active
+        Average Power Draw                 : 414.80 W
+        Instantaneous Power Draw           : 424.41 W
+        Current Power Limit                : 420.00 W
+        Clocks:      Graphics 1890 MHz   SM 1890 MHz   Memory 9501 MHz
+        Max Clocks:  Graphics 2100 MHz   SM 2100 MHz   Memory 9751 MHz
+  Reading: the card sits on its 420 W SW power cap with zero thermal slowdown of
+  either kind at 82 C. Same regime as the 350 W venue (power-bound, not thermally
+  bound) -- only the budget differs.
+
+--------------------------------------------------------------------------------
+6. STEP 3 -- DENSE SWEEP: COMPLETE AND EXACTLY ON SPEC
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+      --out-prefix /workspace/results/rtx3090bfused018_dense --soak-seconds 25 \
+      2>&1 | tee /workspace/results/rtx3090b_dense_run.log
+  Defaults left untouched: --shapes qwen235b, --ks 8,32, --max-a 131072,
+  --heat-every 4, --heat-iters 4. Script not edited. Launched detached under
+  setsid+nohup with stdin </dev/null; exactly ONE python process was confirmed
+  running (ps) so no accidental double launch.
+${PIPESTATUS[0]}   0     (NOT $? -- see the note in section 4)
+start / end        08:38:42Z -> 08:45:0xZ   (~6.4 min incl. the 25 s soak)
+                   Faster than the brief's ~15 min estimate; the 420 W budget and
+                   the +45..+90 MHz clock account for part of it.
+META line
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 25.0, "heat_every": 4,
+   "heat_iters": 4}
+soak line          SOAK 25.0s done clk=1905
+shape banner       1/1   "===== qwen235b ====="   (run.log line 3)
+grid announcements run.log line   6: [qwen235b/dense] K=8: 131 tokens-per-expert
+                                     points, M in [1, 14745]
+                   run.log line 138: [qwen235b/dense] K=32: 118 tokens-per-expert
+                                     points, M in [1, 4096]
+                   Both match the brief's expected "K=8: 131" and "K=32: 118"
+                   verbatim. (The two counts were also derived offline from the
+                   script's own M-grid rule before the rental, as a pre-check.)
+terminator         "ALL DONE" at run.log line 257 (exactly one occurrence)
+
+ROW COUNTS (verified on the instance AND again locally after retrieval)
+  rtx3090bfused018_dense_time.jsonl   249 rows   (249 expected)  OK
+  rtx3090bfused018_dense_cfg.jsonl      2 rows   (  2 expected)  OK
+  rtx3090bfused018_dense_kern.jsonl     0 rows / 0 bytes  (empty, as expected) OK
+  rtx3090b_dense_run.log              257 lines
+  per-K    K=8  131 rows   (A from 8 to 117960, i.e. M 1 .. 14745)
+           K=32 118 rows   (A from 32 to 131072, i.e. M 1 .. 4096)
+  every row: shape qwen235b, exp "dense", dist "uniform", ratio 1.5, topk 8
+  elocal values present: {8, 32} -- one per K, as the dense matrix specifies
+  cfg rows: one per (shape, E_local) at elocal 8 and 32, 7 bands each, topk 8
+
+>>> CELLERR TAXONOMY: NONE. Zero CELLERR of any class in 249 cells. <<<
+    grep -c CELLERR rtx3090b_dense_run.log      -> 0
+    grep -c Traceback rtx3090b_dense_run.log    -> 0
+    grep -ciE "error|exception|oom" ...log      -> 0
+    In particular the brief's watch-cell, qwen235b K=32 A=131072, RAN and
+    produced a normal timing row (cold 95.675 ms, warm 95.680 ms, bm=128,
+    tiles=1024, clk 1800) -- it fits in 24 GB, as the main matrix already showed.
+    Nothing was retried, tuned, or re-run.
+
+CONFIG-SELECTOR BAND MAP (rtx3090bfused018_dense_cfg.jsonl, both rows)
+  received-rows band       BLOCK_M  BLOCK_N  BLOCK_K  GROUP_M  warps  stages
+  E_local = 8  and  E_local = 32 share the first five bands exactly:
+       1 ..     32            16       64      128       1       4      4
+      33 ..     64            32       64      128       1       4      3
+      65 ..     96            32      128       64       1       4      3
+      97 ..    128            64      128       64       1       4      3
+     129 ..    512            64      128       64       1       8      3
+  and differ only in where GROUP_SIZE_M flips to 16:
+     E_local=8    513 .. 1031   BM=128 ... GM=1   then  1032 .. 131072  GM=16
+     E_local=32   513 .. 4127   BM=128 ... GM=1   then  4128 .. 131072  GM=16
+  In THIS run's sampled cells the GM=16 flip first appears at M=199 for BOTH K
+  (K=8: A=1592, rows=1062; K=32: A=6368, rows=4246). Every quick-look cell in
+  section 7 is well inside the GM=1 side of that edge, so none of the reported
+  cliffs is contaminated by the scheduler change -- see section 7.
+  Selector transitions actually observed along each K's sampled A-ladder:
+     K=8    BM 16->32 at A=56 (M=7)    32->64 at A=160 (M=20)
+            64->128 at A=776 (M=97)    GM 1->16 at A=1592 (M=199)
+     K=32   BM 16->32 at A=64 (M=2)    32->64 at A=160 (M=5)
+            64->128 at A=832 (M=26)    GM 1->16 at A=6368 (M=199)
+
+CLOCK BEHAVIOUR (clock_khz over the 249 rows)
+  all rows   n=249  min 1800  median 1875  max 1935  mean 1882.5
+  K=8        n=131  min 1845  median 1905  max 1935  mean 1896.8
+  K=32       n=118  min 1800  median 1875  max 1890  mean 1866.7
+  For scale, the same census on the existing 350 W rtx3090b files:
+    rtx3090bfused018_time.jsonl (main matrix)   entered at "SOAK 358.0s done clk=1845"
+    rtx3090bfused018_k64_time.jsonl   n=134  min 1695  median 1800  max 1875
+    rtx3090bfused018_tk8ctl_time.jsonl n=264 min 1650  median 1845  max 1950
+  So this run's floor (1800) is roughly the 350 W venue's MEDIAN, and its median
+  (1875) is above anything those runs held for long. That is the 420 W budget,
+  not drift: the under-load capture shows SW Power Cap Active and both thermal
+  slowdowns Not Active.
+
+--------------------------------------------------------------------------------
+7. QUICK-LOOK -- THE REQUESTED SAWTOOTH CELLS
+--------------------------------------------------------------------------------
+qwen235b, exp "dense", uniform, ratio 1.5, cold.med in microseconds.
+A = K * M, where M is tokens per expert. All twelve cells exist; none is a
+substitute and none is interpolated.
+
+  K=8   (A = 8*M, elocal 8)
+    M      A        cold.med_us    clk_khz   BLOCK_M   tiles
+    63     504         593.920      1920       64        8
+    64     512         596.992      1920       64        8
+    65     520         702.464      1890       64       16
+   127    1016         884.528      1920      128        8
+   128    1024         890.880      1905      128        8
+   129    1032        1368.064      1905      128       16
+
+  K=32  (A = 32*M, elocal 32) -- not requested, included because it is the other
+        half of the same file and it shows the cliff moving
+    M      A        cold.med_us    clk_khz   BLOCK_M   tiles
+    63    2016        2686.896      1875      128       32
+    64    2048        2692.096      1875      128       32
+    65    2080        2697.264      1875      128       32
+   127    4064        3072.000      1860      128       32
+   128    4096        3076.096      1860      128       32
+   129    4128        5152.768      1890      128       64
+
+THE STEP SIZES
+  K=8    M=64  -> 65 :   596.992 ->   702.464 us   +17.7%   tiles  8 -> 16
+  K=8    M=128 -> 129:   890.880 ->  1368.064 us   +53.6%   tiles  8 -> 16
+  K=32   M=64  -> 65 :  2692.096 ->  2697.264 us    +0.2%   tiles 32 -> 32
+  K=32   M=128 -> 129:  3076.096 ->  5152.768 us   +67.5%   tiles 32 -> 64
+
+Reading, offered as observation only -- the orchestrator gates interpretation:
+* The cliff is where per-expert tile count steps, i.e. where M crosses a multiple
+  of the selected BLOCK_SIZE_M, and NOT at a fixed M. At K=8 the selector is on
+  BLOCK_M=64 near M=64 (rows ~342) and on BLOCK_M=128 near M=128 (rows ~683), so
+  BOTH 64->65 and 128->129 are cliffs. At K=32 the same M values give rows ~1366
+  and ~2731, both already in the BLOCK_M=128 band, so 64->65 is flat (+0.2%,
+  tiles unchanged at 32) and only 128->129 steps.
+* Adding one token per expert costs +53.6% at (K=8, M=128) and +67.5% at
+  (K=32, M=128). The cost of the step is close to the cost of the whole extra
+  tile row, as a tile-quantisation model predicts, and it is NOT amortised by the
+  other 128 tokens already resident.
+* The three flat points before each cliff (63, 64 and 127, 128) differ by well
+  under 1% -- 593.920/596.992 and 884.528/890.880 -- so the plateau really is
+  flat and the step really is a step, not a slope sampled coarsely.
+* All four steps above are PURE tile steps: BLOCK_SIZE_M, BLOCK_SIZE_N,
+  GROUP_SIZE_M, num_warps and num_stages are byte-identical on both sides of
+  every one of them (BM=64 GM=1 across K=8 64->65; BM=128 GM=1 across the other
+  three). The only thing that changes is the tile count. The selector's
+  GROUP_SIZE_M 1->16 flip is far away, at M=199 for both K (section 6), so it
+  contaminates none of these cells.
+* Clock is not the explanation either. Across K=8 128->129 the clock is
+  identical (1905/1905) while the time rises 53.6%; across K=8 64->65 it FALLS
+  only 30 MHz (1920->1890, -1.6%) against a +17.7% time rise; across K=32
+  128->129 the clock RISES (1860->1890) while the time rises 67.5%.
+
+--------------------------------------------------------------------------------
+8. HOW MUCH THE 420 W VENUE DIFFERS FROM THE 350 W rtx3090b VENUE
+--------------------------------------------------------------------------------
+This is the section the headline caveat points at. It compares THIS run against
+rtx3090bfused018_time.jsonl -- the existing 350 W rtx3090b main matrix, host
+<id> / machine <id>, 2026-09-04 -- restricted to qwen235b cells that exist in
+BOTH files with identical (K, A, dist=uniform, ratio=1.5, elocal=K). The dense
+grid and the main grid share the ladder points M in {1,4,16,64,256,1024,2048,4096},
+which yields 16 exactly-matched cells. cold.med in microseconds.
+
+  K     A          350W_us       420W_us     420/350    clk 350 / 420
+  8     8          385.024       382.976      0.9947     1800 / 1920
+  8     32         422.912       420.864      0.9952     1860 / 1920
+  8     128        450.608       447.488      0.9931     1845 / 1920
+  8     512        602.112       596.992      0.9915     1860 / 1920
+  8     2048      1588.224      1558.528      0.9813     1845 / 1890
+  8     8192      6077.056      5889.024      0.9691     1815 / 1875
+  8     16384    12092.416     11789.312      0.9749     1815 / 1860
+  8     32768    24225.504     23624.704      0.9752     1800 / 1860
+  32    32        1431.552      1430.528      0.9993     1755 / 1890
+  32    128       1460.224      1457.152      0.9979     1830 / 1890
+  32    512       1585.152      1585.152      1.0000     1830 / 1875
+  32    2048      2729.088      2692.096      0.9864     1845 / 1875
+  32    8192      6120.448      5993.584      0.9793     1800 / 1860
+  32    32768    24226.816     23629.824      0.9754     1770 / 1860
+  32    65536    48821.873     47532.560      0.9736     1785 / 1845
+  32    131072   98607.616     95674.881      0.9703     1755 / 1800
+
+  420W/350W cold-median ratio over the 16 matched cells:
+      min 0.9691   p25 0.9749   median 0.9839   p75 0.9947   max 1.0000
+      mean 0.9848
+
+Reading, offered as observation only:
+* The offset is small and structured, not a uniform scale. The launch-bound cells
+  (A <= 512) sit at 0.991-1.000 -- no gain, because those are CPU/launch bound and
+  a faster clock buys nothing. The large compute-bound cells sit at 0.969-0.975,
+  i.e. 2.5-3.1% faster, which tracks the ~3% clock difference at those cells
+  (1800-1875 here vs 1755-1815 there).
+* So the venue difference behaves exactly like a clock difference and touches
+  only the cells that are clock-limited. It does NOT move the tile/wave geometry:
+  BLOCK_SIZE_M, tiles and the cfg band edges are properties of the selector and
+  the shape, not of the power budget, and they are identical across the two runs
+  at every matched cell.
+* Consequence for the stated purpose of this leg (an out-of-sample test of the
+  calibrated model): the POSITIONS of the sawtooth cliffs -- which is what the
+  dense grid was cut to resolve -- are venue-independent. The HEIGHTS in absolute
+  microseconds carry the ~1.6-3% offset above. A consumer fitting cliff positions
+  can use this file as-is; a consumer comparing absolute microseconds against the
+  350 W rtx3090b files should apply, or at least declare, the offset.
+* I did NOT rescale anything. The file contains what the card did.
+
+--------------------------------------------------------------------------------
+9. TIMELINE
+--------------------------------------------------------------------------------
+UTC (2026-09-06)     Asia/Shanghai        event
+08:04:19             16:04:19             local md5 of both scripts verified against
+                                          the brief's expected values -- 2/2 match;
+                                          all 7 output names + the receipt name
+                                          verified ABSENT in ROOT/results/
+08:05:47             16:05:47             search 'machine_id=55917 rentable=true' -> 0
+                                          offers; broad verified-3090 survey run
+08:07:16             16:07:16             show user: credit before = 10.836455082376744
+08:07:21             16:07:21             create -> contract <id> (rental 1)
+08:07:20.874         16:07:20.874         instance <id> start_date (billing starts)
+08:07:2x             16:07:2x             watchdog 50042448 5400 armed; launcher 3104251,
+                                          REAL pid 3104253 (launcher+2, argv-located)
+08:11:41             16:11:41             50042448 running (~4.3 min boot)
+08:12:27             16:12:27             POWER GATE FAIL 300.00 W -> rotate
+08:13:09             16:13:09             destroy 50042448; confirmed absent;
+                                          watchdog 3104253 killed by exact PID
+08:14:03             16:14:03             create -> contract <id> (rental 2),
+                                          success:false, instance left "stopped"
+08:14:02.817         16:14:02.817         instance <id> start_date
+08:14:2x             16:14:2x             watchdog 50042964 5400 armed; launcher 3114714,
+                                          REAL pid 3114716 (launcher+2, argv-located)
+08:14:29             16:14:29             start instance -> "state change queued"
+08:16:43             16:16:43             start instance re-issued -> "starting"
+08:21:24             16:21:24             50042964 running
+08:21:56             16:21:56             POWER GATE FAIL 330.00 W -> rotate
+08:22:49             16:22:49             destroy 50042964; confirmed absent;
+                                          watchdog 3114716 killed by exact PID
+08:23:5x             16:23:5x             55917 re-checked: rentable=False (offline);
+                                          credit before rental 3 = 9.286520042376708
+08:24:04             16:24:04             create -> contract <id> (rental 3), success
+08:24:04.090         16:24:04.090         instance <id> start_date (billing starts)
+08:24:1x             16:24:1x             watchdog 50043698 5400 armed; launcher 3130827,
+                                          REAL pid 3130829 (launcher+2, argv-located)
+08:30:29             16:30:29             50043698 running (~6.4 min boot)
+08:30:4x             16:30:4x             attach ssh -> "SSH key already associated";
+                                          both SSH routes OK, direct route chosen
+08:30:51             16:30:51             hardware + POWER gate: 420.00 W -- PASS
+08:31:11             16:31:11             venv stack probe -- PASS
+08:31:4x             16:31:4x             2 scripts scp'd, md5 2/2 verified
+08:31:51             16:31:51             smoke gate launched
+08:32:22             16:32:22             smoke PASS (497.664 / 1918.976 us), ALL DONE,
+                                          PIPESTATUS 0, 0 CELLERR, 0 Traceback
+08:33:0x             16:33:0x             smoke_* deleted on the instance (per brief)
+08:33:05.149         16:33:05.149         soak probe started
+08:37:05.201         16:37:05.201         under-load nvidia-smi captured at t=240.05 s
+08:38:2x             16:38:2x             probe done -> RECOMMEND --soak-seconds 25
+08:38:42             16:38:42             DENSE SWEEP launched (soak 25)
+08:39:0x             16:39:0x             "SOAK 25.0s done clk=1905"; cells begin
+08:45:0x             16:45:0x             ALL DONE; PIPESTATUS 0; 249/2/0 rows;
+                                          1 banner; 0 CELLERR
+08:45:1x             16:45:1x             verified on the instance before any copy
+08:45:51-08:46:09    16:45:51-16:46:09    6 output files retrieved, md5 6/6
+                                          (the 7th, _kern.jsonl, is 0 bytes -- skipped)
+08:46:57             16:46:57             teardown checks: power still 420.00 W;
+                                          script md5 2/2 still equal to expected
+08:47:11             16:47:11             credit sampled while still running
+08:47:16             16:47:16             vastai destroy instance <id> -y
+08:47:2x             16:47:2x             destroy confirmed (id absent from show
+                                          instances); watchdog 3130829 killed by exact
+                                          PID after /proc/3130829/cmdline match
+                                          "watchdog_instance.sh <id> 5400"
+
+Instance lifetimes:  50042448  08:07:20.87 -> 08:13:09  =  348.1 s = 5.80 min
+                     50042964  08:14:02.82 -> 08:22:49  =  526.2 s = 8.77 min
+                     50043698  08:24:04.09 -> 08:47:16  = 1391.9 s = 23.20 min
+GPU time on measurement (rental 3 only): smoke 0.5 + probe 5.0 + sweep 6.4
+                                       = ~11.9 min.
+
+--------------------------------------------------------------------------------
+10. SSH ROUTE
+--------------------------------------------------------------------------------
+On the run venue (rental 3) both routes worked on the first attempt:
+  jump    ssh -i ~/.ssh/vast.ai -p <port> root@<ip>         -- OK
+  direct  ssh -i ~/.ssh/vast.ai -p <port> root@<ip>      -- OK (USED)
+The direct route was used for every command and every scp.
+`vastai attach ssh <id> "$(ssh-keygen -y -f ~/.ssh/vast.ai)"` returned
+{'success': False, 'msg': 'SSH key already associated with instance.'} on all
+three instances -- the key was already registered on the account, so the
+key-id-rejection fallback was never needed.
+No proxy: both the vastai API and SSH were reachable directly from this host.
+All long jobs were launched with setsid + nohup, stdin </dev/null and
+stdout/stderr into a file, then polled; ssh was given -n so a backgrounded remote
+job could not hold the channel open. Files were pulled ONE AT A TIME.
+  !! Observed twice on this account: an `ssh ... 'setsid nohup X & echo ...'`
+     invocation can fail to return even though X started correctly; the launcher
+     shell lingers on the remote side. Both times the job was verified running via
+     a fresh `ps -ef` and completed normally. Treat a hung launch-ssh as a reason
+     to CHECK, not as a reason to relaunch -- relaunching would have produced two
+     concurrent benchmark processes on one card.
+
+--------------------------------------------------------------------------------
+11. COST
+--------------------------------------------------------------------------------
+credit before   10.836455082376744   (08:07:16Z, before the first create)
+credit after    32.17075134237649    (08:47:2xZ, after the last destroy)
+  !! The credit delta is MEANINGLESS for this leg twice over: (a) sibling legs
+     (instances <id> / 50042422 / 50042588 / 50042880, plus the unrelated
+     8x3090 probe 50024001) were billing concurrently on this account throughout,
+     and (b) the account was topped up during the window -- the balance went UP.
+     Use the metered figures below.
+
+metered estimate, per instance = lifetime x dph_total as billed:
+    50042448   348.1 s = 0.0967 h  x $0.17444444/h  = $0.0169
+    50042964   526.2 s = 0.1462 h  x $0.18777778/h  = $0.0274
+    50043698  1391.9 s = 0.3866 h  x $0.20111111/h  = $0.0778
+    ------------------------------------------------------------
+    LEG TOTAL                                       = $0.1221
+Image bandwidth: the digest was NOT cached on any of the three machines, so each
+boot pulled the full image (4.3 / 7.4 / 6.4 min of the lifetimes above). vast.ai
+does not bill that separately; it shows up as boot time, which is the dominant
+term in the two aborted rentals' cost.
+Price cap $0.5/h -- highest billed rate was $0.2011/h. Spend cap $1.00 -- came in
+at $0.1221 against an expected ~$0.15. Rentals used: 3 of the permitted 3.
+
+--------------------------------------------------------------------------------
+12. OUTPUTS RETRIEVED  (md5 identical remote vs local, 6/6)
+--------------------------------------------------------------------------------
+  c07dc6b99954ab01b3ce17557b2beaf6  rtx3090bfused018_dense_time.jsonl   249 rows  190090 B
+  f86c35d5baa0de3819e0938147645341  rtx3090bfused018_dense_cfg.jsonl      2 rows    2807 B
+  74b258c5e0211dce7a0b2dab35b4098a  rtx3090b_dense_run.log              257 lines  23143 B
+  558bd83244e6c0e993b40d0d92689e7d  rtx3090b_dense_clock_settle.json               4104 B
+  031a6c2d2fbdf3d2787c200fbc6bf4cf  rtx3090b_dense_clock_settle.log                2947 B
+  52b2b9cbb464ecc631ba5c4f9fa85bbc  rtx3090b_dense_perf_under_load.txt             4771 B
+All written to <local>
+
+NOT RETRIEVED, deliberately:
+  rtx3090bfused018_dense_kern.jsonl -- exists on the instance but is 0 bytes
+      (md5 d41d8cd98f00b204e9800998ecf8427e, the empty-file hash). The dense
+      run_shape never calls the kernel-profiler path, so an empty kern file is
+      the expected outcome and the brief says "kern file empty or absent". The
+      name is left FREE in results/; no zero-byte stand-in was written.
+
+Retrieval was fail-closed: all seven target names were tested for existence
+BEFORE any scp and the fetch would have aborted had any been taken; each file's
+md5 was read on the instance before the copy and compared to the local md5 after.
+Files were pulled one at a time. Nothing was overwritten.
+
+Pre-existing rtx3090b files were left untouched and were verified present and
+unmodified after this leg: rtx3090bfused018_{time,cfg,kern}.jsonl,
+rtx3090bfused018_k64{,s}_{time,cfg,kern}.jsonl, rtx3090bfused018_tk6*_*.jsonl,
+rtx3090bfused018_tk8ctl_*.jsonl, rtx3090b_{run,k64_run,k64s_run,tk6_run,
+tk8ctl_run,tk6k64_run}.log, the four earlier clock_settle pairs, and
+RTX3090B_RECEIPT.txt / RTX3090B_K64_RECEIPT.txt / RTX3090B_TK6_RECEIPT.txt.
+
+--------------------------------------------------------------------------------
+13. WHAT A CONSUMER OF THIS FILE NEEDS TO DECIDE
+--------------------------------------------------------------------------------
+1. TAG. These files carry the rtx3090b prefix because that is what the brief
+   named. They were NOT taken on the rtx3090b venue and not at 350 W. If the tag
+   is meant to denote the venue rather than the card, they should be retagged
+   (e.g. rtx3090c) -- that is a rename, not a re-run; the data stands either way.
+   Section 8 quantifies the difference on 16 matched cells.
+2. WHAT TRANSFERS AS-IS. Cliff POSITIONS (in M, and in the rows->cfg band edges),
+   BLOCK_SIZE_M / tiles per cell, and the cfg band map are selector- and
+   shape-determined and are identical to the 350 W files at every matched cell.
+3. WHAT CARRIES AN OFFSET. Absolute cold/warm microseconds: this venue is ~1.6%
+   faster overall, 2.5-3.1% faster on the large compute-bound cells, 0-0.9%
+   faster on the launch-bound ones. Not applied to the data.
+4. THE SOAK IS SHORT. RECOMMEND was 25 s and was used verbatim as instructed, but
+   the card was still 15 MHz above its sustained clock when the matrix started
+   and drifted down through the K=8 block. If the consumer wants the cleanest
+   possible within-file clock stationarity, the K=32 half (median 1875, spread
+   1800-1890) is tighter than the K=8 half (median 1905, spread 1845-1935).
+5. NOTHING IS MISSING. 249/249 cells, 0 CELLERR, 0 Traceback, PIPESTATUS 0, both
+   announced point counts (131 / 118) matched, ALL DONE present exactly once.
+================================================================================
+
+JUDGEMENT NOTE (appended 2026-09-06 by the analysis session, not by the procurement agent)
+-------------------------------------------------------------------------------------------
+* Retagged rtx3090b -> rtx3090c: this run was captured on a 420 W factory-limit RTX 3090
+  (host <id> / machine <id>, Taiwan), not on the 350 W venue the rtx3090b tag denotes
+  (host <id>, offline at the time). Measured offset vs the rtx3090b main matrix on 16
+  matched qwen235b cells: cold-median ratio 0.969-1.000 (median 0.984), i.e. the 420 W card
+  is ~1.6% faster, up to 3% on large compute-bound cells. The dense cells are never pooled;
+  they feed the batch-efficiency figure only, where the model is the 350 W calibration.

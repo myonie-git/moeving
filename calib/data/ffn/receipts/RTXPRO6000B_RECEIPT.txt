@@ -1,0 +1,328 @@
+FUSED018 MAIN MATRIX + K=48/64 EXTENSION, ONE SESSION -- TAG rtxpro6000b
+=========================================================================
+Purpose: today's rtxpro6000*_k64 run executed at degraded clocks and cannot be
+pooled with the 2026-08-27 main matrix. This session re-captures BOTH the main
+matrix and the K64 extension back to back on one card that passed an explicit
+clock-health gate, under the new tag rtxpro6000b.
+
+All wall-clock timestamps are Asia/Shanghai (UTC+08:00) unless marked
+"instance-local". Instance-side stamps are UTC (UTC+08 = UTC + 8h).
+
+OUTCOME: 3 rentals used (the maximum allowed). Rentals 1 and 2 failed before any
+bench ran; rental 3 PASSED the health gate and produced the complete dataset.
+
+=========================================================================
+RENTAL 1 of 3 -- 49835135 -- FAILED TO PROVISION (no bench run)
+=========================================================================
+offer / host / machine   <id> / 81587 / 51732   (the preferred venue,
+                         same as the 2026-08-27 main campaign)
+geolocation              Bulgaria, BG
+price                    dph_total $1.42611/h ; verified ; reliability2 0.9992271
+create                   15:53:5x -- API returned {"new_contract": 49835135,
+                         "success": false} yet the instance WAS created and did
+                         begin billing, so it was treated as live and watchdogged.
+watchdog                 PID 3592052, 3000 s budget
+failure mode             stayed "loading" for 26+ minutes with an EMPTY status_msg
+                         the entire time and direct_port never assigned (-1).
+                         By contrast the earlier successful pull on this exact
+                         machine showed continuous layer-by-layer progress, and
+                         the image was already cached on this machine from a run
+                         30 minutes earlier, so it should have started quickly.
+                         Judged wedged at the 25-minute abort rule.
+HEALTH GATE              NOT REACHED -- no probe was run, no bench was run.
+destroy                  16:20:46, confirmed absent from show instances
+watchdog teardown        PID 3592052 killed by exact PID after the destroy
+lifetime / cost          ~26.9 min = 0.4483 h * $1.42611/h  ~= $0.639
+
+=========================================================================
+RENTAL 2 of 3 -- 49837432 -- HEALTH GATE FAIL (no bench run)
+=========================================================================
+offer / host / machine   <id> / 70142 / 39081
+geolocation              Maryland, US
+price                    dph_total $1.60230/h ; verified ; reliability2 0.99914
+                         gpu_max_power 600.0 W
+rationale                machine <id> had just failed to provision, so per the
+                         brief's allowance ("any other verified host with the same
+                         card is acceptable") this rotated to the highest-
+                         reliability 600 W offer available.
+watchdog                 PID 3632262, 3000 s budget
+boot                     4.3 min pull, running at 16:26:25
+CARD IDENTITY            NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+                         97887 MiB, cc 12.0, 188 SM, 600 W limit -- correct card
+driver                   580.126.09   cpu AMD EPYC 9654 96-Core   nproc 192
+stack                    torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0 -- correct
+scripts                  all three md5-verified local == remote (values below)
+probe result             {"settle_s": 228.7, "steady_mhz": 577.0, "peak_mhz": 667.0,
+                          "steady_over_peak": 0.865, "final_temp_c": 36.0,
+                          "final_power_w": 600.02}
+                         RECOMMEND --soak-seconds 353
+HEALTH GATE              **FAIL** -- steady_mhz 577.0 < 2100 threshold
+                         (08-27 reference on host <id>: 2220 MHz at 550 W)
+under-load event reasons (captured at t=240 s while the probe heater ran;
+                         /workspace/results/rtxpro6000b_perf_under_load.txt)
+                             Idle                       : Not Active
+                             Applications Clocks Setting: Not Active
+                             SW Power Cap               : ACTIVE
+                             HW Slowdown                : Not Active
+                               HW Thermal Slowdown      : Not Active
+                               HW Power Brake Slowdown  : Not Active
+                             Sync Boost                 : Not Active
+                             SW Thermal Slowdown        : Not Active
+                             Display Clock Setting      : Not Active
+                         sampled line: 577 MHz, 600.0 W, 36 C, 100 % util
+interpretation (factual) The card drew essentially its full 600 W cap while
+                         sustaining only 577 MHz at 36 C. SW Power Cap was the
+                         only active event reason; every thermal slowdown was
+                         inactive, so this was NOT a thermal limit. nvidia-smi
+                         showed no other process on the GPU (only my own PID).
+                         Peak observed was 667 MHz -- the card never left a very
+                         low clock band at any point in the 300 s probe.
+benches                  NOT RUN, per the health-gate procedure
+destroy                  16:34:16, confirmed absent
+watchdog teardown        PID 3632262 killed by exact PID after the destroy
+lifetime / cost          ~12.4 min = 0.2067 h * $1.60230/h  ~= $0.331
+cooldown                 10-minute wait observed (16:34 -> 16:45) before rental 3
+failed-gate artifacts    kept out of the results/ namespace on purpose; copies of
+                         this rental's probe + perf files are in the session
+                         scratchpad only, so the rtxpro6000b_* target names hold
+                         the PASSING run's data exclusively.
+
+=========================================================================
+RENTAL 3 of 3 -- 49839248 -- HEALTH GATE PASS, FULL DATASET CAPTURED
+=========================================================================
+offer / host / machine   <id> / 43425 / 13996
+geolocation              Japan, JP
+price                    dph_base $1.8333/h ; dph_total $1.86760/h (offer)
+                         verified ; reliability2 0.99860 ; gpu_max_power 600.0 W
+                         gpu_frac 1.00  <-- whole dedicated machine
+selection rationale      Both prior failures were on shared cards (rental 1 was
+                         gpu_frac 0.143, i.e. 1 of 7 GPUs). gpu_frac 1.00 means no
+                         co-tenant can compete for the machine's power/cooling
+                         budget, which is the failure axis both earlier attempts
+                         hit. Chosen as the last of three permitted rentals.
+blacklist check          hosts 125728 / 580011 / 214845 avoided
+watchdog                 PID 3699083 (3000 s) at create; REPLACED at 17:05:03 by
+                         PID 3727586 (2700 s) because the original would have
+                         fired at 17:36:50, inside the ~30 min of benching still
+                         to run. Only one watchdog was live at a time; the old PID
+                         was killed by exact PID before the new one was launched.
+boot                     5.6 min pull, running at 16:52:27
+
+CARD IDENTITY -- CONFIRMED
+  nvidia-smi   NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               97887 MiB, compute_cap 12.0, power limit 600.00 W
+               (Min 150.00 W / Max 600.00 W / Default 600.00 W)
+  torch        NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+               188 SMs, cc12.0, 97249 MiB, smem/block_optin 101376 B
+  => intended GB202 card: cc 12.0 + ~97 GB + 188 SM.
+     NOT "RTX 6000Ada" (cc 8.9 / 48 GB), NOT "Q RTX 6000" (Turing).
+  driver       595.71.05  (nvidia-smi "CUDA Version: 13.2")
+  cpu_name     AMD EPYC 7702P 64-Core Processor   (nproc 128)
+  idle state   34 C, 23 W / 600 W, P8, 1 MiB used, no other processes
+  idle perf    /workspace/results/rtxpro6000b_perf_idle.txt (89 lines);
+               at idle ALL Clocks Event Reasons were "Not Active".
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before any bench)
+  NVIDIA RTX PRO 6000 Blackwell Workstation Edition 188 cc12.0 97249 101376
+  2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 188 SMs -- all as required.
+
+SCRIPTS (md5; local == remote on every rental; none edited)
+  bench_fused018.py       expected/local/remote 7c4715d04de7c49c34060fe7cc857311
+  bench_fused018_k64.py   expected/local/remote a4e7bbac242c97bfd6f0da8ba7779445
+  probe_clock_settle.py   expected/local/remote 1cd034b280aa5e57de6248588f0ff270
+
+SOAK CALIBRATION + HEALTH GATE
+  command
+    /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+        --out /workspace/results/rtxpro6000b_clock_settle.json \
+        2>&1 | tee /workspace/results/rtxpro6000b_clock_settle.log
+  result
+    {"settle_s": 275.7, "steady_mhz": 2115.0, "peak_mhz": 2302.0,
+     "steady_over_peak": 0.919, "final_temp_c": 78.0, "final_power_w": 583.51}
+    RECOMMEND --soak-seconds 423
+  HEALTH GATE  **PASS** -- steady_mhz 2115.0 >= 2100 threshold
+  SOAK USED    423, the probe's printed RECOMMEND, used verbatim for BOTH benches.
+               Note this is the identical value the 08-27 campaign derived (423),
+               and settle_s 275.7 here vs 275.7 on 08-27 -- the settle profile
+               reproduced almost exactly on a healthy card.
+  under-load event reasons (captured at t=240 s while the probe heater ran)
+      Idle                        : Not Active
+      Applications Clocks Setting : Not Active
+      SW Power Cap                : ACTIVE
+      HW Slowdown                 : Not Active
+        HW Thermal Slowdown       : Not Active
+        HW Power Brake Slowdown   : Not Active
+      Sync Boost                  : Not Active
+      SW Thermal Slowdown         : Not Active
+      Display Clock Setting       : Not Active
+      sampled line: 2115 MHz, 599.98 W, 88 C, 100 % util
+  reading      SW Power Cap active at 2115 MHz / 600 W / 88 C is the expected
+               steady state for a 600 W card at full load: the card is delivering
+               its full power budget and converting it into a high clock. This is
+               the same event-reason signature as rental 2, but at 2115 MHz
+               instead of 577 MHz -- the event reason alone does not distinguish
+               healthy from degraded; the clock does.
+
+BENCHES (run back to back inside the one session, same soak, same card)
+  a) cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018.py \
+       --out-prefix /workspace/results/rtxpro6000bfused018 --soak-seconds 423 \
+       2>&1 | tee /workspace/results/rtxpro6000b_run.log
+     exit 0 ; 765 time / 20 cfg / 50 kern rows ; 5 banners ; ALL DONE ; 0 CELLERR
+     META soak_s 423.0 ; "SOAK 423.0s done clk=2115"
+     start 17:05:28  ->  765 rows at 17:17:09
+  b) /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+       --out-prefix /workspace/results/rtxpro6000bfused018_k64 --soak-seconds 423 \
+       2>&1 | tee /workspace/results/rtxpro6000b_k64_run.log
+     exit 0 ; 135 time / 15 cfg / 10 kern rows ; 5 banners ; ALL DONE ; 0 CELLERR
+     META soak_s 423.0 ; "SOAK 423.0s done clk=2115"
+     start ~17:17  ->  complete 17:25:58
+  --max-a left at its 131072 default in the K64 bench; no knob lowered anywhere.
+  CELLERR taxonomy: EMPTY for both runs -- zero occurrences of any kind.
+
+CLOCK DISTRIBUTIONS (clock_khz field; torch.cuda.clock_rate returns MHz)
+  rtxpro6000b MAIN      n=765  min 1875  median 2565  max 2842
+  rtxpro6000b K64       n=135  min 2085  median 2587  max 2797
+  for context, same field on the other datasets in results/:
+  08-27 MAIN matrix     n=765  min 1995  median 2617  max 2805
+  degraded K64 (15:36)  n=135  min 1860  median 2392  max 2850
+  => the new pair sits close to the 08-27 main matrix (median 2565/2587 vs 2617),
+     whereas the degraded K64 run sits ~9 % lower in median. Reported as measured;
+     the pooling decision is the orchestrator's.
+
+TWIN COMPARISON, K=16 A=4096, grid vs resident (computed in-session)
+  From rtxpro6000bfused018_time.jsonl (resident here is E_local=32):
+    shape      grid cold us (clk)     resident e32 cold us (clk)   ratio
+    qwen235b     913.50  (2835)          922.56  (2145)           1.0099
+    qwen30b      319.46  (2602)          321.42  (2505)           1.0062
+    dsv4flash   1114.08  (2602)         1111.07  (2355)           0.9973
+    dsv4pro     2710.54  (2707)         2735.09  (2212)           1.0091
+    ds671b      1911.10  (2677)         1913.86  (2310)           1.0014
+  From rtxpro6000bfused018_k64_time.jsonl (resident at E_local 48 and 64):
+    shape      exp       K elocal    cold us    warm us   clk
+    ds671b     resident 16     48   1905.87    1888.58   2415
+    ds671b     resident 16     64   1915.79    1893.10   2295
+    dsv4flash  resident 16     48   1099.36    1090.21   2437
+    dsv4flash  resident 16     64   1104.93    1095.18   2580
+    dsv4pro    resident 16     48   2735.90    2714.26   2250
+    dsv4pro    resident 16     64   2745.15    2718.50   2205
+    qwen235b   resident 16     48    919.50     894.05   2445
+    qwen235b   resident 16     64    921.60     897.52   2535
+    qwen30b    resident 16     48    321.57     381.36   2572
+    qwen30b    resident 16     64    321.74     382.61   2595
+  Cross-run check on the same cell (qwen235b, K=16, A=4096, resident):
+    rtxpro6000b (healthy)  e48  919.50 us @ 2445 MHz ; e64  921.60 us @ 2535 MHz
+    degraded run (15:36)   e48  963.65 us @ 2362 MHz ; e64  969.25 us @ 2452 MHz
+
+QUICK-LOOK, K64 grid at B=1 and B=4 (A = K*B), cold/warm medians
+  shape      K  B     A     cold us     warm us   clk
+  qwen235b  48  1    48     1168.32     1130.66   2797
+  qwen235b  48  4   192     1209.30     1174.85   2797
+  qwen235b  64  1    64     1547.26     1494.70   2625
+  qwen235b  64  4   256     1579.81     1537.22   2625
+  ds671b    48  1    48     2681.79     2622.50   2415
+  ds671b    48  4   192     2761.04     2697.10   2775
+  ds671b    64  1    64     3517.47     3458.77   2302
+  ds671b    64  4   256     3604.48     3542.69   2775
+
+QUICK-LOOK, K64 qwen235b resident (A=4096)
+   K  elocal     cold us     warm us   clk
+   8      48      860.06      854.00   2445
+  16      48      919.50      894.05   2445
+  32      48     1208.34     1176.96   2475
+   8      64      865.14      858.70   2475
+  16      64      921.60      897.52   2535
+  32      64     1208.35     1175.46   2535
+  48      64     1590.27     1557.26   2670
+
+SSH ROUTE (rental 3)
+  Both the jump host (ssh4.vast.ai:<port>) and the direct route
+  (<ip>:<port>) initially returned "Permission denied (publickey)".
+  `vastai attach ssh <ID> "<pubkey>"` first returned
+  {'success': False, 'msg': 'SSH key already associated with instance.'}, so a
+  detach then re-attach cycle was used:
+      vastai detach ssh 49839248 1090181
+      vastai attach ssh 49839248 "$(cat ~/.ssh/vast.ai.pub)"
+  After that BOTH routes worked, with roughly 20 s of propagation delay (try 1 at
+  16:54:44 still refused, try 2 at 16:55:08 succeeded on both).
+  Route used for all work: DIRECT (<ip>:<port>).
+  Note: this CLI build's `attach ssh` needs the literal public key, not the key id.
+  No proxy was needed at any point; the vastai API was reachable directly.
+
+TIMELINE (Asia/Shanghai, 2026-09-04)
+  15:52:34  show instances -> 1 pre-existing (49834349, RTX 3090, Nevada). Not
+            mine; never touched. Its watchdog PID 3574377 was never signalled.
+  15:53:25  credit before recorded (session baseline)
+  15:53:5x  RENTAL 1 create -> 49835135 (success:false but instance live)
+  15:54:03  watchdog PID 3592052 armed
+  15:54-16:19  stuck "loading", status_msg empty throughout
+  16:20:46  RENTAL 1 destroyed (25-min abort rule), watchdog killed by PID
+  16:21:48  credit sampled
+  16:21:5x  RENTAL 2 create -> 49837432
+  16:22:10  watchdog PID 3632262 armed
+  16:26:25  running; identity + stack verified; idle perf captured
+  16:29:33  probe start; t=240 under-load capture fired at ~16:32
+  16:33:21  probe done -> steady 577 MHz -> HEALTH GATE FAIL
+  16:34:16  RENTAL 2 destroyed, watchdog killed by PID
+  16:34-16:45  mandated 10-minute cooldown
+  16:45:36  credit sampled
+  16:45:5x  RENTAL 3 create -> 49839248
+  16:46:50  watchdog PID 3699083 armed
+  16:52:27  running
+  16:54-16:55  ssh key detach/re-attach, both routes up
+  16:58:02  identity + stack verified (instance-local 08:58:02 UTC)
+  16:58:5x  probe start; t=240 under-load capture fired at ~17:02
+  17:04:08  probe done -> steady 2115 MHz -> HEALTH GATE PASS
+  17:05:03  watchdog swapped: PID 3699083 killed, PID 3727586 (2700 s) armed
+  17:05:28  main bench start
+  17:17:09  main bench 765 rows; K64 bench begins its own 423 s soak
+  17:25:58  K64 bench complete (BOTH_DONE)
+  17:26-17:27  on-instance verification + in-session twin analysis
+  17:28:21  credit sampled while still running
+  17:28:30  RENTAL 3 destroyed; confirmed absent (0 instances remaining)
+  17:29:0x  watchdog PID 3727586 killed by exact PID; no watchdogs remain
+  17:29:04  credit after recorded
+
+COST -- per instance from metered rate and lifetime (NOT the account delta)
+  rental 1  49835135  0.4483 h * $1.42611/h  =  $0.639
+  rental 2  49837432  0.2067 h * $1.60230/h  =  $0.331
+  rental 3  49839248  0.7100 h * $1.86760/h  =  $1.326
+  session total                              =  $2.296   (cap $4.00, not exceeded)
+  Expected was ~$1; the overage is entirely the two failed rentals ($0.970),
+  neither of which produced a bench.
+  For reference only, the account-wide credit delta over the same window was
+  24.963770351477194 -> 23.1793050210768 = $1.7845, which is NOT this session's
+  cost: the RTX 3090 sibling leg (49834349) was billing concurrently until 16:34,
+  and vast bills on its own settlement cadence. The metered figures above are the
+  ones to use.
+
+OUTPUTS RETRIEVED (md5 identical remote vs local, all 12)
+  3c7821f1263f0bf372532e06b300f948  rtxpro6000bfused018_time.jsonl      765 rows
+  a2b339e585594aaaba9089d8b8614f3f  rtxpro6000bfused018_cfg.jsonl        20 rows
+  aaa2620637ce196856873c329da68018  rtxpro6000bfused018_kern.jsonl       50 rows
+  3cc4887c6108b87491e0b95e6f9ebaee  rtxpro6000bfused018_k64_time.jsonl  135 rows
+  5e97275a740df5640e82329fa20317aa  rtxpro6000bfused018_k64_cfg.jsonl    15 rows
+  0d5ca415f247c0591acb8cd61bd0e330  rtxpro6000bfused018_k64_kern.jsonl   10 rows
+  c16af19461a861eb476839a0b02eaa6f  rtxpro6000b_run.log
+  dc78c24694ac3276a044b0f1f0af0e09  rtxpro6000b_k64_run.log
+  bab46efcb057677f8de0af93886a9c05  rtxpro6000b_clock_settle.json
+  0e15482be0465e238e5169693268cf8c  rtxpro6000b_clock_settle.log
+  10de06efe682fd7c31d091762fbb4be2  rtxpro6000b_perf_idle.txt
+  53ceb2afd3ba41b712d73c3ad4be01b5  rtxpro6000b_perf_under_load.txt
+  All twelve target names were verified ABSENT immediately before the scp.
+  Directory went from 193 to 205 files (+12, nothing overwritten).
+  Pre-existing datasets confirmed intact afterwards:
+    rtxpro6000fused018_k64_time.jsonl  9fbbfe0bd0a6efce7e32d67761758974 (today's
+      degraded K64, untouched)
+    rtxpro6000fused018_time.jsonl      still dated 8月 28 (08-27 main, untouched)
+
+NOTES
+  * 3 rentals used of the 3 permitted. Two produced no bench data.
+  * The pre-existing RTX 3090 instance <id> and its watchdog PID 3574377 were
+    never touched; that leg ended on its own during this session.
+  * Every watchdog was killed by exact PID after its instance was confirmed
+    destroyed; no pkill-by-name was ever used.
+  * Docker credentials were composed inside a python subprocess for all three
+    creates; the token appears in no output, log, or file.
+  * Both benches ran on the SAME card in the SAME session at the SAME soak (423),
+    which was the point of the exercise.

@@ -1,0 +1,56 @@
+{
+ "schema": "moeving-ffn-scope-v1",
+ "aliases": {
+  "hy3": "qwen235b"
+ },
+ "cards": {
+  "a100": {
+   "data_tag": "a100",
+   "calibrated": {
+    "k_max": 64,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "raised 32->64 on 2026-09-04 by the k64 campaign (results/a100fused018_k64_*): grid K=48/64 fit median 1.6-3.4%, replica-slot (resident) holdout median 4.5% / max 10%, ragged at >=50% near-empty tiles over-predicted +8-16% (documented boundary: tile-fill effect)"
+   }
+  },
+  "h100": {
+   "data_tag": "h100",
+   "calibrated": {
+    "k_max": 32,
+    "sum_tokens_max": 131072,
+    "k_max_note": "k64 data measured (results/h100fused018_k64_*) and pooled into the fit, but k_max deliberately KEPT at 32: replica-slot (resident) holdout on H100 is median 11-15% / max 41% because the E>=32 selector band (GROUP_SIZE_M=1) mixes tile-fill regimes the formula cannot separate (see handover 20260904). Raise only after a tile-fill term is approved."
+   }
+  },
+  "rtx3090": {
+   "data_tag": "rtx3090b",
+   "calibrated": {
+    "k_max": 64,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "raised 32->64 on 2026-09-04. Representative 3090 = stock-350W dedicated venue (host <id>, data tag rtx3090b; the 250W-capped rtx3090 data is archived: -9.6% median cell-by-cell). Same-session main+K64 pair (rtx3090bfused018_* + _k64s_*; separate-session _k64_ agrees to 0.06% median): K=48/64 grid median 0.6-3.0%, ragged (skewed split) holdout signed -4..+4%, replica-slot (resident) holdout 0.2-4.0%, empty-slot cost 0.25% median, no missing-tau bands. Known pessimistic bias: B=1 (one row per expert) cells at K=48/64 over-predicted +10..+19% (BM16/BN64 small-M band). Handover 20260904-1359 s9.8."
+   }
+  },
+  "rtx5090": {
+   "data_tag": "rtx5090",
+   "calibrated": {
+    "k_max": 64,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "raised 32->64 on 2026-09-04 by the k64 campaign (rtx5090fused018_k64_* for 4 shapes + rtx5090fused018_k64q30b_* for qwen30b, re-measured on an exclusive-CPU host after a host-CPU launch-floor artifact; pool manifest results/rtx5090fused018_pool.json): K=48/64 grid median 1.2-3.0%, ragged holdout +1..+9% (pessimistic), replica-slot (resident) holdout 5.2-8.8% (pessimistic), empty-slot cost 1.6% median, no missing-tau bands. Handover 20260904-1359 s9.4."
+   }
+  },
+  "rtxpro6000": {
+   "data_tag": "rtxpro6000b",
+   "calibrated": {
+    "k_max": 32,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "K=48/64 calibration IS shipped in this profile (data tag rtxpro6000b: same-session main+K64 pair on a dedicated host <id> at a healthy 2115 MHz steady clock; floor anchors to K=64, all bands present, no missing-tau bands; empty-slot cost 0.77% median; resident holdout 3.8-8.4% median) but k_max is deliberately KEPT at 32 (fail-closed): the ragged (skewed-split) holdout at K=48/64 is OPTIMISTIC by -14..-21% on qwen235b/dsv4flash/ds671b (K<=32: within +/-3%), a max(wave, floor) formula boundary on this 188-SM card where the wave term drops below the weight-read floor and the skew penalty (+20% for extreme splits) goes unmodelled. To evaluate K>32 on this card, set k_max to 64 here (one-line change) and state that bias; see handover 20260904-1359 s9.9."
+   }
+  },
+  "b200": {
+   "data_tag": "b200",
+   "calibrated": {
+    "k_max": 64,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "calibrated 2026-09-06 in one session on host <id> (Virginia, shared machine gpu_frac 0.125, Xeon 8592+; steady 1575 MHz at the 1000 W cap): main matrix + K=48/64 extension + top-k 6 shapes + dense sweep, 1773 cells, 0 CELLERR (B200_RECEIPT.txt). k_max 64 by the same rule as A100/5090: K=48/64 grid fit median 1.6-4.2%, replica-slot (resident) holdout 3.5-8.4% median (all pessimistic, worst +15%), skewed-split holdout +11..+17% (pessimistic), empty-slot cost 0.5% median, no missing-tau bands; floor(64) sits 6-11% above linear extrapolation on the large shapes, so the measured anchors matter. Handover 20260906-2049-fused018-b200-leg.md."
+   }
+  }
+ }
+}

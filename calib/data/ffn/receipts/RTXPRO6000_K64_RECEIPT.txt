@@ -1,0 +1,251 @@
+FUSED018 K=48/64 EXTENSION -- RTX PRO 6000 BLACKWELL PROCUREMENT & RUN RECEIPT
+=============================================================================
+All wall-clock timestamps below are Asia/Shanghai (UTC+08:00) unless the line
+says "instance-local". The rented box ran on UTC; instance-side stamps are
+therefore UTC and are annotated as such (UTC+08 = UTC + 8h).
+NOTE: the instance clock ran ~80 s behind the local cbicr-21 clock during this
+rental (local 15:33:21 vs instance 07:31:58 UTC = 15:31:58 +08). Both series are
+reported as observed; no attempt was made to reconcile them.
+
+RENTAL
+------
+provider              vast.ai
+offer id              <id>
+instance / contract   <id>
+machine_id            <id>
+host_id               <id>
+SAME VENUE AS MAIN?   YES -- host <id> / machine <id>, identical to the
+                      2026-08-27 PRO 6000 main campaign. Pools cleanly on venue.
+                      This was the only rentable offer on host <id> at search
+                      time and it satisfied every filter, so no fallback was used.
+geolocation           Bulgaria, BG
+verification flag     verified   (vast field `verification` = "verified")
+reliability2          0.9992271
+price                 dph_base   $1.33333/h  (GPU)
+                      storage    $0.668/mo-equivalent line item
+                      dph_total  $1.42611/h  (as billed while running)
+                      cap was $2.5/h -- not exceeded
+image                 myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+disk requested        100 GB   (overlay showed 100G, 1% used)
+onstart-cmd           mkdir -p /workspace/results
+blacklist check       hosts 125728 / 580011 / 214845 avoided (host is 81587)
+
+HARDWARE  -- CARD IDENTITY CONFIRMED
+------------------------------------
+GPU (nvidia-smi)      NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+                      97887 MiB, compute_cap 12.0, ECC Off, MIG N/A
+GPU (torch)           NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+                      188 SMs, cc12.0, 97250 MiB, smem/block_optin 101376 B
+=> This is the intended GB202 card: cc 12.0 + ~97 GB + 188 SM.
+   NOT "RTX 6000Ada" (cc 8.9 / 48 GB) and NOT "Q RTX 6000" (Turing).
+   vast listed it as "RTX PRO 6000 WS" (workstation variant).
+driver                590.44.01   (nvidia-smi "CUDA Version: 13.1"; vast cuda_max_good 13.1)
+POWER LIMIT           Current 600.00 W / Requested 600.00 W / Default 600.00 W
+                      Min 150.00 W / Max 600.00 W
+GPU idle at boot      29 C, 14 W / 600 W, P8, 1 MiB used, no other processes
+GPU idle after run    36 C, 14.89 W, 180 MHz
+cpu_name              AMD EPYC 9534 64-Core Processor
+cpu cores visible     256 (nproc)  /  vast cpu_cores_effective 36.57
+cpu_ram (host)        1547789 MB
+gpu_frac              0.1428 (1 of 7 GPUs on the machine)
+mobo / os             GENOA2D24G-2L / Ubuntu 22.04
+disk_bw / inet        4573.0 MB/s  /  7871.3 Mbps down, 1975.9 Mbps up
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before the run)
+---------------------------------------------------------------
+  NVIDIA RTX PRO 6000 Blackwell Workstation Edition 188 cc12.0 97250 101376
+  2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 188 SMs -- all as required.
+META line emitted by the bench:
+  {"device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition", "sm": 188,
+   "torch": "2.10.0+cu128", "cuda": "12.8", "vllm": "0.18.0", "soak_s": 160.0,
+   "heat_every": 4, "heat_iters": 4}
+
+SCRIPTS (md5, local vs remote -- both MATCH the briefed expected values)
+------------------------------------------------------------------------
+bench_fused018_k64.py    expected a4e7bbac242c97bfd6f0da8ba7779445
+                         local    a4e7bbac242c97bfd6f0da8ba7779445
+                         remote   a4e7bbac242c97bfd6f0da8ba7779445   MATCH
+probe_clock_settle.py    expected 1cd034b280aa5e57de6248588f0ff270
+                         local    1cd034b280aa5e57de6248588f0ff270
+                         remote   1cd034b280aa5e57de6248588f0ff270   MATCH
+Neither file was edited.
+
+SOAK CALIBRATION
+----------------
+command
+  /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+      --out /workspace/results/rtxpro6000_k64_clock_settle.json \
+      2>&1 | tee /workspace/results/rtxpro6000_k64_clock_settle.log
+result  {"settle_s": 100.3, "steady_mhz": 1897.0, "peak_mhz": 2280.0,
+         "steady_over_peak": 0.832, "final_temp_c": 70.0, "final_power_w": 500.0}
+        RECOMMEND --soak-seconds 160
+SOAK USED             160   (the probe's printed RECOMMEND, used verbatim)
+bench SOAK line       "SOAK 160.0s done clk=1927"
+
+  COMPARISON WITH THE 2026-08-27 MAIN CAMPAIGN ON THE SAME HOST/MACHINE
+  (results/rtxpro6000_clock_settle.log), reported as an observation only:
+      2026-08-27:  settle_s 275.7, steady 2220.0 MHz, peak 2475.0 MHz,
+                   steady/peak 0.897, 71 C, 550 W  -> RECOMMEND 423
+      2026-09-04:  settle_s 100.3, steady 1897.0 MHz, peak 2280.0 MHz,
+                   steady/peak 0.832, 70 C, 500 W  -> RECOMMEND 160
+  Same host <id> / machine <id>, but this rental settled sooner and to a
+  lower steady clock (1897 vs 2220 MHz, -14.5%) at a lower steady power
+  (500 vs 550 W). The machine hosts 7 GPUs (gpu_frac 0.1428) and the slot /
+  neighbour load was not controlled. Flagged for the pooling decision; no
+  judgement made here.
+
+BENCH
+-----
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+      --out-prefix /workspace/results/rtxpro6000fused018_k64 --soak-seconds 160 \
+      2>&1 | tee /workspace/results/rtxpro6000_k64_run.log
+  (--max-a left at its default 131072; no knob was lowered)
+exit code             0
+shape banners         5 of 5 (qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b)
+ALL DONE              present
+CELLERR               0 occurrences -- no error taxonomy to report
+clock_khz field       n=135, min 1860, max 2850, median 2392
+                      (field is named clock_khz but torch.cuda.clock_rate returns
+                       MHz, so these are MHz)
+
+SSH ROUTE
+---------
+jump host             ssh7.vast.ai:<port> -- REJECTED the key ("Permission denied
+                      (publickey)") on every attempt, before and after re-attach.
+key repair            `vastai detach ssh 49832038 1090181` succeeded, but this CLI
+                      build's `attach ssh` requires the literal public key, not the
+                      key id (it errors "Are you sure that's an SSH public key?").
+                      Re-attached with:
+                        vastai attach ssh 49832038 "$(cat ~/.ssh/vast.ai.pub)"
+                      -> {'success': True, 'msg': 'SSH key added to instance.',
+                          key id 1090181}
+                      The jump host still refused afterwards.
+route used            DIRECT route, worked first try and for every subsequent
+                      command and scp:  root@<ip> : 58037
+proxy                 none; SSH direct throughout. vastai API also reachable direct.
+                      nc/ProxyCommand fallback was not needed.
+
+TIMELINE (Asia/Shanghai, 2026-09-04)
+------------------------------------
+15:07:27  vastai show instances --raw -> 1 pre-existing instance (49831071,
+          H100 SXM, Japan, host <id>). NOT mine to touch; never touched.
+15:08:29  credit before recorded
+15:08:5x  venue search: 'host_id=81587 rentable=true' returned exactly 1 offer,
+          49533003, RTX PRO 6000 WS, machine <id> -- the preferred venue.
+          All filters satisfied (verified, reliability 0.99923, $1.338/h < $2.5,
+          gpu_ram 97887 >= 90 GB, disk 157 GB >= 100). Taken immediately; no
+          polling loop and no fallback host was needed.
+15:08:5x  create instance -> contract <id>
+15:09:0x  watchdog_instance.sh <id> 5400 launched (PID 3512449; 3512448 was
+          the setsid wrapper). Max exposure 5400 s * $1.42611/h = $2.14.
+15:09:26  status loading, pulling image
+15:09:40  loading '0aa0d559d421: Pull complete'
+15:10:27  loading 'd1ed2b4b663f: Pull complete'
+15:12:02  loading '0fa4c93a052e: Download complete'
+15:13:52  loading '234e9bdf2513: Download complete'
+15:16:20  loading -- apt stage inside image build
+15:18:04  loading '#11 exporting layers 3.8s done'
+15:18:22  status running -- image pull + setup took ~9.4 min (inside the 25 min
+          abort rule; status_msg advanced continuously, never wedged)
+15:19-15:22  ssh key rejection on the jump host, detach/attach repair, then the
+          direct route connected (instance-local 07:24 UTC)
+15:24:22  nvidia-smi + power limit + lscpu captured (instance-local 07:24:22 UTC)
+15:24:5x  torch/vLLM/triton verification PASS
+15:25:0x  both scripts scp'd to /workspace/, md5 verified identical
+15:25:33  soak probe start (instance-local 07:25:33 UTC)
+15:30:54  soak probe done, PROBE_EXIT=0, RECOMMEND --soak-seconds 160
+15:31:58  bench start (instance-local 07:31:58 UTC)
+15:36:49  BENCH_EXIT=0 observed; ALL DONE, 135 rows
+15:37:0x  on-instance verification: 135 / 15 / 10 rows, 0 CELLERR, 5 banners
+15:37:3x  quick-look computed on the instance
+15:38:2x  scp back to results/, md5 verified on all 6 files
+15:38:56  credit sampled while still running: 25.219145300477123
+15:39:5x  receipt written
+15:40:27  vastai destroy instance <id> -y -> "destroying instance <id>."
+15:40:4x  confirmed gone (show instances no longer lists 49832038)
+15:41:0x  watchdog killed by exact PID 3512449 (argv verified as
+          'watchdog_instance.sh <id> 5400' before the kill; the other
+          watchdog PID 3512703 belongs to sibling 49832053 and was left alone).
+          No watchdog for 49832038 remains.
+15:41:22  credit after recorded
+Total instance lifetime: ~31.5 min (15:08:5x create -> 15:40:27 destroy), of
+which ~9.4 min was image pull/setup and ~5.3 min was the soak probe. The bench
+itself (soak 160 s + 5 shapes) ran 15:31:58 -> 15:36:4x, ~4.9 min.
+
+CREDIT
+------
+credit before   26.40646311047692   (2026-09-04 15:08:29)
+credit during   25.219145300477123  (2026-09-04 15:38:56, still running)
+credit after    25.126705770477088  (2026-09-04 15:41:22, after destroy)
+account delta   1.2797573399998328  -> $1.2798
+
+  IMPORTANT: that delta is ACCOUNT-WIDE and is NOT this instance's cost alone.
+  Sibling legs on other cards were billing against the same account for the
+  whole window: instance <id> (H100 SXM, Japan) was running at my start
+  snapshot, and instance <id> (RTX 5090, Germany) appeared during the run.
+  Neither was created or touched by me.
+
+  This instance's own cost, computed from its metered rate and lifetime:
+      lifetime  ~31.5 min (15:08:5x create -> 15:40:27 destroy) = 0.525 h
+      rate      $1.42611/h (dph_total)
+      cost      0.525 h * $1.42611/h ~= $0.749
+  That is consistent with the briefed expectation of ~$0.7 and is well inside
+  the $3.00 spend cap. The cap was not exceeded on either measure.
+
+OUTPUTS RETRIEVED (md5 identical remote vs local)
+-------------------------------------------------
+9fbbfe0bd0a6efce7e32d67761758974  rtxpro6000fused018_k64_time.jsonl   135 rows
+4a7d7329a7f83f3ea927d7264a01e825  rtxpro6000fused018_k64_cfg.jsonl     15 rows
+b73e696192359ff89346a1bbdf601523  rtxpro6000fused018_k64_kern.jsonl    10 rows
+0d647d9d39a4233711eba75ca28e1c27  rtxpro6000_k64_run.log              160 lines
+62350b864796eb2d484ed4441827313e  rtxpro6000_k64_clock_settle.json
+51eb8a48c2853794d6b3161ad21c4487  rtxpro6000_k64_clock_settle.log
+All six written to <local> ; none of the six
+target names existed beforehand (the 2026-08-27 campaign files use the
+un-infixed prefixes rtxpro6000fused018_* and rtxpro6000_clock_settle.*, which
+were left untouched). Directory went from 153 to 159 files (+6, nothing
+overwritten).
+
+QUICK-LOOK (no judgement -- raw cold/warm medians as recorded)
+--------------------------------------------------------------
+grid, K=48/64 at B=1 and B=4 (A = K*B):
+  shape        K  B      A    cold_us    warm_us
+  qwen235b    48  1     48    1172.58    1138.34
+  qwen235b    48  4    192    1214.45    1181.34
+  qwen235b    64  1     64    1553.12    1501.39
+  qwen235b    64  4    256    1586.27    1543.78
+  ds671b      48  1     48    2686.98    2628.86
+  ds671b      48  4    192    2766.88    2704.18
+  ds671b      64  1     64    3526.18    3470.32
+  ds671b      64  4    256    3606.51    3548.56
+
+qwen235b resident rows (E_local allocated > K touched, A=4096):
+  shape        K elocal      A    cold_us    warm_us
+  qwen235b     8     48   4096     890.93     922.26
+  qwen235b    16     48   4096     963.65     971.89
+  qwen235b    32     48   4096    1219.92    1190.59
+  qwen235b     8     64   4096     927.76     933.31
+  qwen235b    16     64   4096     969.25     972.66
+  qwen235b    32     64   4096    1221.58    1189.52
+  qwen235b    48     64   4096    1602.56    1571.68
+
+NOTES
+-----
+* ONE instance was rented; it did not burn, so no rotation was used.
+* The pre-existing H100 SXM instance <id> (Japan, host <id>) was present
+  for the whole rental and was never touched.
+* Docker login credentials were composed inside a python subprocess; the token
+  never appeared in any command line, output, log or file.
+* No CELLERR of any kind; --max-a was left at its 131072 default throughout.
+
+JUDGEMENT NOTE (appended 2026-09-04 by the analysis session, not by the procurement agent)
+-------------------------------------------------------------------------------------------
+* This session's clock state (steady 1897 MHz / 500 W vs 2220 MHz / 550 W on 08-27, same
+  host) makes its K64 rows unpoolable with the 08-27 main matrix: resident cells ran at
+  2000-2480 MHz against 08-27 twins at 2650-2720 MHz, so the +10% "empty-slot cost" seen in
+  K64_ANALYSIS_rtxpro6000.md is drift, not physics (0.77% on the healthy same-session pair).
+* Rows are excluded through results/rtxpro6000fused018_pool.json (raw files untouched) and
+  kept as a drift control. The shipped PRO 6000 calibration is the same-session pair under
+  tag rtxpro6000b (RTXPRO6000B_RECEIPT.txt); against it these rows differ by -2.0% median.

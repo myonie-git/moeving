@@ -13,7 +13,7 @@ Module map (paper term -> module):
 
 * lowering ``(x, m) -> (N_l, Q^D_l, Q^C_l)``: :mod:`.lowering`, :mod:`.work`,
   :mod:`.placement_state`, :mod:`.replica_work`
-* computation model ``G``: :mod:`.compute.fused_wave`, :mod:`.compute.wave_core`
+* computation model ``G``: :mod:`.compute.fused_wave`, :mod:`.compute.rank_service`
 * communication operators ``Phi_D``/``Phi_C``: :mod:`.comm`
 * per-layer recurrence and ``J``: :mod:`.cost`, :mod:`.contract`
 * bottleneck attribution for the optimizer: :mod:`.attribution`
@@ -69,19 +69,22 @@ from moeving.evaluator.comm.wpf import (
     solve_fast_wpf,
 )
 from moeving.evaluator.compute.fused_wave import (
-    DEFAULT_WAVE_PROFILE,
+    CARD_PROFILE_DIR,
     FusedVllm018WavePrediction,
+    card_profile_path,
+    load_wave_profile,
     predict_fused_vllm018_wave_rank,
+    resolve_profile_path,
     wave_profile_sha256,
 )
 from moeving.evaluator.compute.rank_service import (
     DeviceCoreService,
     DeviceCoreServiceResult,
+    FusedWaveRankCore,
     Vllm018FusedRankService,
     estimate_mapped_rank_core,
     estimate_mapped_step_core,
 )
-from moeving.evaluator.compute.wave_core import Fused018WaveCoreCost
 from moeving.evaluator.contract import (
     V3_FROZEN_CONTRACT_ID,
     V3_FUSED018_WAVE_SCORER_ID,
@@ -110,7 +113,6 @@ from moeving.evaluator.incremental import (
     AppliedChange,
     IncrementalScorer,
     RankCoreQuery,
-    WaveRankCore,
 )
 from moeving.evaluator.lowering import RoutedStepTrace, assignments_by_home
 from moeving.evaluator.model import (
@@ -160,7 +162,7 @@ __all__ = [
     "BoundFrozenV3LayerScorer",
     "BoundFrozenV3Scorer",
     "CostBreakdown",
-    "DEFAULT_WAVE_PROFILE",
+    "CARD_PROFILE_DIR",
     "DescriptorReference",
     "DeviceCoreService",
     "DeviceCoreServiceResult",
@@ -171,8 +173,11 @@ __all__ = [
     "ExpertProgram",
     "FastWholePathEqualShareA2ACompletion",
     "FrozenV3Scorer",
-    "Fused018WaveCoreCost",
+    "FusedWaveRankCore",
     "FusedVllm018WavePrediction",
+    "card_profile_path",
+    "load_wave_profile",
+    "resolve_profile_path",
     "GemmOperator",
     "IncrementalScorer",
     "LOWERING_CONTRACT",
@@ -226,7 +231,6 @@ __all__ = [
     "V3_LUT_SCORER_ID",
     "V3_V11_SCORER_ID",
     "Vllm018FusedRankService",
-    "WaveRankCore",
     "WholePathFlow",
     "WholePathFluidSolution",
     "assignments_by_home",

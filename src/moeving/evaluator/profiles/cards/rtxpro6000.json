@@ -1,0 +1,5880 @@
+{
+  "aliases": {
+    "hy3": "qwen235b"
+  },
+  "cards": {
+    "rtxpro6000": {
+      "calibrated": {
+        "k_max": 32,
+        "k_max_provenance": "K=48/64 calibration IS shipped in this profile (data tag rtxpro6000b: same-session main+K64 pair on a dedicated host <id> at a healthy 2115 MHz steady clock; floor anchors to K=64, all bands present, no missing-tau bands; empty-slot cost 0.77% median; resident holdout 3.8-8.4% median) but k_max is deliberately KEPT at 32 (fail-closed): the ragged (skewed-split) holdout at K=48/64 is OPTIMISTIC by -14..-21% on qwen235b/dsv4flash/ds671b (K<=32: within +/-3%), a max(wave, floor) formula boundary on this 188-SM card where the wave term drops below the weight-read floor and the skew penalty (+20% for extreme splits) goes unmodelled. To evaluate K>32 on this card, set k_max to 64 here (one-line change) and state that bias; see handover 20260904-1359 s9.9.",
+        "sum_tokens_max": 131072
+      },
+      "calibration_provenance": {
+        "data_tag": "rtxpro6000b",
+        "dense_tag": "rtxpro6000b",
+        "pinned_fit": "wave_fit_pinned.json",
+        "protocol_reference": "top-level protocol",
+        "receipts": [
+          {
+            "file": "RTXPRO6000B_DENSE_RECEIPT.txt",
+            "sha256": "a6f57896400bceb676b26df510edb84b8e9d2b7c914de93bbb5b5580ce589890"
+          },
+          {
+            "file": "RTXPRO6000B_RECEIPT.txt",
+            "sha256": "574dec7be2729b9fa8d4af219ffc0dd84b4665384118359eedd0f9de65a47042"
+          },
+          {
+            "file": "RTXPRO6000B_TK6_RECEIPT.txt",
+            "sha256": "294b3611da587da013863d9eb290af783efce471db491e6d450cef14acc7359e"
+          }
+        ],
+        "selector_files": [
+          "rtxpro6000bfused018_cfg.jsonl",
+          "rtxpro6000bfused018_k64_cfg.jsonl",
+          "rtxpro6000bfused018_tk6_cfg.jsonl",
+          "rtxpro6000bfused018_tk6k64_cfg.jsonl"
+        ],
+        "venue": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition (session B: same-session main+K64 pair, 2026-09-04)"
+      },
+      "data_tag": "rtxpro6000b",
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+      "shapes": {
+        "ds671b": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 34,
+                "ns_per_wave": 70132.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 34,
+                "ns_per_wave": 22136.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 136247.5,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 40844.4,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 348952.2,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 106449.9,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 54,
+                "ns_per_wave": 148991.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 54,
+                "ns_per_wave": 45450.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 84455.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 23325.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 109389.4,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 30947.4,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 18,
+                "ns_per_wave": 297911.1,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 18,
+                "ns_per_wave": 84282.0,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 7,
+                "ns_per_wave": 201277.7,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 7,
+                "ns_per_wave": 56943.4,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                73593.2
+              ],
+              [
+                2,
+                128506.3
+              ],
+              [
+                4,
+                240091.4
+              ],
+              [
+                8,
+                460814.8
+              ],
+              [
+                16,
+                906180.3
+              ],
+              [
+                32,
+                1796944.6
+              ],
+              [
+                48,
+                2667483.6
+              ],
+              [
+                64,
+                3501063.9
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 7168,
+          "inter": 2048,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 190.8893,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 8,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 10.09,
+                "median": 2.89,
+                "n": 51,
+                "p90": 8.07
+              },
+              "A<=512": {
+                "max": 11.23,
+                "median": 1.04,
+                "n": 81,
+                "p90": 3.53
+              },
+              "A>8192": {
+                "max": 7.87,
+                "median": 1.41,
+                "n": 24,
+                "p90": 2.15
+              },
+              "all": {
+                "max": 11.23,
+                "median": 1.46,
+                "n": 156,
+                "p90": 6.58
+              },
+              "slow_phase_excluded": {
+                "max": 2.03,
+                "median": 1.25,
+                "n": 2,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 28.5,
+                "median": 8.62,
+                "n": 12
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 23.24,
+                "median": 18.47,
+                "n": 10
+              }
+            }
+          }
+        },
+        "dsv4flash": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 34,
+                "ns_per_wave": 40902.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 34,
+                "ns_per_wave": 21486.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 69434.7,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 36474.3,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 80346.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 42206.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 52,
+                "ns_per_wave": 80729.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 52,
+                "ns_per_wave": 42407.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 55146.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 28968.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 78545.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 41260.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 18,
+                "ns_per_wave": 149222.5,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 18,
+                "ns_per_wave": 78387.2,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 119105.6,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 62566.7,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                46955.1
+              ],
+              [
+                2,
+                77962.0
+              ],
+              [
+                4,
+                134630.3
+              ],
+              [
+                8,
+                263090.8
+              ],
+              [
+                16,
+                502765.9
+              ],
+              [
+                32,
+                1019700.5
+              ],
+              [
+                48,
+                1537551.7
+              ],
+              [
+                64,
+                2022472.4
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 4096,
+          "inter": 2048,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 141.0164,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 8,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 11.95,
+                "median": 1.96,
+                "n": 48,
+                "p90": 7.36
+              },
+              "A<=512": {
+                "max": 9.73,
+                "median": 1.91,
+                "n": 81,
+                "p90": 4.56
+              },
+              "A>8192": {
+                "max": 7.01,
+                "median": 1.37,
+                "n": 24,
+                "p90": 3.35
+              },
+              "all": {
+                "max": 11.95,
+                "median": 1.88,
+                "n": 153,
+                "p90": 5.72
+              },
+              "slow_phase_excluded": {
+                "max": 15.64,
+                "median": 1.5,
+                "n": 5,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 16.75,
+                "median": 6.02,
+                "n": 12
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 5.41,
+                "median": 4.64,
+                "n": 10
+              }
+            }
+          }
+        },
+        "dsv4flash_tk6": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 33,
+                "ns_per_wave": 38197.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 33,
+                "ns_per_wave": 20030.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 0.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": false
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 0.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": false
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 166408.1,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 87785.2,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 53,
+                "ns_per_wave": 85688.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 53,
+                "ns_per_wave": 45203.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 58714.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 30110.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 88013.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 45401.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 17,
+                "ns_per_wave": 82273.4,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 17,
+                "ns_per_wave": 42440.8,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 134119.3,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 69185.4,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                52176.7
+              ],
+              [
+                2,
+                81476.1
+              ],
+              [
+                4,
+                146400.7
+              ],
+              [
+                8,
+                273456.7
+              ],
+              [
+                16,
+                525264.7
+              ],
+              [
+                32,
+                1031122.6
+              ],
+              [
+                48,
+                1541858.6
+              ],
+              [
+                64,
+                2028811.2
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 4096,
+          "inter": 2048,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 96.671,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 6,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 9.31,
+                "median": 3.61,
+                "n": 48,
+                "p90": 7.27
+              },
+              "A<=512": {
+                "max": 7.68,
+                "median": 0.77,
+                "n": 80,
+                "p90": 3.04
+              },
+              "A>8192": {
+                "max": 8.18,
+                "median": 1.19,
+                "n": 24,
+                "p90": 3.67
+              },
+              "all": {
+                "max": 9.31,
+                "median": 1.18,
+                "n": 152,
+                "p90": 6.45
+              },
+              "slow_phase_excluded": {
+                "max": 17.18,
+                "median": 0.9,
+                "n": 4,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 17.22,
+                "median": 2.68,
+                "n": 12
+              },
+              "ratio_holdout": {
+                "band_fallbacks": 0,
+                "max": 8.15,
+                "median": 4.53,
+                "n": 2
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 11.09,
+                "median": 7.01,
+                "n": 10
+              }
+            }
+          }
+        },
+        "dsv4pro": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 34,
+                "ns_per_wave": 130224.2,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 34,
+                "ns_per_wave": 55810.4,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 146007.4,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 62574.6,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 552654.7,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 236852.0,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 55,
+                "ns_per_wave": 153280.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 55,
+                "ns_per_wave": 65691.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 77314.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 33134.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 94952.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 40694.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 18,
+                "ns_per_wave": 428027.7,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 18,
+                "ns_per_wave": 183440.4,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 7,
+                "ns_per_wave": 86002.8,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 7,
+                "ns_per_wave": 36858.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                100761.0
+              ],
+              [
+                2,
+                193511.2
+              ],
+              [
+                4,
+                356763.4
+              ],
+              [
+                8,
+                691551.8
+              ],
+              [
+                16,
+                1350352.7
+              ],
+              [
+                32,
+                2656585.3
+              ],
+              [
+                48,
+                3951863.1
+              ],
+              [
+                64,
+                5225551.5
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 7168,
+          "inter": 3072,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 213.0332,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 8,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 18.23,
+                "median": 5.55,
+                "n": 51,
+                "p90": 8.49
+              },
+              "A<=512": {
+                "max": 10.37,
+                "median": 1.35,
+                "n": 81,
+                "p90": 5.77
+              },
+              "A>8192": {
+                "max": 7.81,
+                "median": 1.09,
+                "n": 25,
+                "p90": 2.15
+              },
+              "all": {
+                "max": 18.23,
+                "median": 1.91,
+                "n": 157,
+                "p90": 7.73
+              },
+              "slow_phase_excluded": {
+                "max": 1.9,
+                "median": 1.9,
+                "n": 1,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 13.21,
+                "median": 1.69,
+                "n": 12
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 13.67,
+                "median": 9.21,
+                "n": 10
+              }
+            }
+          }
+        },
+        "dsv4pro_tk6": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 33,
+                "ns_per_wave": 127336.6,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 33,
+                "ns_per_wave": 56675.3,
+                "resident_ctas_per_sm": 2,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 151826.1,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 67575.1,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 551343.6,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 245393.3,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 55,
+                "ns_per_wave": 153053.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 55,
+                "ns_per_wave": 68121.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 81608.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 36322.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 100594.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 44772.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 17,
+                "ns_per_wave": 138931.9,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 17,
+                "ns_per_wave": 61836.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 7,
+                "ns_per_wave": 91468.8,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 7,
+                "ns_per_wave": 40711.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                106808.9
+              ],
+              [
+                2,
+                202430.0
+              ],
+              [
+                4,
+                366385.0
+              ],
+              [
+                8,
+                695386.0
+              ],
+              [
+                16,
+                1355832.9
+              ],
+              [
+                32,
+                2655657.8
+              ],
+              [
+                48,
+                3943143.6
+              ],
+              [
+                64,
+                5229160.4
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 7168,
+          "inter": 3072,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 157.0156,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 6,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 10.81,
+                "median": 3.99,
+                "n": 50,
+                "p90": 8.26
+              },
+              "A<=512": {
+                "max": 10.33,
+                "median": 1.9,
+                "n": 80,
+                "p90": 5.77
+              },
+              "A>8192": {
+                "max": 8.6,
+                "median": 1.16,
+                "n": 25,
+                "p90": 1.99
+              },
+              "all": {
+                "max": 10.81,
+                "median": 2.01,
+                "n": 155,
+                "p90": 7.68
+              },
+              "slow_phase_excluded": {
+                "max": 2.04,
+                "median": 2.04,
+                "n": 1,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 13.65,
+                "median": 2.07,
+                "n": 12
+              },
+              "ratio_holdout": {
+                "band_fallbacks": 0,
+                "max": 12.0,
+                "median": 7.15,
+                "n": 2
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 14.58,
+                "median": 9.55,
+                "n": 10
+              }
+            }
+          }
+        },
+        "qwen235b": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 34,
+                "ns_per_wave": 33906.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 34,
+                "ns_per_wave": 13788.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 71354.7,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 25620.1,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 13,
+                "ns_per_wave": 288303.4,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 13,
+                "ns_per_wave": 119459.7,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 53,
+                "ns_per_wave": 75179.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 53,
+                "ns_per_wave": 31150.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 68430.9,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 27077.2,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 83626.9,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 32526.8,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 18,
+                "ns_per_wave": 157928.9,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 18,
+                "ns_per_wave": 61426.6,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 7,
+                "ns_per_wave": 109045.8,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 7,
+                "ns_per_wave": 42413.5,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                40508.6
+              ],
+              [
+                2,
+                62189.3
+              ],
+              [
+                4,
+                104410.9
+              ],
+              [
+                8,
+                194941.8
+              ],
+              [
+                16,
+                400892.6
+              ],
+              [
+                32,
+                779425.1
+              ],
+              [
+                48,
+                1155850.9
+              ],
+              [
+                64,
+                1533327.4
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 4096,
+          "inter": 1536,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 133.4101,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 8,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 15.98,
+                "median": 4.21,
+                "n": 49,
+                "p90": 9.15
+              },
+              "A<=512": {
+                "max": 10.99,
+                "median": 3.68,
+                "n": 81,
+                "p90": 9.38
+              },
+              "A>8192": {
+                "max": 7.0,
+                "median": 1.12,
+                "n": 24,
+                "p90": 3.35
+              },
+              "all": {
+                "max": 15.98,
+                "median": 3.27,
+                "n": 154,
+                "p90": 9.31
+              },
+              "slow_phase_excluded": {
+                "max": 7.28,
+                "median": 0.44,
+                "n": 4,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 20.73,
+                "median": 8.54,
+                "n": 12
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 6.78,
+                "median": 4.27,
+                "n": 10
+              }
+            }
+          }
+        },
+        "qwen30b": {
+          "configs": {
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":16,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":4,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 16,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 4,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 34,
+                "ns_per_wave": 32829.7,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 34,
+                "ns_per_wave": 14136.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":128,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":64,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 128,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 64,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 14,
+                "ns_per_wave": 34568.4,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 14,
+                "ns_per_wave": 14191.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 13,
+                "ns_per_wave": 43889.8,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 13,
+                "ns_per_wave": 19594.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":128,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 128,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 50,
+                "ns_per_wave": 34373.3,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 50,
+                "ns_per_wave": 15345.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":32,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 32,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 9,
+                "ns_per_wave": 58741.5,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 9,
+                "ns_per_wave": 23641.0,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":4}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 4
+              },
+              "w13": {
+                "n_cells": 6,
+                "ns_per_wave": 60942.1,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 6,
+                "ns_per_wave": 23714.6,
+                "resident_ctas_per_sm": 1,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":1,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 1,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 18,
+                "ns_per_wave": 69520.7,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 18,
+                "ns_per_wave": 27052.8,
+                "resident_ctas_per_sm": 3,
+                "wave_identified": true
+              }
+            },
+            "{\"BLOCK_SIZE_K\":64,\"BLOCK_SIZE_M\":64,\"BLOCK_SIZE_N\":128,\"GROUP_SIZE_M\":16,\"SPLIT_K\":1,\"num_stages\":3,\"num_warps\":8}": {
+              "config": {
+                "BLOCK_SIZE_K": 64,
+                "BLOCK_SIZE_M": 64,
+                "BLOCK_SIZE_N": 128,
+                "GROUP_SIZE_M": 16,
+                "SPLIT_K": 1,
+                "num_stages": 3,
+                "num_warps": 8
+              },
+              "w13": {
+                "n_cells": 7,
+                "ns_per_wave": 55582.3,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              },
+              "w2": {
+                "n_cells": 7,
+                "ns_per_wave": 21628.9,
+                "resident_ctas_per_sm": 4,
+                "wave_identified": true
+              }
+            }
+          },
+          "gemm_floor": {
+            "anchors_K_to_ns": [
+              [
+                1,
+                21863.0
+              ],
+              [
+                2,
+                27110.0
+              ],
+              [
+                4,
+                37727.1
+              ],
+              [
+                8,
+                53107.4
+              ],
+              [
+                16,
+                109365.7
+              ],
+              [
+                32,
+                206443.4
+              ],
+              [
+                48,
+                302452.1
+              ],
+              [
+                64,
+                401174.7
+              ]
+            ],
+            "note": "t_gemm = max(wave_sum, interp(anchors, K_touched)); lower envelope of small-B cells per touched-expert count (cold weight-read floor)"
+          },
+          "hidden": 2048,
+          "inter": 768,
+          "overhead": {
+            "a_ns": 8199.9,
+            "b_ns_per_row": 67.0078,
+            "provenance": "b: wall-clock fixed-effects slope over R within (config band, K, A) groups of the coalescing campaign (profiler-free \u2014 profiler kernel sums are instrumentation-inflated); a: per-card free parameter of the outer fit"
+          },
+          "selectors": {
+            "1": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 513
+              }
+            ],
+            "16": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 2063,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 2064
+              }
+            ],
+            "32": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 4127,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 4128
+              }
+            ],
+            "48": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 6191,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 6192
+              }
+            ],
+            "64": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 8255,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 8256
+              }
+            ],
+            "8": [
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 16,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 4,
+                  "num_warps": 4
+                },
+                "rows_hi": 32,
+                "rows_lo": 1
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 128,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 64,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 64,
+                "rows_lo": 33
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 32,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 96,
+                "rows_lo": 65
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 4
+                },
+                "rows_hi": 128,
+                "rows_lo": 97
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 64,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 512,
+                "rows_lo": 129
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 1,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 1031,
+                "rows_lo": 513
+              },
+              {
+                "cfg": {
+                  "BLOCK_SIZE_K": 64,
+                  "BLOCK_SIZE_M": 128,
+                  "BLOCK_SIZE_N": 128,
+                  "GROUP_SIZE_M": 16,
+                  "SPLIT_K": 1,
+                  "num_stages": 3,
+                  "num_warps": 8
+                },
+                "rows_hi": 131072,
+                "rows_lo": 1032
+              }
+            ]
+          },
+          "topk": 8,
+          "validation": {
+            "fit_uniform": {
+              "512<A<=8192": {
+                "max": 30.17,
+                "median": 3.03,
+                "n": 46,
+                "p90": 11.66
+              },
+              "A<=512": {
+                "max": 52.89,
+                "median": 2.35,
+                "n": 81,
+                "p90": 8.57
+              },
+              "A>8192": {
+                "max": 10.52,
+                "median": 7.28,
+                "n": 24,
+                "p90": 9.12
+              },
+              "all": {
+                "max": 52.89,
+                "median": 3.08,
+                "n": 151,
+                "p90": 9.49
+              },
+              "slow_phase_excluded": {
+                "max": 10.02,
+                "median": 1.46,
+                "n": 7,
+                "note": "persistent slow-clock phases on the venue GPU; duplicates at same (K,~A) ran 1.4-1.8x faster; excluded from fit+headline"
+              }
+            },
+            "holdouts": {
+              "ragged": {
+                "band_fallbacks": 0,
+                "max": 28.26,
+                "median": 2.74,
+                "n": 12
+              },
+              "resident": {
+                "band_fallbacks": 0,
+                "max": 23.41,
+                "median": 6.51,
+                "n": 10
+              }
+            }
+          }
+        }
+      },
+      "sm": 188,
+      "tail_discount": {
+        "eta_w0": 1.645,
+        "g_min": 0.2954,
+        "q": 2.848
+      }
+    }
+  },
+  "dtype": "bf16",
+  "formula_id": "fused018_wave",
+  "protocol": "cold (256MB L2 flush per rep) medians WITH in-loop clock-keeper (dense 4096^2 GEMM bursts every 4 reps, outside event windows): without it, low-duty-cycle rep blocks settle into a downclocked state and latency-bound floors read 1.4-3.5x above the sustained-serving level. Overhead pinned from torch.profiler wall-minus-GEMM on kern cells (act_and_mul-separator re-pairing recovers profiler leading-event drops). Cross-host sustained-perf drift of about 10% is expected between venues of the same card.",
+  "protocol_scope_note": "The measurement procedure is identical across cards; each card's venue, software stack and raw files are bound by its calibration_provenance block.",
+  "runtime_stack": "vLLM 0.18.0 / torch 2.10.0+cu128 / CUDA 12.8 / triton 3.6.0, frozen image myonie/routeweaver-moe@sha256:b11847c6...",
+  "schema_version": "fused018_wave_rank_profile_v1",
+  "source": {
+    "files_sha256": {
+      "RTXPRO6000B_DENSE_RECEIPT.txt": "a6f57896400bceb676b26df510edb84b8e9d2b7c914de93bbb5b5580ce589890",
+      "RTXPRO6000B_RECEIPT.txt": "574dec7be2729b9fa8d4af219ffc0dd84b4665384118359eedd0f9de65a47042",
+      "RTXPRO6000B_TK6_RECEIPT.txt": "294b3611da587da013863d9eb290af783efce471db491e6d450cef14acc7359e",
+      "rtxpro6000bfused018_cfg.jsonl": "b357044b7c0534fff5c1ee1da02e7798cde4ee949fd75492b0f8a5a4fc605ffb",
+      "rtxpro6000bfused018_k64_cfg.jsonl": "8d121597208b18fc69fcc2291a06898f34909df794ee24487ae0f6d96c03cdb8",
+      "rtxpro6000bfused018_pool.json": "6c72d2e4585d3374483652c4edbfc668de7e03e731c07f5ef406135d0010ce80",
+      "rtxpro6000bfused018_tk6_cfg.jsonl": "63403f4d1041870c17cb06aa60f0ecf0471ab7775bb879037f1c34e99fc9603b",
+      "rtxpro6000bfused018_tk6k64_cfg.jsonl": "bc1c96a549c7b814e560974f5142f711c501699702d296c549c6f48b80fa98d5"
+    },
+    "node_provenance": "Wave calibration fitted per card on the uniform fit cells of the main, ratio and K64 campaigns; ragged, ratio and resident cells are holdouts.  Selector bands measured per (shape, resident experts).",
+    "repository": "moeving/calib/data/ffn"
+  },
+  "wave_convention": "band = full triton config; for op in {w13: N=2*inter, w2: N=hidden}: CTAs_op = tiles*ceil(N_op/block_n) with tiles = sum_e ceil(B_e/block_m); S_eff = sm*resident_ctas_per_sm; w = CTAs//S_eff; phi = frac; eff_waves = w + (eta if w==0 else 1)*(g_min+(1-g_min)*phi^q) [tail only if phi>0]; band identity = config_key (the FULL triton config JSON); block_m/block_n/num_warps/num_stages are convenience columns and are NOT unique; t = max(ns_per_wave_w13*ew13 + ns_per_wave_w2*ew2, gemm_floor(K)) + overhead_a + overhead_b*received_rows; gemm_floor(K) = interp(gemm_floor.anchors_K_to_ns, K_touched), i.e. piecewise-linear over the MEASURED per-K lower envelope (constant below the first anchor, last-segment slope extrapolated above the last) -- it is NOT a closed form; an earlier floor_a+floor_b*K parameterisation was dropped in favour of the anchors (a linear fit misses the anchors by 4.6-7.5%). This is the per-shape cold-weight-read floor (flat in tiles, growing with touched experts) that dominates the small-A region"
+}

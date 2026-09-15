@@ -1,0 +1,263 @@
+FUSED018 K=48/64 EXTENSION -- RTX 5090 (Blackwell consumer, sm_120)
+PROCUREMENT & RUN RECEIPT
+===================================================================
+TIMEZONE: all wall-clock stamps below are Asia/Shanghai (UTC+08:00) unless a
+line says "instance-local". The rented box ran on UTC; instance-side stamps are
+annotated as such (UTC+08 = UTC + 8h).
+Purpose: extend the 5090's calibrated FUSED018 domain from K<=32 to K<=64 so the
+mapping evaluation can be run on this card. This run is POOLED with the 5090
+main campaign of 2026-08-28.
+
+VENUE / COMPARABILITY WITH THE 2026-08-28 MAIN CAMPAIGN
+-------------------------------------------------------
+target (brief)        host <id> / machine <id> (Germany, datacenter)
+machine <id>         NOT rentable at search time (`machine_id=36376 rentable=true`
+                      returned 0 offers).
+what was taken        host_id=62819  -- SAME HOST as the 08-28 campaign
+                      machine_id=38630 -- DIFFERENT machine on that host
+                      (`host_id=62819 gpu_name=RTX_5090 rentable=true` returned
+                       exactly 1 offer, id 35967354; it was taken immediately,
+                       no polling needed.)
+sibling-node evidence (38630 vs 36376 look like nodes of one pod):
+  geolocation         Germany, DE           == 08-28
+  hosting_type        1 (datacenter)        == 08-28
+  cpu_name            AMD EPYC 9V74 80-Core == 08-28
+  mobo_name           K14PA-U12 Series      == 08-28
+  public_ipaddr       <ip>          == 08-28 (same egress IP)
+  gpu_frac            0.25 (1 of 4 GPUs)    == 08-28
+  gpu_max_power       575 W                 == 08-28
+  RECOMMEND soak      18 s                  == 08-28 (independent re-derivation)
+KNOWN DIFFERENCES vs 08-28 (must be carried into any pooled analysis):
+  driver              570.169   (08-28: 595.84)
+  cuda_max_good       12.8      (08-28: 13.2)
+  settle steady clock 2820 MHz  (08-28: 2880 MHz)  -- ~2.1% lower
+  cpu_ram             386406 MB (08-28: 386406 MiB) -- same
+blacklist check       hosts 125728 / 580011 / 214845 avoided (not involved).
+
+RENTAL
+------
+provider              vast.ai
+offer id              <id>
+instance / contract   <id>
+machine_id            <id>
+host_id               <id>
+geolocation           Germany, DE
+verification          verified
+hosting_type          1 (datacenter)
+reliability2          0.995919      (> 0.98 requirement met)
+price                 dph_base      $0.9186667/h  (GPU)
+                      storage_cost  $0.20 line item
+                      dph_total     $0.9464444/h  (as billed while running)
+image                 myonie/routeweaver-moe@sha256:
+                      b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+disk requested        100 GB   (overlay showed 100G, 1% used)
+onstart-cmd           mkdir -p /workspace/results
+registry login        private Docker Hub, user myonie, composed inside a python
+                      subprocess; token never written to any log, file or output.
+instances count       ONE. No rotation was needed (no burn).
+
+HARDWARE
+--------
+GPU                   NVIDIA GeForce RTX 5090   (32607 MiB, 170 SMs, sm_120 / cc 12.0)
+                      compute_cap 1200, gpu_frac 0.25 (1 of 4 GPUs; GPU exclusive)
+                      shared_memory_per_block_optin  101376 B
+driver                570.169    (nvidia-smi "CUDA Version: 12.8")
+                      >= 570 requirement MET.
+POWER LIMIT (nvidia-smi -q -d POWER | grep -i "power limit"):
+                        Current Power Limit    : 575.00 W
+                        Requested Power Limit  : 575.00 W
+                        Default Power Limit    : 575.00 W
+                        Min Power Limit        : 400.00 W
+                        Max Power Limit        : 575.00 W
+                      (second block of the same 5 fields reported N/A)
+GPU idle at boot      29 C, 6 W / 575 W, P8, 0 MiB used, no other processes
+cpu_name              AMD EPYC 9V74 80-Core Processor
+cpu threads visible   160 (nproc)  /  vast cpu_cores_effective 40.0
+cpu_ram (host)        386406 MB
+mobo                  K14PA-U12 Series
+disk_bw / inet        7319.4 MB/s  /  7221.9 Mbps down, 6281.5 Mbps up
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm before the run)
+---------------------------------------------------------------
+  NVIDIA GeForce RTX 5090 170 101376 2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128, vLLM 0.18.0, triton 3.6.0, 170 SMs -- all as required.
+  VERIFIED FLAG: PASS (no destroy-and-report condition triggered).
+META line emitted by the bench:
+  {"device": "NVIDIA GeForce RTX 5090", "sm": 170, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 18.0, "heat_every": 4,
+   "heat_iters": 4}
+
+SCRIPTS (uploaded, not edited)
+------------------------------
+bench_fused018_k64.py
+  expected md5   a4e7bbac242c97bfd6f0da8ba7779445
+  md5 local      a4e7bbac242c97bfd6f0da8ba7779445
+  md5 remote     a4e7bbac242c97bfd6f0da8ba7779445   -- MATCH (local == remote == expected)
+probe_clock_settle.py
+  expected md5   1cd034b280aa5e57de6248588f0ff270
+  md5 local      1cd034b280aa5e57de6248588f0ff270
+  md5 remote     1cd034b280aa5e57de6248588f0ff270   -- MATCH (local == remote == expected)
+
+SOAK CALIBRATION (step 4)
+-------------------------
+command
+  /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+      --out /workspace/results/rtx5090_k64_clock_settle.json 2>&1 \
+      | tee /workspace/results/rtx5090_k64_clock_settle.log
+result JSON
+  settle_s 5.7 | steady_mhz 2820.0 | peak_mhz 2857.0 | steady_over_peak 0.987
+  final_temp_c 73.0 | final_power_w 468.52
+RECOMMEND --soak-seconds 18        <-- value used in step 5
+  (identical to the N=18 the 08-28 host produced)
+thermal note: no meaningful throttle. Clock fell 2857 -> 2820 MHz (-1.3%) over
+300 s while temperature saturated at 73 C and power at ~468 W of a 575 W cap.
+
+BENCH
+-----
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+      --out-prefix /workspace/results/rtx5090fused018_k64 --soak-seconds 18 2>&1 \
+      | tee /workspace/results/rtx5090_k64_run.log
+--max-a               left at default (131072). NOT lowered.
+shape banners         5 / 5 present, in order:
+                      qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b
+terminator            "ALL DONE" present; BENCH_EXIT=0
+CELLERR               0 (zero). No CELLERR of any class was emitted.
+row counts (on instance and after retrieval, identical)
+  rtx5090fused018_k64_time.jsonl   135 rows   (expected 135)  OK
+  rtx5090fused018_k64_cfg.jsonl     15 rows   (expected  15)  OK
+  rtx5090fused018_k64_kern.jsonl    10 rows   (expected  10)  OK
+  rtx5090_k64_run.log              160 lines
+clock over the 135 timed cells (field clock_khz, values are MHz)
+  min 2430   max 2872
+  distribution: 2430:6  2550:1  2610:1  2707:1  2737:2  2745:1  2767:1  2775:1
+                2782:8  2790:4  2797:10 2805:5  2812:8  2820:6  2827:7  2835:11
+                2842:15 2850:30 2857:12 2865:3  2872:2
+  The 6 cells at 2430 MHz are the first qwen235b cells (card still ramping from
+  the P8 idle state); the bulk sits at 2842-2857 MHz, consistent with the
+  settle-probe steady state of 2820 MHz.
+
+SSH ROUTE
+---------
+route used            vast JUMP HOST
+                        ssh -i ~/.ssh/vast.ai -o StrictHostKeyChecking=no \
+                            -p <port> root@<ip>
+direct route          NOT available: direct_port_start / direct_port_end were
+                      both -1 for the whole lifetime despite --direct being
+                      passed at create. public_ipaddr <ip> had no mapped
+                      port, so the direct route was never usable.
+proxy                 none. vastai API and SSH both reachable directly;
+                      proxy_on was never needed. nc ProxyCommand not used.
+key rejection + fix   First jump-host attempt returned
+                        "root@<ip> Permission denied (publickey)".
+                      `vastai detach ssh 49832053 1090181` succeeded, but
+                      `vastai attach ssh 49832053 1090181` FAILED -- this CLI
+                      build wants the PUBLIC KEY TEXT, not the key id
+                      ("...or dsa. What you passed me was: 1090181").
+                      Fix: PUB=$(ssh-keygen -y -f ~/.ssh/vast.ai)
+                           vastai attach ssh 49832053 "$PUB"      -> success
+                      Connected on the 2nd retry after the re-attach.
+                      (Local ~/.ssh/vast.ai pubkey was byte-identical to the
+                       registered key id 1090181, so the key itself was fine.)
+
+TIMELINE (Asia/Shanghai, 2026-09-04)
+------------------------------------
+15:08:38  credit before recorded
+15:08:3x  `vastai show instances --raw` -> 1 PRE-EXISTING instance (49831071,
+          H100 SXM, host <id>, Japan) belonging to a sibling leg. NOT TOUCHED.
+15:08:4x  venue search: machine <id> unrentable; host <id> offered exactly one
+          RTX 5090 (offer <id>). Taken.
+15:08:5x  create instance -> contract <id>
+15:09:00  watchdog_instance.sh <id> 5400 launched, PID 3512703
+          (max exposure 5400 s * $0.9464444/h = $1.42)
+15:09:12  state running / actual_status None
+15:10:09  loading, "a7570f849a9c: Download complete"
+15:12:22  loading, "0fa4c93a052e: Download complete"
+15:19:20  loading, "234e9bdf2513: Pull complete"
+15:28:02  loading, "b427d7643de7: Pull complete"
+15:28:55  loading, apt/CUDA repo stage ("#6 Get:1 developer.download.nvidia.com")
+15:29:47  loading, "#7 Preparing to unpack .../sudo_1.9.15p5..."
+15:30:39  actual_status RUNNING -- image pull took 21.7 min
+          (inside the 25 min abort rule; status_msg advanced continuously
+           throughout, so the 2026-08-28 wedge signature never appeared)
+15:33:0x  SSH publickey rejected -> detach/attach recovery (see SSH ROUTE)
+15:33:15  SSH connected (instance-local 07:33:15 UTC)
+15:33:30  nvidia-smi + power limit + lscpu captured
+15:33:5x  env-vllm stack probe PASS (170 SM / 2.10.0+cu128 / 0.18.0 / 3.6.0)
+15:34:0x  both scripts scp'd to /workspace/, md5 verified identical
+15:34:45  probe_clock_settle.py --seconds 300 start (instance-local 07:34:45 UTC)
+15:40:11  probe done -> RECOMMEND --soak-seconds 18
+15:40:46  bench start (instance-local 07:40:46 UTC)
+15:44:33  bench finished, "ALL DONE", BENCH_EXIT=0 -- wall time ~3.8 min
+15:45:0x  on-instance verification: 135 / 15 / 10 rows, 0 CELLERR, 5 banners
+15:45:45  scp back of all 6 files to results/
+15:45:49  scp complete; md5 verified remote == local on all 6
+15:45:59  credit sampled while still running: 25.022727760477153
+15:46:20  vastai destroy instance <id> -y
+15:46:2x  confirmed gone (`show instances` no longer lists 49832053)
+15:46:3x  watchdog killed by exact PID 3512703 after argv re-verification;
+          no watchdog for 49832053 remains. A sibling's watchdog (PID 3574377,
+          instance <id>) was left running untouched.
+15:46:43  credit after recorded
+Instance lifetime: ~37.4 min (15:08:5x create -> 15:46:20 destroy), of which
+21.7 min was image pull and ~15.7 min was usable running time.
+Total GPU-work time (probe 300 s + bench 227 s) = ~8.8 min.
+
+COST
+----
+AUTHORITATIVE (vast per-instance invoice lines for 49832053):
+  GPU      charge   $0.248   (0.270 h * $0.9187/h)   <- billed only while RUNNING
+  storage  charge   $0.017   (0.629 h * $0.0278/h)   <- billed for full lifetime
+  TOTAL             $0.265
+  Spend cap was $2.50; expected ~$0.50. Both respected ($0.265).
+  Note: vast did NOT bill GPU time during the 21.7 min image pull.
+
+RAW ACCOUNT CREDIT (NOT attributable to this leg alone):
+  credit before   26.406463110476920   (2026-09-04 15:08:38 +08)
+  credit after    25.011023930477165   (2026-09-04 15:46:43 +08)
+  delta           1.395439179999755
+  This delta is CONTAMINATED: sibling legs (H100B, RTX 3090B, RTX PRO 6000 and
+  a further instance <id>) were billing against the same account during the
+  same window. Use the $0.265 invoice figure for this leg, not the delta.
+
+OUTPUTS RETRIEVED (md5 identical remote vs local)
+-------------------------------------------------
+783a9a4555be0a78d42a722499952525  rtx5090fused018_k64_time.jsonl   135 rows
+bf4e1110c4bf5f09db0126d776b4193e  rtx5090fused018_k64_cfg.jsonl     15 rows
+5c731801d4d86b9dddd378aba7f54680  rtx5090fused018_k64_kern.jsonl    10 rows
+3557e452336dfc0572226a9309b449da  rtx5090_k64_run.log              160 lines
+3a6fa879e84b94e6aad1dc2bfebd7675  rtx5090_k64_clock_settle.json
+8e0ed6590d32ee7ac7b61051b279845e  rtx5090_k64_clock_settle.log
+All six written to <local>
+OVERWRITE CHECK: all six target names were verified ABSENT immediately before
+the scp. Nothing was overwritten. The directory grew 136 -> 167 files during
+this leg, but only 6 of those are mine; the other 25 (h100b*, rtx3090b*,
+rtxpro6000*, H100B_RECEIPT.txt, K64_ANALYSIS_*.md, RTX3090B_K64_RECEIPT.txt,
+RTXPRO6000_K64_RECEIPT.txt) were written between 15:14 and 15:41 by concurrent
+sibling legs and share no filename with mine.
+
+NOTES
+-----
+* ONE instance only; no burn, no rotation.
+* The pre-existing H100 SXM instance <id> (and later 49834349) belonged to
+  other legs and was never touched, per the brief.
+* Benign (NOT CELLERR) log noise, itemised so it is not mistaken for an error:
+    - 3x vLLM "Using default MoE config. Performance might be sub-optimal!
+      Config file not found at .../configs/E={32,48,64},N=1536,
+      device_name=NVIDIA_GeForce_RTX_5090.json"  (fused_moe.py:<port>, all at
+      07:41:30 UTC, i.e. once per E value at first touch)
+    - 1x torch UserWarning "Profiler clears events at the end of each cycle."
+    - 1x FutureWarning "`self_cuda_time_total` is deprecated" (bench line 339)
+  None of these affect the fused-018 timing path.
+* The soak was applied and logged: line 2 of the run log is
+  "SOAK 18.0s done clk=2850".
+* No pass/fail judgement on the numbers is made in this receipt.
+
+JUDGEMENT NOTE (appended 2026-09-04 by the analysis session, not by the procurement agent)
+-------------------------------------------------------------------------------------------
+* 4 of 5 shapes are clean and pass all five K64 checks (K64_ANALYSIS_rtx5090.md).
+* qwen30b is a host-CPU launch-floor artifact on this machine (38630): per-call warm
+  floor 1686 us > the 256 MB flush cover, so every qwen30b cell read CPU issue time
+  (K=48 A=48 cold 976 us vs ~320 us true; floor(48) 879 > floor(64) 795, non-monotonic).
+  Those rows are excluded through results/rtx5090fused018_pool.json (raw file untouched)
+  and re-measured on a fast-CPU host as rtx5090fused018_k64q30b_* (RTX5090_K64Q30B_RECEIPT.txt).

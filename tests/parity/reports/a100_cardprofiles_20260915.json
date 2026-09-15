@@ -1,0 +1,11 @@
+{
+  "bundle": "/data/ros/llm/routeweaver_mesh_sim/paper/experiments/derived/a100_exam_bundle_v1",
+  "platform": "a100_sxm_8x",
+  "questions": 60,
+  "arms": 889,
+  "max_abs_diff_ns": 0.4996704012155533,
+  "max_rel_diff": 2.0719011104720333e-08,
+  "tolerance_ns": 0.5,
+  "mismatches": [],
+  "ok": true
+}

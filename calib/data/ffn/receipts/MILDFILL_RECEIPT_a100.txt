@@ -1,0 +1,190 @@
+FUSED018 "mildfill" supplement -- A100 procurement + execution receipt
+================================================================================
+Campaign      : FUSED018 mildfill (qwen235b K=8 A=1024, 5 splits + 3-anchor re-time)
+Bench script  : bench_fused018_mildfill.py
+                md5 c6d1ed63eb4d4fc2d70c03e75874b37f
+                local == remote, verified on both ends after scp
+                script NOT modified (uploaded byte-identical to the local copy)
+
+TIMEZONE NOTE
+-------------
+Every timestamp in this receipt is UTC (`date -u` on cbicr-21), consistently.
+The host machine's local wall clock (Asia/Taipei, UTC+8) and cbicr-21's local
+clock (CST, UTC+8) are NOT used anywhere below. Calendar date 2026-08-22 UTC.
+
+VENUE SELECTION (2026-08-22 03:39:59 UTC)
+-----------------------------------------
+Target : reuse the distgrad round-3 reference venue -- machine <id> /
+         host <id>, Taiwan TW, Intel Xeon Platinum 8368.
+Result : AVAILABLE ON THE FIRST POLL. No polling loop was needed --
+         `vastai search offers 'machine_id=41522 gpu_name=A100_SXM4
+         rentable=true' --raw` returned exactly 1 rentable 1-GPU offer
+         (id 36994163) on the very first query. The known intermittent
+         unlisting did NOT occur; 1 poll total, 0 retries, 0 wait.
+Fallback board (num_gpus=1 / gpu_ram>=80 / verified / reliability>0.97) was
+therefore never consulted. No blacklisted host (125728 / 580011 / 214845) and
+no EPYC 7742 box was involved.
+
+RENTAL
+------
+Provider          : vast.ai
+Instance ID       : <id>
+Offer / ask id    : 36994163            (same ask id as distgrad round 3)
+Host ID           : <id>              (distgrad round-3 reference venue)
+Machine ID        : <id>
+Geolocation       : Taiwan, TW
+Verified tier     : verification = "verified"   [requirement SATISFIED]
+Reliability       : 0.9985269 (offer) / 0.9985272 (instance)
+GPU               : NVIDIA A100-SXM4-80GB, 81920 MiB, 108 SMs, 1 x GPU
+                    max SM boost clock 1410 MHz, persistence mode Enabled
+Driver version    : 570.172.08   (cuda_max_good 12.8)
+CPU (offer field) : cpu_name "Xeon(R) Platinum 8368 " / instance "Xeon(R)
+                    Platinum 8368", cpu_ghz 3.4, cpu_cores 152,
+                    cpu_cores_effective 19.0
+CPU (from lscpu)  : "Intel(R) Xeon(R) Platinum 8368 CPU @ 2.40GHz"
+                    CPU max MHz 3400.0000, min MHz 800.0000,
+                    scaling MHz 30%, CPU(s) = 152, nproc = 152
+                    -> confirms the offer field; Ice Lake-SP, identical CPU
+                       class to the distgrad round-3 / 2026-08-13 reference
+                       runs, i.e. the known-good warm-timing launch floor.
+Disk allocated    : 100 GB   (offer disk_space 178.5 GB, disk_bw 4152.1 MB/s)
+                    container overlay: 100G total, 100G avail at run time
+inet_down (adv.)  : 889.4 Mbit/s
+Price             : dph_base   $0.9333333 /h
+                    dph_total  $0.9342593 /h  (offer, GPU + disk)
+                    as billed  $0.9518519 /h  (instance dph_total after create)
+                    -> within the $1.40/h venue cap and the $1.50 hard cap
+
+IMAGE
+-----
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+vast status_msg confirmed:
+    "success, running myonie/routeweaver-moe_sha256_b11847c6adcb2619516a3dc\
+     2e735bbaed58b0e196003a381e278c4f96a4b5f47/ssh"
+The ~37 GB image was already cached on machine <id> from the distgrad
+round-3 rental, so create -> running took only 33 s (no visible pull phase,
+never entered a long "loading" state, no auth error, no DNS error).
+
+Registry login was composed and passed to `vastai create instance --login`
+inside a Python subprocess that read ~/.docker/config.json directly. The
+Docker Hub token was never echoed, logged, written to a file, or printed --
+subprocess stdout/stderr were scrubbed of the token AND of every prefix of
+the token of length >= 4 before display.
+
+venv /opt/moe-compare/env-vllm verified on boot BEFORE any bench work:
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+    torch.cuda props: NVIDIA A100-SXM4-80GB, 108 SMs, 85.1 GB
+META line: {"device": "NVIDIA A100-SXM4-80GB", "sm": 108,
+            "torch": "2.10.0+cu128", "cuda": "12.8", "vllm": "0.18.0"}
+
+SSH ROUTE
+---------
+Route used     : JUMP HOST (first attempt, succeeded immediately)
+                 root@<ip> port 39858
+Key            : ~/.ssh/vast.ai   (vast key id 1090181)
+Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+Fallbacks used : NONE. No key rejection, so no detach/attach/reboot cycle.
+                 The direct route was NOT usable anyway: the instance was
+                 created with --direct but reported direct_port_start = -1
+                 (public_ipaddr <ip>, no direct port assigned).
+                 The clash ProxyCommand fallback was never exercised.
+                 The vast API was reachable directly; proxy_on not needed.
+
+TIMELINE (UTC, 2026-08-22)
+--------------------------
+03:39:59  market checked; machine <id> rentable on the FIRST poll,
+          offer <id> (1 offer returned)
+03:40:49  create instance <id> on offer <id>  (rc 0, new_contract)
+03:41:02  billing watchdog armed
+          (setsid bash PID 2237287, child `sleep 5400` PID 2237288,
+           budget 5400 s)
+03:41:22  status running -- 33 s from create to ready (image layer-cached)
+03:41:34  first SSH attempt (jump host) -- succeeded, GPU identified
+03:41:5x  nvidia-smi / lscpu / nproc + torch,vllm,triton version gates PASS
+03:42:3x  bench script uploaded to /workspace/, md5 verified identical
+          both ends (c6d1ed63eb4d4fc2d70c03e75874b37f)
+03:42:38  --dry-run executed -> "DRY RUN OK"
+          (self-check confirmed mild1 = 9 tiles and mild2 = 10 tiles)
+03:42:52  bench launched, prefix /workspace/results/a100fused018_mildfill
+03:43:08  "ALL DONE" -- ~16 s wall incl. python/vllm imports and the 3 s SOAK
+03:43:3x  all 4 output files md5-listed remotely, then retrieved by scp and
+          md5-verified against the remote hashes (4/4 identical)
+03:44:29  destroy instance <id>
+03:44:37  `vastai show instances` returns 0 instances -- destruction confirmed
+03:44:4x  watchdog killed by exact PID (2237287 + 2237288); confirmed gone.
+          It never fired -- watchdog.log has no entry for 48359858.
+
+Total rental wall time: 3 min 40 s  (03:40:49 -> 03:44:29)
+
+SPEND
+-----
+Credit before create   : $32.79342578751664   (read 03:39:5x, pre-create)
+Credit at destroy+0.5m : $32.74311553191666   (03:44:57)
+Credit at destroy+6m   : $32.725994677916674  (03:50:35)
+Credit at destroy+9m   : $32.725994677916674  (03:53:44)  <- stable, SETTLED
+                         (two reads 3 min apart agree to the last digit)
+Total spend            : $0.06743110959996    ~ $0.0674
+
+Budget check: target <= $0.20  -> MET ($0.067)
+              hard cap $1.50   -> MET, used 4.5% of cap
+ONE instance only was created. No second rental, no retry rental.
+
+RUN INTEGRITY
+-------------
+CELLERR lines in mildfill_run.log : 0
+Rows written : 8 timed rows (a100fused018_mildfill_time.jsonl)
+                5 profiler rows (a100fused018_mildfill_kern.jsonl)
+                1 config row   (a100fused018_mildfill_cfg.jsonl)
+SOAK         : "SOAK done clk=1290"
+Per-cell SM clock over the 8 timed cells: min 1380, max 1410 kHz-reported
+               (values in order: 1380, 1410, 1395, 1380, 1395, 1410, 1380, 1395)
+Triton cfg used for every cell: BLOCK_SIZE_M/N/K = 128/128/64, GROUP_SIZE_M 1,
+               SPLIT_K 1, num_warps 8, num_stages 3, reps 120
+Note (informational, not an error): vLLM logged "Using default MoE config.
+Performance might be sub-optimal! Config file not found at .../fused_moe/
+configs/E=8,N=1536,device_name=NVIDIA_A100-SXM4-80GB.json" -- the same
+default-config path taken by the earlier A100 fused018 runs.
+
+RETRIEVED FILES (md5 identical remote == local, 4/4)
+----------------------------------------------------
+bab936fa811d630306a7dcb2cf38102c
+    <local>
+ced33ae1fc8ec9813d1f540948fa1ea6
+    <local>
+36aefc81634891f157117267d9934c60
+    <local>
+e2387af26dfabda4dc01e53b09dadac8
+    <local>
+None of these 4 basenames existed locally before retrieval (checked before
+scp); no pre-existing file was overwritten.
+
+QUICK-LOOK (reported without judgment; the orchestrator gates)
+--------------------------------------------------------------
+dist     rnd  tiles  expect  warm_ms  cold_ms  warm/cold   clk  waves(w13/w2)
+uniform  r1       8       8   0.3866   0.3932     0.9831  1380     2/3
+mild1    r1       9       9   0.4030   0.4078     0.9882  1410     2/3
+mild2    r1      10      10   0.4621   0.4657     0.9924  1395     3/3
+geom080  r1      11      11   0.4677   0.4708     0.9934  1380     3/4
+extreme  r1      15      15   0.5667   0.5713     0.9920  1395     4/5
+uniform  r2       8       8   0.3900   0.3976     0.9810  1410     2/3
+geom080  r2      11      11   0.4685   0.4704     0.9960  1380     3/4
+extreme  r2      15      15   0.5713   0.5707     1.0010  1395     4/5
+
+Tile check   : ALL 8 ROWS MATCH the required tile counts
+               (uniform 8, mild1 9, mild2 10, geom080 11, extreme 15).
+warm/cold    : NO row exceeds 1.15. Max observed ratio = 1.0010
+               (extreme r2). The CPU launch-floor signature is absent.
+
+ANCHOR DELTAS vs reference warm medians (ms)
+--------------------------------------------
+dist        ref     r1_warm   r1_delta     r2_warm   r2_delta
+uniform  0.3860      0.3866    +0.145%      0.3900    +1.032%
+geom080  0.4676      0.4677    +0.031%      0.4685    +0.198%
+extreme  0.5702      0.5667    -0.613%      0.5713    +0.195%
+
+================================================================================
+Receipt written 2026-08-22 UTC by the mildfill procurement+execution agent.
+Instance destroyed and confirmed gone; watchdog killed by exact PID.
+No pass/fail judgment is made here -- gating is the orchestrator's call.

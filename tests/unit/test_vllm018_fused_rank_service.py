@@ -1,13 +1,11 @@
 """Focused contract tests for the rank-level vLLM 0.18 Core service.
 
-Golden anchors below are outputs of the vendored FUSED018 wave profile, so they
-move whenever that profile is re-exported. The original A100/H100 anchors were
-refreshed on 2026-08-25 after replacing the pre-2026-08-16 calibration, in which
-three shapes carried a contaminated overhead slope b=0. The RTX3090, RTX5090,
-and RTXPRO6000 anchors were added from the five-card export on 2026-09-03. Each
-value was cross-checked against an independent implementation of the wave
-formula run directly on the source profile; the two agreed to 1e-9. Regenerate
-rather than hand-edit if the profile changes again.
+Golden anchors below are outputs of the packaged per-card profiles
+(``profiles/cards/<card>.json``, rebuilt from ``calib/data/ffn`` by
+``moeving-calibrate rebuild``), so they move whenever a card is re-calibrated.
+Every value was cross-checked against the independent reference implementation
+of the wave formula shipped with the raw calibration data; the two agree to
+1e-6 ns. Regenerate rather than hand-edit if a profile changes.
 """
 
 from __future__ import annotations
@@ -17,7 +15,7 @@ import json
 import pytest
 
 from moeving.evaluator import MappedStepWork
-from moeving.evaluator.compute.fused_wave import DEFAULT_WAVE_PROFILE
+from moeving.evaluator.compute.fused_wave import card_profile_path
 from moeving.evaluator.compute.rank_service import (
     DeviceCoreServiceResult,
     Vllm018FusedRankService,
@@ -30,7 +28,7 @@ def test_explicit_profile_keeps_old_and_new_core_calibrations_separate(tmp_path)
     histogram = (64,) * 8
     context = {"received_rows": 342, "resident_slots": 8}
     old_result = old.estimate(histogram, **context)
-    profile = json.loads(DEFAULT_WAVE_PROFILE.read_text())
+    profile = json.loads(card_profile_path("rtx3090").read_text())
     profile["cards"]["rtx3090"]["shapes"]["qwen235b"]["overhead"]["a_ns"] += 17.0
     path = tmp_path / "new_core.json"
     path.write_text(json.dumps(profile))
@@ -46,11 +44,12 @@ def test_explicit_profile_keeps_old_and_new_core_calibrations_separate(tmp_path)
 @pytest.mark.parametrize(
     ("card", "expected_ns"),
     (
-        ("a100", 1_284_966.124),
-        ("h100", 532_782.097),
-        ("rtx3090", 3_520_608.076),
-        ("rtx5090", 1_095_277.895),
-        ("rtxpro6000", 851_933.901),
+        ("a100", 1_281_911.803),
+        ("h100", 532_742.498),
+        ("rtx3090", 3_143_275.405),
+        ("rtx5090", 1_096_812.061),
+        ("rtxpro6000", 865_083.917),
+        ("b200", 413_477.111),
     ),
 )
 def test_service_matches_handover_uniform_anchor(card: str, expected_ns: float) -> None:
@@ -89,8 +88,8 @@ def test_service_uses_the_complete_ragged_histogram() -> None:
         resident_slots=8,
     )
 
-    assert uniform.service_ns == pytest.approx(373_761.994, abs=0.001)
-    assert ragged.service_ns == pytest.approx(597_097.502, abs=0.001)
+    assert uniform.service_ns == pytest.approx(369_145.941, abs=0.001)
+    assert ragged.service_ns == pytest.approx(588_362.084, abs=0.001)
     assert ragged.service_ns > uniform.service_ns
     assert ragged.details["tiles"] > uniform.details["tiles"]
 

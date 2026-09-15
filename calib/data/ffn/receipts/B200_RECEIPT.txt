@@ -1,0 +1,726 @@
+FUSED018 FULL CALIBRATION SET -- NVIDIA B200 (sm_100)
+FIRST BLACKWELL-DATACENTER LEG OF THIS PROJECT
+procurement + execution receipt
+================================================================================
+Campaign      : FUSED018 full calibration set on a card new to the project, in
+                ONE rental on ONE card: the main 5-shape matrix, the K=48/64
+                extension, the top-k-6 supplement (two shapes) with an in-session
+                top-k-8 control, the top-k-6 K=48/64 extension, and the dense
+                per-expert sweep -- exactly the set the other cards had.
+Data tag      : b200      (new tag; first B200 / sm_100 run in this campaign)
+Card          : NVIDIA B200, compute capability 10.0 = sm_100, 148 SMs
+Shapes        : main + k64  : qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b
+                tk6         : dsv4flash_tk6 (4096,2048,E=256,top_k 6)
+                              dsv4pro_tk6   (7168,3072,E=256,top_k 6)
+                tk8 control : dsv4flash / dsv4pro (same geometry, top_k 8)
+                dense       : qwen235b (4096,1536,E=128,top_k 8), K=8 and K=32
+Benches       : bench_fused018.py          (smoke gate + main matrix)
+                bench_fused018_k64.py      (K=48/64 extension)
+                bench_fused018_tk6.py      (top-k-6 main + top-k-8 control)
+                bench_fused018_k64_tk6.py  (top-k-6 K=48/64 extension)
+                bench_fused018_dense.py    (dense per-expert sweep)
+                probe_clock_settle.py      (soak probe, diagnostic only)
+Procedure     : replicated from results/H100_TK6_RECEIPT.txt and
+                results/H100_DENSE_RECEIPT.txt -- venue sweep with explicit
+                blacklist check, registry login composed INSIDE a python
+                subprocess, ID-scoped watchdog, md5 discipline in both
+                directions, absence-check before every scp, hostname + GPU-UUID
+                guard on EVERY remote command, destroy-and-confirm teardown,
+                watchdog killed by exact PID after argv verification.
+                NO CLOCK PINNING (see below).
+Outcome       : ALL EIGHT STEPS COMPLETED. Compatibility smoke PASSED -- the
+                CUDA 12.8 / torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0 stack
+                runs on sm_100 with no CUDA or kernel error of any kind. 6/6
+                benches exit 0, ALL DONE, ZERO CELLERR, ZERO KERNERR, ZERO
+                Traceback. EVERY row count landed on its expected value exactly.
+                27/27 artefacts retrieved with md5 remote == local.
+                ONE instance, no rotation, second rental never used.
+
+TIMEZONE
+--------------------------------------------------------------------------------
+All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock). The
+instance ran UTC (its `date -u` read 12:58:26 while cbicr-21 read 20:58:26 +08),
+so instance-side stamps are marked UTC where quoted. Calendar date 2026-09-06 in
+both zones.
+
+================================================================================
+COMPATIBILITY VERDICT (the question this leg existed to answer first)
+================================================================================
+The frozen image is CUDA 12.8 / torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0,
+and this was the first B200 attempt. The brief's stop condition was "a hard
+CUDA/kernel error in the smoke step means software incompatibility: STOP".
+
+  NO SUCH ERROR OCCURRED. The stack is compatible with sm_100.
+
+Evidence, in order of strength:
+  1. torch.cuda.get_arch_list() on this build contains 'sm_100' -- the cu128
+     wheel ships Blackwell-datacenter cubins, so no PTX JIT fallback was needed.
+  2. The step-1 smoke gate executed the REAL fused-MoE triton kernels across 66
+     cells (grid/fine8/fine1/dist/ratio/resident) and printed ALL DONE with
+     PIPESTATUS[0]=0, zero CELLERR, zero Traceback. Triton 3.6.0 compiled for
+     sm_100 on the fly; first-compile cost was absorbed inside a 30 s run.
+  3. All six subsequent benches -- 1773 timed cells in total -- ran to ALL DONE
+     with zero errors of any class.
+No workaround, no patch, no flag was needed. Reported as measurement; the
+orchestrator gates the science.
+
+================================================================================
+VENUE SELECTION  (sweep 2026-09-06 20:49-20:50 +08 / 12:49-12:50 UTC)
+================================================================================
+`vastai show instances --raw` immediately before renting returned exactly ONE
+instance, 50024001 (RTX 3090, host <id>) -- a sibling leg, READ-ONLY to this
+agent, never touched, still running at teardown. Two further sibling instances
+(50060490, 50061281) appeared during the session; likewise never touched. Their
+watchdogs were never signalled.
+
+The B200 market is thin, and the brief said so (2 offers seen). Two independent
+sweeps were run:
+  (a) verified + rentable + num_gpus=1 + gpu_ram>=79 GB : 89 offers, of which
+      exactly 5 were B200.
+  (b) gpu_name=B200 with NO other filter (any verification, any rentable, any
+      num_gpus) : 17 rows total -- the entire B200 market.
+
+COMPLETE BOARD OF SINGLE-GPU B200 OFFERS (all 5; all verified, all gpu_frac 0.125):
+
+  offer     host    machine  gpu     $/h     rel     frac   cuda  disk   down Mb/s  geo             ruling
+  49612014  635532  148582   B200    5.632   0.9870  0.125  13.2  1438   19218.7   Virginia, US    <== CHOSEN (cheapest eligible)
+  50002675  447869  137776   B200    7.507   0.9675  0.125  13.2  2681   22723.2   , US            rel 0.9675 <= 0.97 -> INELIGIBLE
+  49801752  401572  142255   B200    7.507   0.9802  0.125  13.2    29   53596.1   Ohio, US        disk 29 GB < 100 -> INELIGIBLE
+  46064172  317686  113249   B200    7.751   0.9627  0.125  13.0   261     657.9   , US            rel 0.9627 <= 0.97 -> INELIGIBLE
+  49410052  411709   56359   B200    9.994   0.9987  0.125  13.2   320    6942.1   Maryland, US    eligible, but 1.77x the price
+
+Selection rule from the brief, applied literally: "take the cheapest verified
+offer with disk >= 100 GB and reliability > 0.97". Two offers satisfied every
+hard constraint -- 49612014 at $5.632/h and 49410052 at $9.994/h. The cheaper one
+was taken. Note that the brief's scouting had seen $5.63 and $9.99, and those are
+exactly the two eligible prices: the board had not moved.
+
+Blacklist check: hosts 125728, 580011 and 214845 appear NOWHERE in the B200
+market -- not in the 5 single-GPU offers and not in any of the 17 rows of the
+unfiltered sweep. The blacklist cost this leg nothing.
+Price cap $10/h: MET at $5.632/h base ($5.755/h as billed), 42% under the cap.
+
+NOTE ON EXCLUSIVITY -- stated explicitly, not glossed over:
+NO single-GPU B200 offer with gpu_frac 1.0 exists at any price. Every one of the
+5 is gpu_frac 0.125, i.e. 1 GPU held of an 8-GPU machine, so up to 7 co-tenants.
+The only gpu_frac 1.0 B200 offers are whole 8-GPU machines at $43.001/h (offer
+<id>) and $47.002/h (45474720), 4.3x and 4.7x over the hard $10/h cap. Taking
+one would have breached a hard rule. This matches the fractional slices all four
+prior H100 legs used (0.5, 0.5, 0.5, 0.125). The card was confirmed idle and
+process-free at handover -- 0 MiB used, 0% utilization, ZERO compute processes,
+30 C, 193.68 W -- and the soak probe then held 981-992 W of the full 1000 W board
+limit for 300 s, i.e. this instance had the entire power envelope of its GPU to
+itself for the whole session.
+
+CLOCK PINNING: NOT PERFORMED, matching the replicated procedure. No
+`nvidia-smi -lgc`, `-ac`, `--lock-gpu-clocks` or `--applications-clocks` was
+issued at any point. Independent confirmation from BOTH captured snapshots:
+"Applications Clocks Setting : Not Active" at idle AND under load. The card ran
+at stock DVFS with persistence mode Enabled.
+
+================================================================================
+RENTAL  (ONE instance, first offer, no rotation)
+================================================================================
+Provider           : vast.ai
+Instance / contract: <id>     (API returned "success": true, first try)
+Offer / ask id     : 49612014
+Host ID            : <id>
+Machine ID         : <id>
+Geolocation        : Virginia, US
+Verified tier      : verification = "verified"
+Reliability        : reliability2 0.9870189
+gpu_frac           : 0.125   (1 GPU held of an 8-GPU machine)
+cpu_name (vast)    : "XEON(R) PLATINUM 8592+"      <- recorded as the brief asked
+cpu_cores          : 208     cpu_ram 2923000 MB
+Price              : dph_base  $5.6250000 /h
+                     dph_total $5.7552083 /h   (GPU + 100 GB disk, as billed)
+                     storage_cost $0.9375 line item
+                     Cap was $10.00/h -- inside it with 42% headroom.
+Disk requested     : 100 GB   (overlay 100G total, 1.4M used at handover)
+inet_down / up     : 19218.7 / 9292.9 Mbit/s
+onstart-cmd        : mkdir -p /workspace/results   (verified present on login)
+Label              : b200-fused018-full
+Rentals used       : 1 of the 2 permitted.   Instances burned: 0.
+`create instance` returned success:true immediately; the documented
+"success:false + stopped instance" recovery path was never needed.
+
+================================================================================
+IDENTITY BLOCK  (this card is NEW to the project -- read on the running instance)
+================================================================================
+
+        *****  SM COUNT = 148  *****   <-- the number downstream needs
+
+nvidia-smi --query-gpu=name,driver_version,memory.total,power.limit,compute_cap
+  name, driver_version, memory.total [MiB], power.limit [W], compute_cap
+  NVIDIA B200, 595.71.05, 183359 MiB, 1000.00 W, 10.0
+
+From the venv (/opt/moe-compare/env-vllm), verbatim output of
+  python -c "import torch;p=torch.cuda.get_device_properties(0);
+             print(p.name,p.multi_processor_count,p.major,p.minor,
+                   p.total_memory//2**20,p.shared_memory_per_block_optin)"
+  NVIDIA B200 148 10 0 182624 232448
+    name                          NVIDIA B200
+    multi_processor_count         148          <== SM COUNT
+    major.minor                   10.0         = compute capability sm_100
+    total_memory                  182624 MiB
+    shared_memory_per_block_optin 232448 B     (227 KiB; H100 = 227 KiB also)
+  torch.cuda.get_device_capability(0) -> (10, 0)
+  torch.cuda.get_arch_list()          -> ['sm_70','sm_75','sm_80','sm_86','sm_90',
+                                          'sm_100','sm_120']   <- sm_100 present
+
+  CONFIRMATION FOR THE FIT SCRIPTS: fit_fused018.py line 52 and
+  fit_fused018_wave.py line 55 already carry a placeholder
+  "b200": 148  marked "SM count to be confirmed from the receipt" /
+  "CONFIRM against the receipt's torch multi_processor_count before fitting".
+  The measured torch multi_processor_count IS 148. The placeholder is CORRECT
+  and needs no change. (No edit was made to either file by this leg.)
+
+Other identity read on the card:
+  GPU UUID           : GPU-46cf5f90-d015-47b6-8f55-aea1dcf6bd70
+  Container hostname : e93cc59e6c37
+  PCI Bus-Id         : 00000000:6D:00.0
+  Max SM clock       : 1965 MHz    Max memory clock : 3996 MHz
+  Persistence mode   : Enabled     ECC mode : Enabled     MIG : (not enabled)
+  Power limit        : 1000.00 W current = default = max
+  GPU at handover    : 30 C, 193.68 W, 0 MiB used, 0% util, ZERO compute procs
+  Driver version     : 595.71.05  (a newer branch than every prior leg: the H100
+                       legs ran 580.178.04 / 580.173.02 / 560.35.03, the A100 legs
+                       the 580 branch. Recorded as a deviation; it caused nothing.)
+  CPU (lscpu)        : INTEL(R) XEON(R) PLATINUM 8592+, 4 sockets x 26 cores x 2
+                       threads = 208 CPUs, nproc 208
+  Host CPU RAM       : `free -g` total 2854 GB
+  Disk               : overlay 100G total, 1.4M used
+Card identity gate : B200 / 148 SM / cc 10.0 -> PASS on all three.
+
+SOFTWARE (verified in /opt/moe-compare/env-vllm BEFORE any bench work)
+--------------------------------------------------------------------------------
+    torch  2.10.0+cu128     [expected 2.10.0+cu128  OK]
+    vLLM   0.18.0           [expected 0.18.0        OK]
+    triton 3.6.0            [expected 3.6.0         OK]
+    torch.version.cuda 12.8
+META line emitted identically by all six benches:
+    {"device": "NVIDIA B200", "sm": 148, "torch": "2.10.0+cu128", "cuda": "12.8",
+     "vllm": "0.18.0", "soak_s": 17.0, "heat_every": 4, "heat_iters": 4}
+    (soak_s 0.0 for the top-k-8 control, which the brief specifies at soak 0)
+
+NO SHIPPED TUNED vLLM CONFIG EXISTS FOR THIS DEVICE -- measured, not assumed
+--------------------------------------------------------------------------------
+vLLM 0.18.0 ships no configs/E=*,N=*,device_name=NVIDIA_B200.json file for ANY
+(E_local, N) pair this campaign touches. The main run alone emitted 24 distinct
+"Using default MoE config. Performance might be sub-optimal!" warnings, covering
+E in {1,2,4,8,16,32} x N in {768,1536,2048,3072} -- the complete cross-product.
+Consequence, and it is a good one: every band map came from the DEFAULT selector,
+so the e_local=8 table has the usual 7 bands for every shape and the fine8 sweep
+adds no extra band-edge probe points. That is exactly why the main matrix landed
+on 765 = 153 x 5 rows and not the inflated count the brief allowed for. Contrast
+the H100 TK6 leg, where a shipped tuned file gave 17 bands at e_local=8 and
+inflated that bench's fine8 row count by +23.
+Band-count histogram, all cfg files: e_local=1 -> 6 bands, every other e_local
+-> 7 bands, uniformly across all five shapes and both top-k values.
+These warnings are vLLM INFO/WARNING notices, quoted here so they are not
+mistaken for errors. They are not CELLERRs and not failures.
+
+IMAGE
+--------------------------------------------------------------------------------
+myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e
+278c4f96a4b5f47
+Confirmed on the running instance:
+  image_uuid = myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58
+               b0e196003a381e278c4f96a4b5f47
+  status_msg = 'success, running myonie/routeweaver-moe_sha256_b11847c6adcb2619
+               516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47/ssh'
+Registry login: ~/.docker/config.json was read and the `--login` argument
+'-u <user> -p <token> docker.io' was composed INSIDE a Python subprocess -- the
+base64 auth blob decoded in-process, the argument passed as a LIST element to
+subprocess.run, never through a shell, so it never reached a shell history nor a
+`ps`-visible argv of a shell wrapper. Subprocess stdout/stderr were scrubbed of
+the token, of EVERY prefix of the token of length >= 4, and of the base64 auth
+blob before anything was displayed. The token was never echoed, never written to
+any file, and appears nowhere in any log, artefact, or this receipt.
+
+SSH ROUTE  (route-is-mine check -- the jump host has misrouted before)
+--------------------------------------------------------------------------------
+BOTH routes were opened before any work and BOTH returned the SAME hostname and
+the SAME GPU UUID:
+  DIRECT : root@<ip> port 40027 -> e93cc59e6c37 / GPU-46cf5f90-...bd70   <== USED for all work
+  JUMP   : root@<ip>   port 20224 -> e93cc59e6c37 / GPU-46cf5f90-...bd70   (verified, not used)
+Key     : ~/.ssh/vast.ai (ed25519), already attached; `vastai attach ssh` was
+          never needed and the key-text fallback was never required.
+Options : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+          -o BatchMode=yes -o ConnectTimeout=25 -o IdentitiesOnly=yes
+          -o LogLevel=ERROR
+GPU-UUID GUARD: every single remote command in this session -- identity capture,
+uploads' verification, all three run launches, all progress polls, the taxonomy
+sweep and the retrieval listing -- was wrapped in a guard that re-reads
+`hostname` and `nvidia-smi --query-gpu=uuid` and ABORTS with exit 90/91 unless
+both equal e93cc59e6c37 and GPU-46cf5f90-d015-47b6-8f55-aea1dcf6bd70. The guard
+never fired. `reboot` was never issued. The vast API was reachable directly;
+proxy_on was never needed.
+
+================================================================================
+SCRIPT md5 TABLE   (no script was edited by this agent, at either end)
+================================================================================
+  file                       expected (brief)                  LOCAL                             REMOTE                            used for
+  bench_fused018.py          7c4715d04de7c49c34060fe7cc857311  7c4715d04de7c49c34060fe7cc857311  7c4715d04de7c49c34060fe7cc857311  steps 1 and 3
+  bench_fused018_k64.py      a4e7bbac242c97bfd6f0da8ba7779445  a4e7bbac242c97bfd6f0da8ba7779445  a4e7bbac242c97bfd6f0da8ba7779445  step 4
+  bench_fused018_tk6.py      da0a77982f4326bcc1d731d7dc9a639c  da0a77982f4326bcc1d731d7dc9a639c  da0a77982f4326bcc1d731d7dc9a639c  steps 5 and 6
+  bench_fused018_k64_tk6.py  d8a224933532ffc913da7b267e14d82b  d8a224933532ffc913da7b267e14d82b  d8a224933532ffc913da7b267e14d82b  step 7
+  bench_fused018_dense.py    9df213aa48974692430e559709890196  9df213aa48974692430e559709890196  9df213aa48974692430e559709890196  step 8
+  probe_clock_settle.py      1cd034b280aa5e57de6248588f0ff270  1cd034b280aa5e57de6248588f0ff270  1cd034b280aa5e57de6248588f0ff270  step 2
+
+  6/6 verified LOCAL == REMOTE == EXPECTED at 20:59:0x +08, BEFORE the smoke run.
+  All 6 re-read at BOTH ends at 21:14:53 +08, after the last bench and before
+  retrieval, and were UNCHANGED -- proof nothing was edited on either end during
+  the session.
+  One additional file was uploaded: driver.sh (md5 1214822f442fb438d443d02f530a4b78),
+  a 20-line operational shell wrapper written by this agent that invokes steps
+  3-8 back-to-back with `2>&1 | tee` and records ${PIPESTATUS[0]} per step. It is
+  not a bench, it computes nothing, it contains no bench logic, and it was not
+  retrieved. The H100 legs used the same detached-driver pattern.
+
+================================================================================
+EXIT-CODE PROTOCOL
+================================================================================
+`python ... 2>&1 | tee log` makes `$?` the status of tee, so ${PIPESTATUS[0]} was
+captured to a per-step rc file for EVERY one of the six runs, and every log was
+additionally grepped for "Traceback", "CELLERR" and "KERNERR". The smoke and
+probe runners recorded PIPESTATUS[0] the same way.
+
+================================================================================
+STEP 1 -- COMPATIBILITY + CPU-FLOOR SMOKE GATE
+20:59:18 -> 20:59:4x +08 (~30 s), PIPESTATUS[0] = 0
+================================================================================
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018.py \
+      --shapes dsv4flash --max-a 64 --soak-seconds 0 \
+      --out-prefix /workspace/results/smoke \
+      2>&1 | tee /workspace/results/smoke.log
+
+  Gate rows, shape dsv4flash, exp == "grid", cold.med:
+    K=1  A=1    0.000052496 s =  52.50 us   (clock_khz 1965)
+        limit 1.30 x 63 us  =  82.00 us   -> PASS, at 64.0% of the limit
+    K=32 A=32   0.000291744 s = 291.74 us   (clock_khz 1965)
+        limit 1.15 x 571 us = 657.00 us   -> PASS, at 44.4% of the limit
+  The brief's rationale was "a B200 must be at least as fast as an H100 on these
+  cells". Against the H100 reference values the ratios are 52.50/63 = 0.833 and
+  291.74/571 = 0.511, i.e. the B200 is 1.20x and 1.96x faster respectively. The
+  host CPU and the card are healthy.
+  CELLERR 0, KERNERR 0, Traceback 0, "ALL DONE" printed, log 79 lines.
+  Smoke output: 66 time rows, 4 cfg rows, 1 kern row. Both gate cells measured at
+  1965 kHz = 100% of this part's max SM boost.
+  VERDICT: PASS on BOTH cells. No rotation. No timing failure, and -- the point of
+  this leg -- no CUDA or compile error, so the STOP condition was not triggered.
+  Per the brief the smoke_* files were DELETED on the instance at 21:00:40 +08 and
+  NOT retrieved; /workspace/results was confirmed to hold only b200_perf_idle.txt
+  afterwards, so every later artefact wrote into an empty filename.
+
+================================================================================
+STEP 2 -- SOAK PROBE   21:00:47 -> 21:05:4x +08 (300 s trace + summary), rc 0
+================================================================================
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py \
+      --seconds 300 --out /workspace/results/b200_clock_settle.json \
+      2>&1 | tee /workspace/results/b200_clock_settle.log
+  PIPESTATUS[0] = 0.
+
+  DEVICE NVIDIA B200 | SM 148 | cc 10.0 | smem/block_optin 232448 B
+    settle_s            5.2
+    steady_mhz       1575.0
+    peak_mhz         1965.0
+    steady_over_peak  0.802
+    final_temp_c       61.0
+    final_power_w     987.74
+    RECOMMEND --soak-seconds 17     <== USED VERBATIM for steps 3,4,5,7,8
+
+  EVENT REASON, stated plainly: this card settles in 5.2 SECONDS, not the 255-295
+  s the two H100 legs measured. The first sample (t=0.2 s) caught it at 1965 MHz
+  / 250 W / 32 C, still coasting out of idle; by t=5.2 s it was already at
+  1590 MHz / 992 W / 51 C and it never left the 1575-1590 MHz band for the
+  remaining 295 s. That is datacenter-card behaviour -- it only has to leave the
+  idle-downclocked state -- and it is why --soak-seconds came out at 17 rather
+  than the H100's 393/453. Because the recommendation is derived as
+  int(settle*1.5 + 10), a short settle directly produced a short soak; nothing
+  was shortened by hand.
+  Two SOAK confirmations printed by the benches: "SOAK 17.0s done clk=1575" and
+  "SOAK 17.0s done clk=1590".
+
+  UNDER-LOAD SNAPSHOT, taken from a second shell at probe t = 240.0 s exactly
+  (13:04:47 UTC; the brief asked for "about t=240 s"; the surrounding trace
+  samples are t=235.3 s and t=240.3 s):
+    nvidia-smi -q -d PERFORMANCE,CLOCK,POWER > /workspace/results/b200_perf_under_load.txt
+  Key lines (89 lines total):
+    Performance State                    : P0
+    Clocks Event Reasons
+        Idle                             : Not Active
+        Applications Clocks Setting      : Not Active   <- NO PIN IN FORCE
+        SW Power Cap                     : Active
+        HW Thermal Slowdown              : Not Active
+        HW Power Brake Slowdown          : Not Active
+        SW Thermal Slowdown              : Not Active
+    Clocks Event Reasons Counters
+        SW Thermal Slowdown              : 0 us
+        HW Thermal Slowdown              : 0 us
+    Average Power Draw                   : 991.28 W
+    Instantaneous Power Draw             : 992.70 W
+    Current Power Limit                  : 1000.00 W  (Default 1000.00, Max 1000.00)
+    Clocks   : Graphics 1575 MHz, SM 1575 MHz, Memory 3996 MHz
+  IDLE SNAPSHOT for comparison, taken at 20:58:42 +08 BEFORE any load
+  (b200_perf_idle.txt, 89 lines):
+    Performance State                    : P0
+    Applications Clocks Setting          : Not Active   <- NO PIN AT IDLE EITHER
+    SW Power Cap                         : Not Active
+    Average Power Draw                   : 192.77 W
+    Instantaneous Power Draw             : 192.73 W
+    Current Power Limit                  : 1000.00 W
+    Clocks    : Graphics 120 MHz, SM 120 MHz
+    Max Clocks: Graphics 1965 MHz, SM 1965 MHz
+  => the 1965 -> ~1575 MHz slide is POWER-capped, not thermal: SW Power Cap flips
+     from Not Active (idle) to Active (load) while every thermal-slowdown flag
+     stays Not Active with a 0 us counter, and the temperature topped out at 64 C
+     over the whole 300 s trace. Normal B200 behaviour under back-to-back dense
+     bf16 GEMM at a 1000 W board limit. Reported as measurement; no judgement is
+     made here.
+
+================================================================================
+STEPS 3-8 -- COMMANDS AS RUN (one hot session, back-to-back, in order)
+================================================================================
+All via /opt/moe-compare/env-vllm/bin/python with cwd /workspace, each
+`2>&1 | tee` to its named log, launched by ONE detached driver so each step
+followed the previous with no cooldown. N = 17 throughout, taken verbatim from
+the probe's RECOMMEND line.
+
+3. /opt/moe-compare/env-vllm/bin/python bench_fused018.py \
+       --out-prefix /workspace/results/b200fused018 --soak-seconds 17 \
+       2>&1 | tee /workspace/results/b200_run.log
+4. /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+       --out-prefix /workspace/results/b200fused018_k64 --soak-seconds 17 \
+       2>&1 | tee /workspace/results/b200_k64_run.log
+5. /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+       --out-prefix /workspace/results/b200fused018_tk6 --soak-seconds 17 \
+       2>&1 | tee /workspace/results/b200_tk6_run.log
+6. /opt/moe-compare/env-vllm/bin/python bench_fused018_tk6.py \
+       --shapes dsv4flash,dsv4pro --max-a 8192 --soak-seconds 0 \
+       --out-prefix /workspace/results/b200fused018_tk8ctl \
+       2>&1 | tee /workspace/results/b200_tk8ctl_run.log
+7. /opt/moe-compare/env-vllm/bin/python bench_fused018_k64_tk6.py \
+       --out-prefix /workspace/results/b200fused018_tk6k64 --soak-seconds 17 \
+       2>&1 | tee /workspace/results/b200_tk6k64_run.log
+8. /opt/moe-compare/env-vllm/bin/python bench_fused018_dense.py \
+       --out-prefix /workspace/results/b200fused018_dense --soak-seconds 17 \
+       2>&1 | tee /workspace/results/b200_dense_run.log
+
+--shapes, --max-a, --ks, --heat-every and --heat-iters were left at their
+defaults everywhere except step 6, where the brief specifies them.
+
+================================================================================
+ROW COUNTS AND CELLERR TAXONOMY, PER RUN
+================================================================================
+  run     wall (+08)          UTC end     PIPESTATUS[0]  banners  ALL DONE  CELLERR  KERNERR  Traceback  log lines
+  step 3  21:06:36->21:09:02  13:09:02    0              5        1         0        0        0          801
+  step 4  21:09:02->21:10:13  13:10:13    0              5        1         0        0        0          159
+  step 5  21:10:13->21:11:39  13:11:39    0              2        1         0        0        0          327
+  step 6  21:11:39->21:12:07  13:12:07    0              2        1         0        0        0          284
+  step 7  21:12:07->21:12:54  13:12:54    0              2        1         0        0        0           69
+  step 8  21:12:54->21:14:21  13:14:21    0              1        1         0        0        0          257
+
+  CELLERR TAXONOMY: EMPTY. Zero CELLERR strings across all six logs (and the
+  smoke and probe logs too); zero KERNERR; zero Tracebacks. There is nothing to
+  report verbatim. 1773 timed cells, no failures.
+
+  run     file                              rows   expected             verdict
+  step 3  b200fused018_time.jsonl            765   ~765-811 (153/shape)  EXACT at the 153 x 5 baseline
+          b200fused018_cfg.jsonl              20   20                    EXACT
+          b200fused018_kern.jsonl             50   ~50                   EXACT
+  step 4  b200fused018_k64_time.jsonl        135   135                   EXACT
+          b200fused018_k64_cfg.jsonl          15   15                    EXACT
+          b200fused018_k64_kern.jsonl         10   10                    EXACT
+  step 5  b200fused018_tk6_time.jsonl        306   ~306                  EXACT
+          b200fused018_tk6_cfg.jsonl           8   8                     EXACT
+          b200fused018_tk6_kern.jsonl         20   20                    EXACT
+  step 6  b200fused018_tk8ctl_time.jsonl     264   ~264                  EXACT
+          b200fused018_tk8ctl_cfg.jsonl        8   8                     EXACT
+          b200fused018_tk8ctl_kern.jsonl      16   16                    EXACT
+  step 7  b200fused018_tk6k64_time.jsonl      54   54                    EXACT
+          b200fused018_tk6k64_cfg.jsonl        6   6                     EXACT
+          b200fused018_tk6k64_kern.jsonl       4   4                     EXACT
+  step 8  b200fused018_dense_time.jsonl      249   249 (K=8 131+K=32 118) EXACT
+          b200fused018_dense_cfg.jsonl         2   2                     EXACT
+          b200fused018_dense_kern.jsonl        0   empty                 0 bytes, as expected
+
+  Every expected value was hit EXACTLY -- the main matrix landed on the clean
+  153 x 5 = 765 baseline rather than anywhere in the 765-811 allowance, for the
+  measured reason given above (no shipped tuned vLLM config on this device, so
+  no extra band edges anywhere).
+
+  Banners seen, in order:
+    step 3  qwen235b(3) qwen30b(167) dsv4flash(327) dsv4pro(487) ds671b(647)
+    step 4  qwen235b k64(3) qwen30b k64(38) dsv4flash k64(69) dsv4pro k64(100) ds671b k64(131)
+    step 5  dsv4flash_tk6(3) dsv4pro_tk6(167)
+    step 6  dsv4flash(2) dsv4pro(145)
+    step 7  dsv4flash_tk6 k64(3) dsv4pro_tk6 k64(38)
+    step 8  qwen235b(3)
+  Step 8 dense split, verbatim from the log:
+    [qwen235b/dense] K=8: 131 tokens-per-expert points, M in [1, 14745]
+    [qwen235b/dense] K=32: 118 tokens-per-expert points, M in [1, 4096]
+
+================================================================================
+SM CLOCK (clock_khz field, every timed row)
+================================================================================
+  run                  n      min      median     max
+  step 3  main        765     1560      1965      1965
+  step 4  k64         135     1522      1875      1965
+  step 5  tk6         306     1492      1961      1965
+  step 6  tk8ctl      264     1567      1965      1965
+  step 7  tk6k64       54     1440      1762      1965
+  step 8  dense       249     1530      1942      1965
+  Max SM boost on this part is 1965 MHz, so every run's maximum is 100% of boost,
+  and four of the six runs sit at boost for the MEDIAN cell. The soak probe's own
+  steady state under a saturating dense GEMM was 1575 MHz (80.2% of boost); the
+  bench's per-cell clocks sit above that because its cells are short and
+  interleaved with the 256 MB L2 flush and the in-loop clock keeper, not because
+  anything was pinned. The K=48/64 runs clock lowest, as on every prior card,
+  because their cells are the largest. Reported as measurement; gating is the
+  orchestrator's call.
+
+================================================================================
+QUICK-LOOK (i) -- top-k 6 vs the IN-SESSION top-k 8 control
+================================================================================
+cold.med in microseconds; tk6 = the *_tk6 shape, tk8 = the same weight geometry
+at top_k 8, measured in the same session on the same card. All six cells the
+brief asked for exist as `grid` cells of this bench and are given as measured;
+nothing was interpolated or substituted.
+
+  shape       exp      K       A     tk6 us    tk8 us   tk6/tk8   clk6   clk8
+  dsv4flash   grid    16    4096      548.9     593.0    0.9257   1965   1965
+  dsv4flash   grid    32    2048      507.8     526.3    0.9649   1942   1950
+  dsv4flash   grid    32    8192     1025.0    1106.9    0.9260   1815   1807
+  dsv4pro     grid    16    4096     1141.8    1212.4    0.9417   1755   1755
+  dsv4pro     grid    32    2048     1123.3    1153.0    0.9742   1755   1785
+  dsv4pro     grid    32    8192     2148.9    2310.7    0.9300   1657   1575
+
+  Every tk6/tk8 ratio lies in 0.926-0.974, bracketing the 0.939-0.980 the H100
+  TK6 leg recorded for the analogous cells. Reported WITHOUT judgement -- note
+  that the paired clocks differ between the two columns in three of the six rows
+  (most notably dsv4pro K=32 A=8192: 1657 vs 1575 kHz), so these ratios are NOT
+  clock-normalised. The orchestrator gates.
+
+================================================================================
+QUICK-LOOK (ii) -- the dense sawtooth, cold.med at K=8, M tokens per expert
+================================================================================
+Exactly the six points the brief asked for. cold.med in microseconds, taken
+straight from b200fused018_dense_time.jsonl; A = 8*M, bm = BLOCK_SIZE_M chosen by
+the selector, tiles = the kernel's tile count, clk = clock_khz of that cell.
+
+  M      A      cold.med us   warm.med us   bm    tiles   clk
+   63    504       139.22        184.32     64        8   1965
+   64    512       140.11        183.38     64        8   1965
+   65    520       161.98        187.42     64       16   1965
+  127   1016       175.10        182.38    128        8   1965
+  128   1024       175.23        182.96    128        8   1965
+  129   1032       220.19        211.04    128       16   1965
+
+  Both cliffs land exactly where a tile-quantisation sawtooth predicts: the tile
+  count doubles 8 -> 16 on crossing M = 64 (bm 64) and again on crossing
+  M = 128 (bm 128), and cold.med steps up with it:
+      64 -> 65    +21.87 us  (+15.6%)  for +1 token per expert
+     128 -> 129   +44.96 us  (+25.7%)  for +1 token per expert
+  while the intervals INSIDE a tile are essentially flat:
+      63 -> 64    +0.89 us   (+0.6%)
+     127 -> 128   +0.13 us   (+0.1%)
+  All six cells were measured at the IDENTICAL clock of 1965 kHz -- 100% of
+  boost, zero spread -- so neither cliff can be a clock artefact. This is a
+  cleaner separation than the H100 dense leg got (which had a 15 kHz spread
+  across its triples). Reported WITHOUT judgement; the orchestrator gates.
+
+  Corresponding run-log lines, verbatim:
+    [qwen235b/dense] K=8 A=504 uniform r=1.5 e=8 cold=0.139ms warm=0.184ms bm=64 tiles=8
+    [qwen235b/dense] K=8 A=512 uniform r=1.5 e=8 cold=0.140ms warm=0.183ms bm=64 tiles=8
+    [qwen235b/dense] K=8 A=520 uniform r=1.5 e=8 cold=0.162ms warm=0.187ms bm=64 tiles=16
+    [qwen235b/dense] K=8 A=1016 uniform r=1.5 e=8 cold=0.175ms warm=0.182ms bm=128 tiles=8
+    [qwen235b/dense] K=8 A=1024 uniform r=1.5 e=8 cold=0.175ms warm=0.183ms bm=128 tiles=8
+    [qwen235b/dense] K=8 A=1032 uniform r=1.5 e=8 cold=0.220ms warm=0.211ms bm=128 tiles=16
+
+  Same six M values at K=32, for context (A = 32*M; not requested, but free):
+      M= 63  A= 2016   402.37 us   bm=128 tiles=32   clk 1860
+      M= 64  A= 2048   398.40 us   bm=128 tiles=32   clk 1860
+      M= 65  A= 2080   402.46 us   bm=128 tiles=32   clk 1867
+      M=127  A= 4064   505.89 us   bm=128 tiles=32   clk 1875
+      M=128  A= 4096   509.02 us   bm=128 tiles=32   clk 1905
+      M=129  A= 4128   642.13 us   bm=128 tiles=64   clk 1852
+  At K=32 the selector is already on bm=128 at M=63, so the M=64 edge is
+  invisible (tiles stay 32) and only the M=128 edge bites: +133.11 us, +26.1%.
+  The same structure the H100 dense leg reported.
+
+================================================================================
+EXTRA SPOT VALUES (not requested; recorded because they are free)
+================================================================================
+STEP 7 top-k-6 K=48/64 (cold.med / warm.med us):
+  shape            K    A     cold      warm     clk
+  dsv4flash_tk6   48   48    408.4     396.2    1965
+  dsv4flash_tk6   48  192    470.1     458.7    1927
+  dsv4flash_tk6   64   64    549.6     550.4    1845
+  dsv4flash_tk6   64  256    614.9     600.5    1770
+  dsv4pro_tk6     48   48    965.7     959.4    1957
+  dsv4pro_tk6     48  192   1166.3    1156.1    1777
+  dsv4pro_tk6     64   64   1397.3    1376.3    1582
+  dsv4pro_tk6     64  256   1530.0    1503.2    1642
+
+STEP 4 K=48/64 grid floor anchors, all five shapes (cold.med us):
+  qwen235b    K=48 A=48:  322.6 (clk 1965)    K=64 A=64:  426.9 (clk 1965)
+  qwen30b     K=48 A=48:  121.8 (clk 1875)    K=64 A=64:  152.6 (clk 1965)
+  dsv4flash   K=48 A=48:  414.6 (clk 1965)    K=64 A=64:  545.6 (clk 1950)
+  dsv4pro     K=48 A=48:  975.9 (clk 1905)    K=64 A=64: 1389.7 (clk 1560)
+  ds671b      K=48 A=48:  674.9 (clk 1950)    K=64 A=64:  941.2 (clk 1807)
+
+================================================================================
+TIMELINE (Asia/Shanghai +08; instance-side UTC in parentheses), 2026-09-06
+================================================================================
+  20:49     local md5 of all six scripts computed -- 6/6 match the brief
+  20:49     `vastai show instances --raw` -> 1 sibling instance (50024001, RTX
+            3090); account credit $22.026610
+  20:49     all 29 target filenames verified ABSENT in results/
+  20:49-50  market sweep: 89 verified 1-GPU >=79 GB offers, 5 B200; second
+            unfiltered gpu_name=B200 sweep returned the whole 17-row market
+  20:50:56  create instance on offer <id> issued (login composed in-process)
+  20:50:58  (12:50:58)  contract <id>, "success": true (vast start_date)
+  20:51:00  watchdog armed, ID-scoped: launcher PID 3367869, real watchdog PID
+            3367871, argv "bash .../watchdog_instance.sh <id> 7200", budget 7200 s
+  20:51:23  (12:51:23)  status loading, image layers downloading
+  20:56:48  (12:56:48)  layers done, container build + apt phase
+  20:57:41  (12:57:41)  actual_status = running  -- 6 min 45 s from create
+  20:58:0x  SSH: DIRECT (<ip>:<port>) and JUMP (ssh5.vast.ai:<port>) both
+            OK first try; SAME hostname + SAME GPU UUID on both -> route is mine
+  20:58:26  (12:58:26)  identity + hardware gate PASS (B200 / 148 SM / cc 10.0 /
+            1965 MHz max / 0 MiB used / 30 C / 193.68 W / persistence Enabled)
+  20:58:26  stack gate PASS (torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0,
+            arch_list contains sm_100)
+  20:58:42  (12:58:42)  IDLE perf snapshot -> b200_perf_idle.txt (89 lines)
+  20:59:0x  6 scripts + driver.sh uploaded; md5 LOCAL == REMOTE == EXPECTED (6/6)
+  20:59:18  (12:59:18)  STEP 1 smoke gate launched
+  20:59:4x  (12:59:4x)  smoke gate PASS on both cells, rc 0, ALL DONE, 0 CELLERR,
+            0 Traceback -- COMPATIBILITY CONFIRMED on sm_100
+  21:00:40  (13:00:40)  smoke_* deleted on the instance; results/ confirmed clean
+  21:00:47  (13:00:47)  STEP 2 soak probe launched (detached)
+  21:04:47  (13:04:47)  perf-under-load snapshot taken at probe t = 240.0 s
+  21:05:4x  (13:05:4x)  probe done rc 0; RECOMMEND --soak-seconds 17
+  21:06:36  (13:06:36)  STEPS 3-8 driver launched (detached), soak 17 s
+  21:09:02  (13:09:02)  STEP 3 done, PIPESTATUS[0] 0, ALL DONE, 765 rows  (2m26s)
+  21:10:13  (13:10:13)  STEP 4 done, PIPESTATUS[0] 0, ALL DONE, 135 rows  (1m11s)
+  21:11:39  (13:11:39)  STEP 5 done, PIPESTATUS[0] 0, ALL DONE, 306 rows  (1m26s)
+  21:12:07  (13:12:07)  STEP 6 done, PIPESTATUS[0] 0, ALL DONE, 264 rows  (28s)
+  21:12:54  (13:12:54)  STEP 7 done, PIPESTATUS[0] 0, ALL DONE,  54 rows  (47s)
+  21:14:21  (13:14:21)  STEP 8 done, PIPESTATUS[0] 0, ALL DONE, 249 rows  (1m27s)
+  21:14:21  (13:14:21)  DRIVER DONE
+  21:14:34  full taxonomy read off the instance; dense kern confirmed 0 bytes
+  21:14:53  remote AND local md5 of all six scripts re-read -- UNCHANGED
+  21:15-17  27 target filenames re-verified ABSENT locally; remote md5 taken;
+            27 files scp'd back; md5 remote == local, 27/27
+  21:18:07  account credit read $44.022167 (pre-destroy, contaminated -- see COST)
+  21:18:15  `vastai destroy instance <id> -y` -> "destroying instance <id>."
+  21:18:2x  confirmed GONE from `vastai show instances`
+  21:18:36  watchdog PID 3367871 killed by EXACT PID after argv re-verification
+  Total rental wall time: 20:50:56 -> 21:18:15 = 27 min 19 s.
+  Of that: 6m45s image pull + container build, 30 s smoke, 5 min probe,
+  7m45s of the six benches, the remainder setup/verification/retrieval.
+
+================================================================================
+COST
+================================================================================
+Metered rate x lifetime for THIS instance. The account-wide credit delta is NOT
+used for attribution, and on this leg it is not merely contaminated but useless:
+the account was TOPPED UP mid-session (credit read $22.026610 at 20:49 before
+create, then $45.203544 at 21:08 while the benches were running, then $44.022167
+at 21:18 just before destroy). A rising balance cannot attribute spend. Two
+sibling legs (RTX 3090 50024001, plus 50060490 and 50061281 which appeared during
+the session) were also billing to the same account concurrently.
+
+  create issued -> destroy    20:50:56 -> 21:18:15   1639 s = 0.4553 h x $5.7552083/h = $2.6202
+  vast start_date -> destroy  20:50:58 -> 21:18:15   1637 s = 0.4547 h x $5.7552083/h = $2.6166
+  running -> destroy          20:57:41 -> 21:18:15   1234 s = 0.3428 h x $5.7552083/h = $1.9728
+
+  => THIS LEG'S COST: $1.97 - $2.62 depending on whether vast bills from create
+     or from running. Take $2.62 as the conservative upper bound.
+  Brief's expectation $4-7 : MET, and well under it (the short 17 s soak, not the
+     H100's 393-453 s, is most of the saving).
+  Hard spend cap $20.00 : MET (13% used).
+  Price cap $10.00/h : MET at $5.7552/h as billed.
+  Rentals used 1 of 2. Instances burned 0. No rotation was needed or performed.
+
+================================================================================
+RETRIEVED FILES  (md5 remote == local, 27/27)  -> <local>
+================================================================================
+  b20f700179460095b9413abcb233760c  b200fused018_time.jsonl           765 rows
+  2d44b5ed7cc1fa82845a3fea0291f12b  b200fused018_cfg.jsonl             20 rows
+  38959f5a8167a3d86424f726fe8e65d4  b200fused018_kern.jsonl            50 rows
+  8a1cb5cfd27f568b97c1da88cb1d752f  b200fused018_k64_time.jsonl       135 rows
+  1846faad935d21ab7dcffe734b2af1fa  b200fused018_k64_cfg.jsonl         15 rows
+  63c4cd8ad36f9feed549433835f308c1  b200fused018_k64_kern.jsonl        10 rows
+  01acbfb79a4b58348728c928e9b8a14b  b200fused018_tk6_time.jsonl       306 rows
+  456fefca8e325506890dd5621566905e  b200fused018_tk6_cfg.jsonl          8 rows
+  33dbc8ad94d2cea210c71d8f53168a6e  b200fused018_tk6_kern.jsonl        20 rows
+  77c5344cf2cdab02712c143c5978773e  b200fused018_tk8ctl_time.jsonl    264 rows
+  0f69c68f69e5f7cb703ce7d72c367315  b200fused018_tk8ctl_cfg.jsonl       8 rows
+  24adff785b0ce2d81b820edbd3baa981  b200fused018_tk8ctl_kern.jsonl     16 rows
+  456474244e0ce49e3efbeeb0d8dd3669  b200fused018_tk6k64_time.jsonl     54 rows
+  30945b826b510fae89ed3c92dd462254  b200fused018_tk6k64_cfg.jsonl       6 rows
+  3a2a923c984a7fbebef244a22310ec27  b200fused018_tk6k64_kern.jsonl      4 rows
+  4851043119874133177bf95ba2557e76  b200fused018_dense_time.jsonl     249 rows
+  2634808924a95bfeee2e36946570269b  b200fused018_dense_cfg.jsonl        2 rows
+  64e5d2d5512713649e96043fd895a8c9  b200_run.log                      801 lines
+  08b42111f17e4b627ca2b3119867c546  b200_k64_run.log                  159 lines
+  bc7582587a72bccbb1a4cb8008109486  b200_tk6_run.log                  327 lines
+  cdb15dfc04bc1a37ae31e36215a9d476  b200_tk8ctl_run.log               284 lines
+  0afcfa302bde126f48012cdce465f06f  b200_tk6k64_run.log                69 lines
+  5d3b92d9cdde0ccfa922c95d61a35889  b200_dense_run.log                257 lines
+  929403a10a03a70e23a0d0f24a505bb8  b200_clock_settle.json           4092 bytes
+  b4300704a447e8075a9cdb4a886c37c9  b200_clock_settle.log              70 lines
+  914c16746e373e51690c8b6a376b762e  b200_perf_idle.txt                 89 lines
+  b9dacd26305738a0521deb6bf2a5abaa  b200_perf_under_load.txt           89 lines
+
+  NOT RETRIEVED, deliberately:
+  b200fused018_dense_kern.jsonl -- created by the bench but 0 bytes / 0 rows. The
+  brief says "skip 0-byte kern files"; the dense sweep calls no kernel-profiling
+  path at all, which is why it is empty. Left on the instance.
+  smoke.log / smoke_{time,cfg,kern}.jsonl -- deleted on the instance after the
+  gate PASSed, per the brief.
+  driver.sh, driver_marker.txt, driver_stdout.log, rc_step*.txt -- operational
+  scaffolding of this agent, not campaign artefacts.
+
+  Every one of these 27 basenames -- and the dense kern basename too -- was
+  verified ABSENT in results/ immediately before the scp loop, which aborts if any
+  target exists. No pre-existing local file was read-modified or overwritten.
+
+  ONE PRE-EXISTING b200* FILE, recorded so the directory listing is not
+  misread: results/b200fused018_pool.json (469 bytes, mtime 2026-09-06
+  20:49:30 +08 -- 86 s BEFORE this leg created its instance). It is the
+  coordinator's downstream curation manifest, the exact analogue of
+  a100fused018_pool.json, and it names the prefixes b200fused018_tk6 and
+  b200fused018_tk6k64 that this leg went on to produce. It was never read for
+  data, never written, and never retrieved by this leg; it matches none of the
+  retrieval globs.
+
+================================================================================
+TEARDOWN
+================================================================================
+  21:18:15  vastai destroy instance <id> -y  -> "destroying instance <id>."
+  21:18:2x  `vastai show instances --raw` returns ids [50024001, 50061281] --
+            50060224 ABSENT. Confirmed gone.
+  21:18:36  Watchdog killed by EXACT PID after argv verification:
+              `ps -p 3367871 -o args=` -> "bash <local> <id> 7200"
+            the substring "watchdog_instance.sh <id>" was REQUIRED to match
+            before the kill; `kill 3367871` only, and the process was confirmed
+            gone afterwards.
+            NO pkill-by-name and no pattern kill was used at any point in this
+            session, including when locating the watchdog after launch.
+  watchdog.log contains ZERO entries for 50060224 -- the timer never fired
+  (27 min 19 s of a 120 min budget used, 23%). The budget never came close to
+  being exhausted, so the "launch a fresh longer watchdog first" path in the
+  brief was never needed.
+  Sibling instances <id>, 50060490 and 50061281 (not this agent's; the brief
+  names two RTX 3090s under this account) were never connected to, never
+  signalled and never destroyed. `vastai show instances --raw` was used
+  READ-ONLY throughout.
+
+================================================================================
+Receipt written 2026-09-06 (+08) by the FUSED018 B200 full-calibration
+procurement+execution agent. Instance destroyed and confirmed gone; watchdog
+killed by exact PID; sibling legs untouched. No pass/fail judgement on the
+science is made here.

@@ -18,7 +18,7 @@ from moeving.evaluator import (
     RoutedStepTrace,
     build_frozen_v3_scorers,
 )
-from moeving.evaluator.compute.wave_core import Fused018WaveCoreCost
+from moeving.evaluator.compute.fused_wave import _effective_waves
 from moeving.evaluator.cost import CoreEstimate
 from moeving.optimizer.floor import (
     FloorParams,
@@ -200,7 +200,7 @@ def test_linear_wave_slope_is_a_valid_underestimate() -> None:
         ctas = np.arange(1, 5001)
         effective = np.array(
             [
-                Fused018WaveCoreCost._effective_waves(
+                _effective_waves(
                     int(c),
                     capacity,
                     g_min=tail["g_min"],

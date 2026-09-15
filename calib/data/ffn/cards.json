@@ -1,0 +1,29 @@
+{
+ "schema": "moeving-ffn-cards-v1",
+ "cards": {
+  "a100": {
+   "data_tag": "a100",
+   "dense_tag": "a100"
+  },
+  "h100": {
+   "data_tag": "h100",
+   "dense_tag": "h100"
+  },
+  "rtx3090": {
+   "data_tag": "rtx3090b",
+   "dense_tag": "rtx3090c"
+  },
+  "rtx5090": {
+   "data_tag": "rtx5090",
+   "dense_tag": "rtx5090"
+  },
+  "rtxpro6000": {
+   "data_tag": "rtxpro6000b",
+   "dense_tag": "rtxpro6000b"
+  },
+  "b200": {
+   "data_tag": "b200",
+   "dense_tag": "b200"
+  }
+ }
+}

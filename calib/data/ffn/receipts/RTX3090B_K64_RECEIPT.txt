@@ -1,0 +1,303 @@
+================================================================================
+FUSED018 K=48/64 EXTENSION -- RTX 3090 (Ampere consumer, sm_86)
+Procurement & run receipt
+================================================================================
+TIMEZONE: all stamps below are UTC (suffix "Z"). The orchestrator host runs
+Asia/Shanghai (+08); UTC+08 = Z + 8h. The rented box also ran UTC, so
+instance-side log stamps and the stamps here are on the same clock.
+
+--------------------------------------------------------------------------------
+0. VENUE -- NOT THE PREFERRED HOST.  READ BEFORE POOLING.
+--------------------------------------------------------------------------------
+Preferred venue (2026-08-27 main campaign): host <id> / machine <id>, Thailand.
+  Searched 'host_id=87657 gpu_name=RTX_3090 rentable=true' --raw and
+  'machine_id=26910' five times, 07:07:32Z / 07:08:31Z / 07:09:30Z / 07:10:29Z /
+  07:11:28Z -- ALL TEN QUERIES RETURNED [].
+  Host <id> still exists but now lists only RTX 5060 Ti (x2) and RTX 4090;
+  machine <id> returns zero offers at all. The 3090 appears retired from that
+  host, i.e. this is not transient unavailability that more polling would fix.
+
+>>> VENUE ACTUALLY USED: host <id> / machine <id>, Nevada, US.  DIFFERENT HOST. <<<
+
+>>> POWER LIMIT DIFFERS FROM THE POOLED CAMPAIGN:                             <<<
+>>>   main campaign (host <id>, Thailand):  250.00 W  (host-imposed cap)     <<<
+>>>   this run       (host <id>, Nevada)  :  350.00 W  (stock 3090 cap)      <<<
+>>> The card here ran at ~348 W sustained. This is a 1.40x power headroom      <<<
+>>> difference and it shows up in clocks (see section 7). Comparability call   <<<
+>>> is the orchestrator's; this receipt only records the fact.                 <<<
+
+Fallback selection rule applied: verified RTX 3090, reliability > 0.97, hosts
+125728 / 580011 / 214845 excluded. Among compliant offers this one was chosen
+for maximum resemblance to the original venue: gpu_frac 1.0 (dedicated whole
+machine, no co-tenant, same as the Thailand box) and an 11th-gen Intel consumer
+desktop CPU (i5-11600K here vs i5-11400 there, same Rocket Lake generation).
+
+--------------------------------------------------------------------------------
+1. PROCUREMENT
+--------------------------------------------------------------------------------
+Provider                 vast.ai
+Offer / ask ID           37949793
+Instance / contract ID   49832305
+Host ID                  <id>
+Machine ID               <id>
+Geolocation              Nevada, US
+Public IP                <ip>
+Verified flag            verified      (field "verification" == "verified")
+Reliability2             0.9948435
+gpu_frac                 1.0           <-- DEDICATED, no co-tenant GPU sharing
+Price $/h as billed      dph_total 0.17444444444444446
+                           dph_base      0.14666666666666667
+                           storage_cost  0.19999999999999998  ($/mo per GB basis)
+Search-time $/h          0.14805555555555555
+inet_down / inet_up      916.6 / 936.4 Mbps
+disk_bw                  3616.0 MB/s
+cpu_ram (host)           31961 MB
+Disk requested           100 GB   (overlay showed 100G, 1% used)
+onstart-cmd              mkdir -p /workspace/results
+Image                    myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735
+                         bbaed58b0e196003a381e278c4f96a4b5f47   (private Docker Hub)
+Registry login           composed inside a python subprocess; the token was never
+                         written to argv-visible logs, stdout, or any file, and the
+                         create-call output was scrubbed before printing.
+
+Pre-existing instances at start (NEVER TOUCHED): 49831071 (H100 SXM, Japan).
+Sibling legs that appeared during this run (NEVER TOUCHED): 49832038 (RTX PRO
+6000 WS, Bulgaria), 49832053 (RTX 5090, Germany).
+Instances rented by this leg: exactly ONE. No rotation was needed.
+
+--------------------------------------------------------------------------------
+2. HARDWARE / STACK  (GATE)
+--------------------------------------------------------------------------------
+GPU                      NVIDIA GeForce RTX 3090
+Driver version           580.173.02    (nvidia-smi "CUDA Version: 13.0")
+                         [main campaign was on driver 590.48.01]
+SM count                 82            -- matches main campaign
+Compute capability       cc 8.6 (sm_86)
+Total memory             24576 MiB
+smem_optin               101376 B (99 KiB)  -- matches main campaign exactly
+Max SM clock             2100 MHz      -- matches main campaign
+Persistence mode         Enabled
+GPU idle at boot         56 C, 25 W / 350 W, P8, 1 MiB used, no other processes
+
+POWER LIMIT (nvidia-smi -q -d POWER), verbatim:
+        Current Power Limit                            : 350.00 W
+        Requested Power Limit                          : 350.00 W
+        Default Power Limit                            : 420.00 W
+        Min Power Limit                                : 100.00 W
+        Max Power Limit                                : 450.00 W
+  (Main campaign host <id> reported Current Power Limit 250.00 W.)
+
+cpu_name                 11th Gen Intel(R) Core(TM) i5-11600K @ 3.90GHz
+                         [main campaign: 11th Gen Intel Core i5-11400]
+CPU(s) visible           12 (6 cores x 2 threads)
+Host RAM                 31 GiB
+Overlay disk             100G, 1% used
+
+venv /opt/moe-compare/env-vllm -- verbatim probe output:
+  NVIDIA GeForce RTX 3090 82 101376 2.10.0+cu128 0.18.0 3.6.0
+  => torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0  -- ALL AS REQUIRED.
+
+--------------------------------------------------------------------------------
+3. SCRIPTS UPLOADED (not edited)
+--------------------------------------------------------------------------------
+bench_fused018_k64.py
+  md5 expected  a4e7bbac242c97bfd6f0da8ba7779445
+  md5 local     a4e7bbac242c97bfd6f0da8ba7779445
+  md5 remote    a4e7bbac242c97bfd6f0da8ba7779445    -- MATCH (3/3)
+probe_clock_settle.py
+  md5 expected  1cd034b280aa5e57de6248588f0ff270
+  md5 local     1cd034b280aa5e57de6248588f0ff270
+  md5 remote    1cd034b280aa5e57de6248588f0ff270    -- MATCH (3/3)
+
+--------------------------------------------------------------------------------
+4. SOAK CALIBRATION (per-card knob)
+--------------------------------------------------------------------------------
+command  /opt/moe-compare/env-vllm/bin/python probe_clock_settle.py --seconds 300 \
+             --out /workspace/results/rtx3090_k64_clock_settle.json
+result   settle_s          10.2
+         steady_mhz        1845.0
+         peak_mhz          1890.0
+         steady_over_peak  0.976
+         final_temp_c      80.0
+         final_power_w     347.96
+         RECOMMEND --soak-seconds 25
+SOAK USED: 25     (main campaign on host <id> @250W gave N=17)
+
+--------------------------------------------------------------------------------
+5. BENCH
+--------------------------------------------------------------------------------
+command
+  cd /workspace && /opt/moe-compare/env-vllm/bin/python bench_fused018_k64.py \
+      --out-prefix /workspace/results/rtx3090fused018_k64 --soak-seconds 25 2>&1 \
+      | tee /workspace/results/rtx3090_k64_run.log
+  (--max-a left at its default 131072; NOT lowered.)
+exit code             0
+META line emitted
+  {"device": "NVIDIA GeForce RTX 3090", "sm": 82, "torch": "2.10.0+cu128",
+   "cuda": "12.8", "vllm": "0.18.0", "soak_s": 25.0, "heat_every": 4,
+   "heat_iters": 4}
+  followed by: SOAK 25.0s done clk=1830
+shape banners         5/5   (qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b)
+terminator            "ALL DONE" present (run.log line 159)
+
+--------------------------------------------------------------------------------
+6. ROW COUNTS  &  CELLERR
+--------------------------------------------------------------------------------
+rtx3090fused018_k64_time.jsonl   134 rows   (135 expected; 1 OOM cell skipped)
+rtx3090fused018_k64_cfg.jsonl     15 rows   (15 expected)  OK
+rtx3090fused018_k64_kern.jsonl    10 rows   (10 expected)  OK
+rtx3090_k64_run.log              159 lines
+
+CELLERR taxonomy: exactly ONE, and it is an OOM, as the task anticipated.
+  run.log line 117, verbatim:
+      CELLERR OOM {'exp': 'grid', 'k': 64, 'total': 131072}
+  Owning shape: dsv4pro (banner at line 100; the cell sits directly after the
+  dsv4pro K=64 A=65536 row at line 116). So the missing cell is
+      dsv4pro / grid / K=64 / A=131072  (i.e. B=2048).
+  The immediately preceding dsv4pro cell (K=64, A=65536) completed at
+  cold=154.170 ms, so the OOM is at the very top of the A ladder only.
+  No other shape lost a cell. Per-shape census of the 134 rows:
+      qwen235b  grid 14  resident 7  dist 6   = 27
+      qwen30b   grid 14  resident 7  dist 6   = 27
+      dsv4flash grid 14  resident 7  dist 6   = 27
+      dsv4pro   grid 13  resident 7  dist 6   = 26   <-- one grid cell OOM'd
+      ds671b    grid 14  resident 7  dist 6   = 27
+  ds671b did NOT OOM despite the same E_LOCAL_MAX=64 (its inter=2048 vs
+  dsv4pro's 3072 makes its weight footprint ~5.6 GB vs ~8.5 GB).
+
+--------------------------------------------------------------------------------
+7. CLOCK BEHAVIOUR  (comparability evidence)
+--------------------------------------------------------------------------------
+clock_khz field over the 134 rows of THIS run (350 W host):
+      min 1695   median 1800   max 1875
+clock_khz over the 765 rows of the MAIN CAMPAIGN (250 W host <id>):
+      min 1170   median 1605   max 1920
+The 250 W box swung far lower (down to 1170) and sat ~200 MHz lower at the
+median; this 350 W box never dropped below 1695. Soak trace held 1845 MHz at
+348 W / 80 C for the full 300 s with no downward drift.
+
+--------------------------------------------------------------------------------
+8. SSH ROUTE
+--------------------------------------------------------------------------------
+route used     vast jump host, first attempt, no key-rejection retry needed
+               ssh -i ~/.ssh/vast.ai -o StrictHostKeyChecking=no \
+                   -p <port> root@<ip>
+direct route   <ip> : 44555   (available, NOT used)
+proxy          none; SSH and the vastai API were both reachable directly.
+note           Multi-file scp with a quoted remote path hit OpenSSH's strict
+               "filename does not match request" check; files were fetched one
+               at a time instead. No data impact (md5 verified 6/6).
+
+--------------------------------------------------------------------------------
+9. TIMELINE (UTC, 2026-09-04)
+--------------------------------------------------------------------------------
+07:07:32Z  poll 1 of host <id> / machine <id>  -> []
+07:08:31Z  poll 2 -> []
+07:09:30Z  poll 3 -> []
+07:10:29Z  poll 4 -> []
+07:11:28Z  poll 5 -> []   (preferred venue declared unavailable)
+07:12:44Z  credit before recorded
+07:12:57Z  create instance on offer <id> -> contract <id>
+07:13:07Z  watchdog_instance.sh <id> 5400 launched, PID 3519626
+           (max exposure 5400 s x $0.17444/h = $0.26)
+07:13:38Z  loading, status_msg advancing (image pull begins)
+07:14:26Z  loading ('26def1637cc4: Pull complete')
+07:15:14Z  loading ('ee414106cedb: Download complete')
+07:19:09Z  loading ('234e9bdf2513: Pull complete')
+07:19:57Z  loading (unpacking layers)
+07:20:44Z  status running -- image pull ~7.8 min (well inside the 25 min abort rule)
+07:21:13Z  gate: nvidia-smi + power limit + lscpu + env-vllm probe -- ALL PASS
+07:21:5x  both scripts scp'd to /workspace, md5 verified identical
+07:22:0x  soak probe start (detached under setsid so an SSH drop cannot kill it)
+07:27:10Z  soak done -> RECOMMEND --soak-seconds 25
+07:27:10Z  bench start
+07:32:16Z  bench done, rc=0, "ALL DONE"   -- bench wall time ~5.1 min
+07:33:xx  on-instance verification: 134 / 15 / 10 rows, 5 banners, 1 CELLERR
+07:34:2x  scp back to results/ (6 files), md5 verified 6/6
+07:34:52Z  credit sampled while still running: 25.393487470477055
+07:35:10Z  vastai destroy instance <id> -y  -> confirmed gone
+07:35:3x  watchdog killed by exact PID 3519626 (argv verified before kill);
+          sibling watchdogs 3512449 / 3512703 left running untouched
+07:36:05Z  credit after recorded
+Instance lifetime: 07:12:57Z -> 07:35:10Z = 22.2 min.
+GPU time actually spent on measurement: soak 5.0 min + bench 5.1 min = 10.1 min.
+
+--------------------------------------------------------------------------------
+10. COST
+--------------------------------------------------------------------------------
+credit before   26.23367614047703   (2026-09-04 07:12:44Z)
+credit after    25.34061631047706   (2026-09-04 07:36:05Z)
+raw delta       0.89305982999997
+
+  !! The raw delta is NOT this leg's cost. Three sibling legs (49831071 H100 SXM
+     @ $2.474/h, 49832038 RTX PRO 6000 WS, 49832053 RTX 5090) were billing
+     concurrently on the same account throughout the 23 min window. The H100
+     alone accounts for ~$0.95 over that span.
+
+metered estimate for THIS leg:
+    0.3703 h lifetime x $0.17444/h = $0.0646   (plus vast bandwidth charges for
+    the ~37 GB image pull, billed separately by the host)
+Spend cap $1.50 -- not approached on any reading of the number.
+
+--------------------------------------------------------------------------------
+11. OUTPUTS RETRIEVED  (md5 identical remote vs local, 6/6)
+--------------------------------------------------------------------------------
+87672e568a0b0b18fe2683538177bc56  rtx3090fused018_k64_time.jsonl    134 rows
+6acbda08a3bd9781cd5c588fe5113591  rtx3090fused018_k64_cfg.jsonl      15 rows
+3dadb6501d2580cc58a1cba8f3523660  rtx3090fused018_k64_kern.jsonl     10 rows
+6e51bd98a058ed196c54606a171aebc7  rtx3090_k64_run.log               159 lines
+aca093951c606286ff48742fba92d3a4  rtx3090_k64_clock_settle.json
+6a128a5599ddddd225ee7906a2451773  rtx3090_k64_clock_settle.log
+All six written to <local>
+None of the six existed beforehand (checked immediately before the scp);
+nothing was overwritten. Note the directory file count also moved for reasons
+unrelated to this leg -- sibling legs were writing their own files into the same
+directory concurrently.
+
+--------------------------------------------------------------------------------
+12. QUICK-LOOK (no judgement -- orchestrator gates)
+--------------------------------------------------------------------------------
+grid cold median, microseconds, with the clock (MHz) each row ran at.
+K=32 column is the 2026-08-27 main campaign on host <id> @250W, read back out
+of rtx3090fused018_time.jsonl. K=48/64 columns are THIS run on host <id> @350W.
+The task brief quoted approximate K=32 B=1 anchors of ~1576 us (qwen235b) and
+~3600 us (ds671b); the exact on-disk main-campaign values are 1447.9 and 3322.4.
+
+  qwen235b            K=32 (old,250W)   K=48 (new,350W)   K=64 (new,350W)
+    B=1                 1447.9 @1605      2109.4 @1875      2766.8 @1860
+    B=4                 1473.5 @1590      2180.1 @1830      2911.2 @1830
+
+  ds671b              K=32 (old,250W)   K=48 (new,350W)   K=64 (new,350W)
+    B=1                 3322.4 @1560      4916.2 @1875      6417.4 @1845
+    B=4                 3375.4 @1455      5040.1 @1800      6676.6 @1770
+
+resident rows (exp == "resident"), qwen235b, this run:
+    K    elocal      A     cold_us    clk
+     8      48     4096     3117.1   1830
+    16      48     4096     3137.5   1815
+    32      48     4096     3156.0   1800
+     8      64     4096     3117.1   1845
+    16      64     4096     3136.5   1815
+    32      64     4096     3156.0   1785
+    48      64     4096     4305.9   1815
+
+--------------------------------------------------------------------------------
+13. OPEN ITEM FOR THE ORCHESTRATOR
+--------------------------------------------------------------------------------
+This run is NOT from the pooled campaign's host. It differs in power cap
+(350 W vs 250 W), driver (580.173.02 vs 590.48.01), and host CPU (i5-11600K vs
+i5-11400). It matches on GPU model, SM count (82), smem_optin (101376 B), max SM
+clock (2100 MHz), memory (24576 MiB), dedicated gpu_frac 1.0, and the entire
+software stack (torch 2.10.0+cu128 / vLLM 0.18.0 / triton 3.6.0). The soak knob
+came out at 25 here vs 17 there. Whether these K=48/64 rows may be pooled with
+the 2026-08-27 K<=32 rows is a call this receipt deliberately does not make.
+================================================================================
+
+=== ORCHESTRATOR NOTE (2026-09-04, appended after retrieval) ===
+Files referenced above as rtx3090fused018_k64_{time,cfg,kern}.jsonl / rtx3090_k64_run.log /
+rtx3090_k64_clock_settle.{json,log} / RTX3090_K64_RECEIPT.txt were RENAMED locally to the
+rtx3090b* tag. Reason: this run's host <id> runs the card at stock 350 W, whereas the
+2026-08-27 main campaign (host <id>, now retired) capped it at 250 W; identical cells
+measure ~12% faster here, so the two power regimes are kept as separate calibration
+venues. "rtx3090b" = 350 W venue (this K64 run + a re-baselined main matrix, same host);
+"rtx3090" = the archived 250 W venue. md5s of the renamed files are unchanged.

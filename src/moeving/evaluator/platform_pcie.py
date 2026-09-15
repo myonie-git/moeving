@@ -35,7 +35,7 @@ from moeving.evaluator.comm.port_resource_graph import (
 )
 from moeving.evaluator.comm.ready_time import LinearRowLocalStageCost
 from moeving.evaluator.compute.fused_wave import (
-    DEFAULT_WAVE_PROFILE,
+    card_profile_path,
     wave_profile_sha256,
 )
 from moeving.evaluator.compute.rank_service import (
@@ -75,13 +75,16 @@ def build_numa_wpf(
     node_by_rank: tuple[int, ...] = PCIE_NODE_BY_RANK,
     card: str = "rtx3090",
 ) -> ResourceGraphPortFluidA2ACompletion:
-    """Lower one recorded 8-GPU host into a compact Host-SHM resource graph.
+    """Lower one recorded PCIe host into a compact Host-SHM resource graph.
 
-    Verbatim port of ``_build_wpf`` in the PCIe evaluator script.
+    Verbatim port of ``_build_wpf`` in the PCIe evaluator script, generalised
+    to any rank count and any number of host domains (``node_by_rank`` has one
+    domain id per rank).
     """
 
-    if len(node_by_rank) != WORLD:
-        raise ValueError(f"expected {WORLD} NUMA entries, got {len(node_by_rank)}")
+    world = len(node_by_rank)
+    if world < 2:
+        raise ValueError("node_by_rank needs at least two ranks")
 
     capacities: dict[tuple[object, ...], float] = {}
     paths: list[tuple[tuple[PortResourceUse, ...], ...]] = []
@@ -91,11 +94,11 @@ def build_numa_wpf(
     elif topology != "numa":
         raise ValueError("topology must be global or numa")
 
-    for src in range(WORLD):
+    for src in range(world):
         tx = ("pcie", "gpu_tx", src)
         capacities[tx] = endpoint_bytes_per_ns
         row: list[tuple[PortResourceUse, ...]] = []
-        for dst in range(WORLD):
+        for dst in range(world):
             if src == dst:
                 row.append(())
                 continue
@@ -243,7 +246,7 @@ class PcieBindingSpec:
     @property
     def core_profile_path(self) -> Path:
         return (
-            DEFAULT_WAVE_PROFILE
+            card_profile_path(self.card)
             if self.core_profile is None
             else Path(self.core_profile)
         ).resolve()
@@ -344,7 +347,7 @@ def build_pcie_profile(spec: PcieBindingSpec, model: MoEModelSpec) -> PcieProfil
             dispatch = combine = exact_ref
         screen = (k3_fast, k3_fast) if spec.screen_with_k3 else None
     estimator = PcieEstimator(
-        platform_id=f"{spec.card}_pcie{WORLD}_{spec.topology}",
+        platform_id=f"{spec.card}_pcie{len(spec.node_by_rank)}_{spec.topology}",
         profile_id=(
             f"pcie-{spec.card}-{spec.topology}-{spec.solver}-settled-fused018-wave"
         ),

@@ -1,0 +1,306 @@
+================================================================================
+FUSED018 TRANSFERABILITY CAMPAIGN — RTX PRO 6000 BLACKWELL WORKSTATION EDITION
+================================================================================
+ALL TIMESTAMPS ARE LOCAL SERVER TIME, Asia/Singapore (+08). The remote container
+clock runs UTC (+00); remote log timestamps are therefore exactly 8 h behind.
+
+--------------------------------------------------------------------------------
+CARD IDENTITY (verified on the box, not assumed from the offer name)
+--------------------------------------------------------------------------------
+vast.ai offer gpu_name string : "RTX PRO 6000 WS"
+nvidia-smi model string       : NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+torch device name             : NVIDIA RTX PRO 6000 Blackwell Workstation Edition
+compute capability            : cc 12.0            (sm_120 — GB202 Blackwell)
+total memory (nvidia-smi)     : 97887 MiB
+total memory (torch)          : 97250 MiB
+multiprocessor_count (SM)     : 188
+shared_memory_per_block_optin : 101376 B  = 99.0 KiB
+driver version                : 590.44.01   (CUDA 13.1 driver-side)
+power limit / max limit       : 600.00 W / 600.00 W
+clocks.max.sm                 : 3090 MHz
+
+=> This IS the Blackwell 96 GB workstation part (cc 12.0, GB202).
+   It is NOT "RTX 6000 Ada" (cc 8.9, 48 GB) and NOT "Quadro RTX 6000" (Turing, 24 GB).
+   Proof: cc12.0 + 97887 MiB + 188 SM + the literal driver model string above.
+   Filename prefix rtxpro6000* is therefore the correct one.
+
+--------------------------------------------------------------------------------
+INSTANCE / PROCUREMENT
+--------------------------------------------------------------------------------
+offer id                : <id>
+instance / contract id  : 48911393
+machine id              : <id>
+host id                 : <id>
+geolocation             : Bulgaria, BG
+verified flag           : null  (vast.ai "verified" field was null — unverified host)
+reliability2            : 0.9991324
+$/h (offer dph_total)   : 1.2313055555555557
+$/h (instance dph_total): 1.3194444444444446   (includes the 100 GB disk allocation)
+disk allocated          : 100 GB
+cpu_name                : AMD EPYC 9534 64-Core Processor
+cpu cores effective     : 36.57  (container saw nproc=256, 1511 GB host RAM)
+inet down / up (offer)  : 7148.6 / 1974.4 Mbps
+image                   : myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+venv                    : /opt/moe-compare/env-vllm
+price cap respected     : yes ($1.2313/h vs $2.5/h cap)
+blacklisted hosts       : 125728 / 580011 / 214845 — none rented (214845 offers skipped)
+
+--------------------------------------------------------------------------------
+SSH ROUTE
+--------------------------------------------------------------------------------
+jump   : ssh4.vast.ai:<port>       (root, ~/.ssh/vast.ai, ed25519 key id 1090181)
+direct : <ip>:<port>      (direct_port_start 56684)
+Both routes initially returned "Permission denied (publickey)". Recovery applied:
+  vastai detach ssh 48911393 1090181 ; sleep 3 ; vastai attach ssh 48911393 <pubkey>
+After detach+attach BOTH routes worked immediately; no reboot was needed.
+(`vastai reboot instance <ID> -y` is not valid on this CLI build — it rejects `-y`.)
+Route actually used for all work and all scp: DIRECT (<ip>:<port>).
+No proxy/ProxyCommand fallback was required.
+
+--------------------------------------------------------------------------------
+TIMELINE (Asia/Singapore, +08)
+--------------------------------------------------------------------------------
+2026-08-27 23:45:54   create instance issued (offer <id>)
+2026-08-27 23:45:56   instance <id> start_date (billing starts)
+2026-08-27 23:45:55   watchdog started, PID 196856, budget 7200 s
+23:46 - 23:52         docker image pull (~37 GB), status "loading"
+2026-08-27 23:52:58   actual_status = running   (~7 min load, well under the 40 min abort)
+23:53 - 23:54         ssh key rejection + detach/attach recovery
+2026-08-27 23:55:03   GATE A step 1  nvidia-smi
+2026-08-27 23:55:4x   GATE A step 2  torch/vllm/triton probe
+2026-08-27 23:56:0x   3 scripts uploaded, md5 verified remote == local
+2026-08-27 23:56:33   GATE A step 3  smoke start
+2026-08-27 23:57:5x   smoke ALL DONE (PASS), smoke_* removed
+2026-08-28 00:03:39   GATE B start (probe_clock_settle 300 s)
+2026-08-28 00:08:39   clock probe done; floor bench started immediately (chained, no gap)
+2026-08-28 00:08:5x   GATE B floor bench ALL DONE
+2026-08-28 00:10:01   GATE C start (full matrix, --soak-seconds 423)
+00:10 - 00:16         423 s thermal soak
+2026-08-28 00:20:4x   GATE C ALL DONE  (~10.7 min total incl. soak)
+2026-08-28 00:22-00:23 scp retrieval of 7 files, md5 verified
+2026-08-28 00:24:13   vastai destroy instance <id> -y  -> confirmed gone
+2026-08-28 00:24:2x   watchdog PID 196856 killed by exact PID (not by name)
+
+Total billed wall time: ~38.5 min.
+
+--------------------------------------------------------------------------------
+COST
+--------------------------------------------------------------------------------
+credit before : 32.725994677916674
+credit after  : 31.799802403316505
+total spent   : 0.9262  USD
+spend cap     : 5.00 USD  (expected ~1.5)  -> well under both.
+Instances created: exactly ONE (48911393). No re-rental, no burn.
+
+NOTE: two other instances (48911200 "RTX 5090", 48911243 "RTX 3090") were present
+on this account during the run. They belong to concurrent sibling campaigns and
+were NEVER touched. `vastai show instances --raw` was empty at 23:45 before create.
+
+--------------------------------------------------------------------------------
+SCRIPT MD5 (uploaded unmodified; remote == local == expected)
+--------------------------------------------------------------------------------
+7c4715d04de7c49c34060fe7cc857311  bench_fused018.py
+49f4d67144ed30153236fa741ee9d9ec  bench_fused018_floor.py
+1cd034b280aa5e57de6248588f0ff270  probe_clock_settle.py
+No script was edited. No package was installed, upgraded or worked around.
+Stack left exactly as shipped in the image.
+
+--------------------------------------------------------------------------------
+GATE A — HARDWARE + STACK :  PASS
+--------------------------------------------------------------------------------
+Verbatim output of the required probe command:
+
+NVIDIA RTX PRO 6000 Blackwell Workstation Edition 188 cc12.0 97250 MiB smem_optin 101376
+2.10.0+cu128 0.18.0 3.6.0
+
+  torch 2.10.0+cu128 | vllm 0.18.0 | triton 3.6.0   (CUDA runtime 12.8)
+
+  smem_optin = 101376 B = 99 KiB  <== MATCHES THE PREDICTION EXACTLY
+    A100  166912 B (163 KiB)
+    H100  232448 B (227 KiB)
+    RTX PRO 6000 Blackwell WS 101376 B (99 KiB)
+  Predicted 188 SM / cc12.0 / ~97887 MiB / smem_optin 101376 — all four confirmed.
+
+Smoke test (shapes qwen235b, --max-a 2048): PASS, "ALL DONE", 0 CELLERR,
+every cell produced timed rows. Triton 3.6.0 compiled for sm_120 with no error.
+
+NO triton compile error. NO "out of resource: shared memory". NO PTX/arch error.
+The only stderr content was benign and is reproduced verbatim below. In the GATE C log there are 24 such lines, one per
+(E,N) pair (E in {1,2,4,8,16,32} x N in {768,1536,2048,3072}), all identical in
+form apart from the E/N values:
+
+  WARNING 08-27 15:56:12 [fused_moe.py:<port>] Using default MoE config. Performance might be sub-optimal! Config file not found at /opt/moe-compare/env-vllm/lib/python3.12/site-packages/vllm/model_executor/layers/fused_moe/configs/E=1,N=1536,device_name=NVIDIA_RTX_PRO_6000_Blackwell_Workstation_Edition.json
+
+  /opt/moe-compare/env-vllm/lib/python3.12/site-packages/torch/profiler/profiler.py:217: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+    _warn_once(
+  /workspace/bench_fused018.py:327: FutureWarning: `self_cuda_time_total` is deprecated. Use `self_device_time_total` instead.
+    getattr(ev, "self_cuda_time_total", 0))
+
+=> The "~1/3 of configs exceed 99 KB" prediction resolved on the SILENT branch,
+   not the error branch: nothing errored. See CONFIG NOTE at the bottom.
+
+--------------------------------------------------------------------------------
+GATE B — PROTOCOL CALIBRATION :  PASS
+--------------------------------------------------------------------------------
+probe_clock_settle.py --seconds 300  (interval 5 s, 60 samples)
+
+  settle_s          : 275.7
+  steady_mhz        : 2220.0
+  peak_mhz          : 2475.0
+  steady_over_peak  : 0.897
+  final_temp_c      : 71.0
+  final_power_w     : 550.0
+  RECOMMEND --soak-seconds 423     <== used verbatim in GATE C
+
+  idle before load  : 180 MHz / 18.5 W / 25 C
+  first hot sample  : t=5.2 s  2392 MHz / 599.9 W / 49 C
+
+  CAVEAT ON settle_s AND peak_mhz (reported, method NOT changed):
+  peak_mhz=2475 comes from ONE isolated sample at t=270.6 s. Every other sample
+  from t=220 s onward reads 2212-2220 MHz. Because the settle rule scans for the
+  first index whose remaining tail spans <=3%, that single 2475 blip forces the
+  reported settle_s to jump to 275.7 s (the first sample AFTER the blip).
+  Excluding that one outlier: true plateau begins ~t=220 s, the real boost peak is
+  the t=5.2 s value 2392 MHz, and steady_over_peak = 2220/2392 = 0.928.
+  Both views are given; the formula/method was left untouched and the script's own
+  RECOMMEND value (423) was used as instructed.
+
+  THERMAL CHARACTER (the workstation-cooling question):
+  Temperature rose 25 -> 71 C over ~90 s then PINNED at 71.0 C for the remaining
+  ~3.5 min (only two 72 C excursions). Board power held 600 W for the first ~105 s
+  then stepped down 600 -> 590 -> 580 -> 570 -> 560 -> 550 W as the card settled
+  onto its 71 C target. So the clock decline (2392 -> 2220 MHz, -7.2%) is a
+  controlled power/thermal-target walk-down, NOT thermal runaway: the card never
+  exceeded 72 C and never oscillated.
+
+bench_fused018_floor.py --rounds 4 --reps 15
+  285 cells built
+  round 0: 2.9s / round 1: 2.8s / round 2: 2.8s / round 3: 2.8s
+  ALL DONE  phase_spread p50=1.005 max=1.054
+  => median repeat spread 0.5%, worst 5.4%. (Reference point from the probe's own
+     docstring: the historical 3090 protocol produced 11.7% median / 47.9% p90.)
+
+--------------------------------------------------------------------------------
+GATE C — FULL CAMPAIGN :  PASS
+--------------------------------------------------------------------------------
+cd /workspace && bench_fused018.py --out-prefix /workspace/results/rtxpro6000fused018 \
+    --soak-seconds 423
+
+META {"device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition", "sm": 188, "torch": "2.10.0+cu128", "cuda": "12.8", "vllm": "0.18.0", "soak_s": 423.0, "heat_every": 4, "heat_iters": 4}
+
+  soak used         : 423 s (exactly the probe's RECOMMEND)
+  matrix            : DEFAULT, unreduced; --max-a NOT reduced
+  shapes completed  : 5/5 — qwen235b, qwen30b, dsv4flash, dsv4pro, ds671b
+  rows per shape    : 153  (765 timing rows total)
+  "ALL DONE"        : YES (line 801 of rtxpro6000_run.log)
+  CELLERR count     : 0
+  distinct error types : NONE. Zero matches in the run log for
+                         error|exception|traceback|out of resource|shared memory|
+                         ptx|not supported|fail  (excluding the benign vLLM
+                         "Config file not found" default-MoE-config warnings).
+  wall time         : ~10.7 min including the 423 s soak (~3.7 min of actual bench)
+
+  CLOCK RANGE DURING THE CAMPAIGN (clock_khz field; units are MHz despite the name)
+    n=765  min=1995  max=2805  median=2617  mean=2572.2  spread=31.0% of median
+  Sampled GPU state mid-campaign: 66-68 C at 547-559 W, 2302-2572 MHz.
+  Note the campaign median (2617 MHz) sits ABOVE the soak steady state (2220 MHz):
+  the MoE kernels are burstier and less power-dense than the probe's back-to-back
+  4096^3 bf16 matmul, so the card holds higher clocks and lower temps under the
+  real workload than under the soak.
+
+--------------------------------------------------------------------------------
+CONFIG NOTE — the 99 KB shared-memory prediction (observation, not a claim)
+--------------------------------------------------------------------------------
+Six distinct triton configs were selected across the whole campaign
+(BLOCK_M, BLOCK_N, BLOCK_K, num_stages, num_warps) -> count of timing rows:
+    (128, 128,  64, 3, 8) -> 340
+    ( 16,  64, 128, 4, 4) -> 165
+    ( 64, 128,  64, 3, 8) -> 115
+    ( 32,  64, 128, 3, 4) ->  75
+    ( 32, 128,  64, 3, 4) ->  45
+    ( 64, 128,  64, 3, 4) ->  25
+num_stages is only ever 3 or 4. Naive bf16 multi-buffer arithmetic
+smem ~= num_stages * (BM*BK + BK*BN) * 2 B puts the largest config,
+(128,128,64) at num_stages=3, at 98304 B = 96 KiB — just under the 101376 B cap;
+at num_stages=4 it would need 131072 B = 128 KiB, which does NOT fit.
+CAVEAT: vLLM emitted "Using default MoE config" for every (E,N) pair because no
+tuned JSON exists for this device name, so these configs come from vLLM's generic
+fallback table. This run therefore CANNOT distinguish "triton/vLLM adapted to the
+99 KB cap" from "the fallback table happens to fit under 99 KB". What is measured
+and certain: smem_optin is 101376 B, and nothing overflowed it.
+
+--------------------------------------------------------------------------------
+FILES RETRIEVED  (md5 verified remote == local, all 7)
+--------------------------------------------------------------------------------
+d9444f27140eba8a012ee93f614f508d  rtxpro6000fused018_time.jsonl      765 lines
+a2b339e585594aaaba9089d8b8614f3f  rtxpro6000fused018_cfg.jsonl        20 lines
+835ec5b77d12d8e303ee4c85f75ca647  rtxpro6000fused018_kern.jsonl       50 lines
+a5d639ea5a3fe710a82c71f0279f1a87  rtxpro6000fused018_floor.jsonl     285 lines
+3d07fb03bd19afc4b8f9bca8a79cf9f2  rtxpro6000_clock_settle.json
+a7711344390bd695f245ba6a59cdf153  rtxpro6000_run.log                 801 lines
+305b4c282db37bc4882a99fff6581fac  rtxpro6000_clock_settle.log
+
+All in <local> .
+No pre-existing file was overwritten (all 7 target names were confirmed absent
+before the scp).
+
+DEVIATION (one, deliberate, flagged): the brief listed the last file under the bare
+name "clock_settle.log". It was retrieved as "rtxpro6000_clock_settle.log" instead.
+Reason: concurrent RTX 5090 / RTX 3090 sibling campaigns write into this same
+shared results/ directory, and an unprefixed clock_settle.log is exactly the
+cross-card confusion the naming rule exists to prevent. Content is byte-identical
+to the remote /workspace/results/clock_settle.log (md5 305b4c28... above).
+
+--------------------------------------------------------------------------------
+MARKET SURVEY — every "6000"-named offer seen (vast.ai, 2026-08-27 ~23:44 +08)
+--------------------------------------------------------------------------------
+Query: reliability>0.97 num_gpus=1 disk_space>=100 rentable=true, sorted dph+
+(NB: in vast.ai's query language gpu_ram is in GB, not MiB — "gpu_ram>=90000"
+silently returns zero rows; "gpu_ram>=90" is the correct form.)
+
+ offer_id  gpu_name          gpu_ram     $/h     host machine     rel    cc driver         disk_GB  geolocation
+ 34929763  Q RTX 6000          23040  0.1343    32241   33987  0.9986   7.5 570.86.10        274.1  Indiana, US 
+ 47545523  RTX 6000Ada         49140  0.6009    39788   24739  0.9994   8.9 580.95.05        316.2  Türkiye, TR 
+ 48845073  RTX PRO 6000 S      97887  1.2829   173452  147625  0.9844  12.0 580.173.02       622.0  New York, US 
+ 36074645  RTX PRO 6000 S      97887  1.3352   358024   81589  0.9970  12.0 580.126.09       163.8  Bulgaria, BG 
+ 44103707  RTX PRO 6000 S      97887  1.6014    21357  119701  0.9979  12.0 580.142          376.5  The Netherlands, NL 
+ 35445734  RTX PRO 6000 S      97887  1.6685   326136   44690  0.9990  12.0 580.95.05        380.4  California, US 
+ 47660301  RTX PRO 6000 S      97887  1.7352   120840   55986  0.9988  12.0 580.126.09      1194.6  Texas, US 
+ 28705824  RTX PRO 6000 S      97887  1.7352   120840   48299  0.9995  12.0 580.95.05        998.0  Texas, US 
+ 44623533  RTX PRO 6000 S      97887  2.4570   214845  143946  0.9971  12.0 610.43.02       1176.8  Czechia, CZ [BLACKLISTED-HOST]
+ 47585460  RTX PRO 6000 WS     97887  1.0347   444097  111175  0.9892  12.0 595.71.05       2051.2  Ohio, US 
+ 48284909  RTX PRO 6000 WS     97887  1.1347   557557  147940  0.9766  12.0 595.84           714.0  Japan, JP 
+ 47185008  RTX PRO 6000 WS     97887  1.2001   166545   42837  0.9953  12.0 595.84          1929.0  Thailand, TH 
+ 42871298  RTX PRO 6000 WS     97887  1.2014   386489   55908  0.9735  12.0 570.211.01       821.7  Utah, US 
+ 47961774  RTX PRO 6000 WS     97887  1.2201   192026  147403  0.9853  12.0 595.84           970.0  Florida, US 
+ 48101816  RTX PRO 6000 WS     97887  1.2313    81587   51732  0.9991  12.0 590.44.01        154.7  Bulgaria, BG <== RENTED
+ 34531892  RTX PRO 6000 WS     97887  1.3294   127085   55274  0.9883  12.0 590.48.01        233.2  Japan, JP 
+ 48803125  RTX PRO 6000 WS     97887  1.3347   568747  146565  0.9754  12.0 580.173.02      1527.6  California, US 
+ 48161017  RTX PRO 6000 WS     97887  1.3401   127085  148066  0.9836  12.0 610.43.02        182.0  Japan, JP 
+ 48894014  RTX PRO 6000 WS     97887  1.4681   635607  146240  0.9919  12.0 610.43.02        943.0  Romania, RO 
+ 36131356  RTX PRO 6000 WS     97887  1.5228   214845   98261  0.9987  12.0 595.45.04       1462.6  Czechia, CZ [BLACKLISTED-HOST]
+ 36131363  RTX PRO 6000 WS     97887  1.5228   214845   98261  0.9987  12.0 595.45.04       1462.6  Czechia, CZ [BLACKLISTED-HOST]
+ 28784867  RTX PRO 6000 WS     97887  1.5347   337427   45824  0.9992  12.0 590.48.01        364.3  Spain, ES 
+ 31125574  RTX PRO 6000 WS     97887  1.5366     9656    8683  0.9992  12.0 590.48.01        877.2  Spain, ES 
+ 40717343  RTX PRO 6000 WS     97887  2.0614   337559  135236  0.9980  12.0 595.71.05       3035.0  Massachusetts, US 
+ 30989548  RTX PRO 6000 WS     97887  2.3223   214845   54830  0.9964  12.0 610.43.02       1310.2  Czechia, CZ [BLACKLISTED-HOST]
+ 30989536  RTX PRO 6000 WS     97887  2.3223   214845   54830  0.9964  12.0 610.43.02       1310.2  Czechia, CZ [BLACKLISTED-HOST]
+ 47655702  RTX PRO 6000 WS     97887  2.3403   399895   54856  0.9949  12.0 595.84          1153.0  Texas, US 
+
+Distinct '6000' gpu_name strings seen on the market (name -> gpu_ram MiB):
+  Q RTX 6000           gpu_ram= 23040 MiB   offers_seen=1
+  RTX 6000Ada          gpu_ram= 49140 MiB   offers_seen=1
+  RTX PRO 6000 S       gpu_ram= 97887 MiB   offers_seen=7
+  RTX PRO 6000 WS      gpu_ram= 97887 MiB   offers_seen=18
+
+Market reading: the 96 GB Blackwell part is plentiful (25 offers) and splits into
+two vast.ai name strings — "RTX PRO 6000 WS" (Workstation Edition, the one rented)
+and "RTX PRO 6000 S" (Server Edition). Both report gpu_ram 97887 MiB and cc 12.0.
+The two decoys the brief warned about were both present and correctly avoided:
+"RTX 6000Ada" (49140 MiB, cc 8.9) and "Q RTX 6000" (23040 MiB, cc 7.5, Turing).
+Cheapest WS seen was $1.0347/h; we paid $1.2313/h for the best reliability
+(0.9991) in the cheap tier.
+
+================================================================================
+END OF RECEIPT
+================================================================================

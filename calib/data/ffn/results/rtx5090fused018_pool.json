@@ -1,0 +1,31 @@
+{
+  "card": "rtx5090",
+  "written": "2026-09-04",
+  "drop": [
+    {
+      "tag": "k64",
+      "where": {
+        "shape": "qwen30b"
+      },
+      "reason": "host-CPU launch-floor artifact on the 2026-09-04 K64 host (host 62819 / machine 38630, AMD EPYC 9V74): per-call warm floor 1686 us exceeded the 256 MB flush cover, so every qwen30b cell read CPU issue time (cold 795-1213 us) instead of GPU time (~320-600 us; 08-28 main K=32 A=32 = 217 us, PRO 6000 K=48 A=48 = 321 us). Other shapes have kernels long enough to hide the gap (floor anchors match extrapolation within 1.7%)."
+    }
+  ],
+  "add": [
+    {
+      "prefix": "rtx5090fused018_k64q30b",
+      "tag": "k64",
+      "reason": "qwen30b-only K64 re-measure on a 5090 host that passed the CPU-floor gate (K=48 A=48 cold <= 450 us, warm/cold <= 1.5); bench_fused018_k64.py --shapes qwen30b, unedited"
+    },
+    {
+      "prefix": "rtx5090fused018_tk6",
+      "tag": "main",
+      "reason": "top-k 6 supplement 2026-09-04: main-matrix cells of the two DeepSeek-V4 shapes re-benchmarked as separate shapes dsv4flash_tk6 / dsv4pro_tk6 (bench_fused018_tk6.py md5 da0a77982f4326bcc1d731d7dc9a639c (v2))"
+    },
+    {
+      "prefix": "rtx5090fused018_tk6k64",
+      "tag": "k64",
+      "reason": "top-k 6 supplement: K=48/64 cells of the two top-k-6 shapes (bench_fused018_k64_tk6.py md5 d8a224933532ffc913da7b267e14d82b)"
+    }
+  ],
+  "written_tk6": "2026-09-04"
+}
