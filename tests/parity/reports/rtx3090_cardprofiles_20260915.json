@@ -1,5 +1,5 @@
 {
-  "bundle": "/data/ros/llm/routeweaver_mesh_sim/paper/experiments/derived/rtx3090_exam_bundle_v1",
+  "bundle": "research-tree:paper/experiments/derived/rtx3090_exam_bundle_v1",
   "platform": "rtx3090_pcie_8x",
   "questions": 60,
   "arms": 1054,

@@ -12,11 +12,14 @@ On-disk layout (``moeving-corpus-v1``)::
       requests.jsonl   one row per request, chronological:
                        {"uid", "ts", "g", "ptc", "first", "turn", "off"}
       routes.u8        uint8 [tokens, layers, top_k], all requests back to back
+                       (or several files ``routes_0000.u8, ...`` listed in the
+                       manifest's ``routes_files``; a request never straddles two)
 
 ``g`` is the decode length in tokens, ``ptc`` the prompt token count, ``first``
 whether the request opens a conversation, ``turn`` its turn index, ``off`` the
-request's first row in ``routes.u8``.  Expert ids must fit in a byte
-(``num_experts <= 256``).  A request's home rank is its chronological row
+request's first row in the routes table.  Extra scalar fields of a request
+row (a conversation hash, the source model, ...) are kept verbatim.  Expert
+ids must fit in a byte (``num_experts <= 256``).  A request's home rank is its chronological row
 modulo the world size, so the same corpus serves any world size and a subset
 keeps the homes of the full corpus.
 
@@ -60,6 +63,55 @@ def _normalize_ts(value: Any) -> float:
     if not math.isfinite(ts):
         raise ValueError("timestamps must be finite")
     return ts
+
+
+class RouteShards:
+    """A ``uint8 [tokens, L, K]`` table spread over several memory-mapped files.
+
+    Behaves like the array the loader needs: ``shape``, ``len``, slices and
+    integer-array indexing with global token indices.
+    """
+
+    def __init__(self, maps: Sequence[np.ndarray]) -> None:
+        if not maps:
+            raise ValueError("at least one routes file is required")
+        self.maps = [np.asarray(m) for m in maps]
+        shapes = {m.shape[1:] for m in self.maps}
+        if len(shapes) != 1 or any(m.ndim != 3 for m in self.maps):
+            raise ValueError("all routes files must be [tokens, layers, top_k] with the same geometry")
+        self.starts = np.cumsum([0] + [int(len(m)) for m in self.maps]).astype(np.int64)
+        self.shape = (int(self.starts[-1]),) + tuple(int(x) for x in self.maps[0].shape[1:])
+        self.ndim = 3
+        self.dtype = self.maps[0].dtype
+
+    def __len__(self) -> int:
+        return self.shape[0]
+
+    def _locate(self, idx: np.ndarray) -> np.ndarray:
+        return np.searchsorted(self.starts, idx, side="right") - 1
+
+    def __getitem__(self, key: Any) -> np.ndarray:
+        if isinstance(key, slice):
+            start, stop, step = key.indices(len(self))
+            if step != 1:
+                raise IndexError("routes slices must be contiguous")
+            if stop <= start:
+                return np.zeros((0,) + self.shape[1:], dtype=self.dtype)
+            first, last = int(self._locate(np.asarray([start]))[0]), int(self._locate(np.asarray([stop - 1]))[0])
+            pieces = [self.maps[s][max(start, self.starts[s]) - self.starts[s] : min(stop, self.starts[s + 1]) - self.starts[s]] for s in range(first, last + 1)]
+            return pieces[0] if len(pieces) == 1 else np.concatenate(pieces, axis=0)
+        idx = np.asarray(key, dtype=np.int64)
+        if idx.ndim == 0:
+            s = int(self._locate(idx[None])[0])
+            return self.maps[s][int(idx) - self.starts[s]]
+        if len(idx) and (idx.min() < 0 or idx.max() >= len(self)):
+            raise IndexError("routes index out of range")
+        shard = self._locate(idx)
+        out = np.empty((len(idx),) + self.shape[1:], dtype=self.dtype)
+        for s in np.unique(shard):
+            m = shard == s
+            out[m] = self.maps[s][idx[m] - self.starts[s]]
+        return out
 
 
 class Corpus:
@@ -108,9 +160,9 @@ class Corpus:
             raise ValueError(f"unsupported corpus schema {meta.get('schema')!r}")
         rows = [json.loads(line) for line in (root / meta.get("requests_file", "requests.jsonl")).read_text(encoding="utf-8").splitlines() if line.strip()]
         table = _table_from_rows(rows)
-        routes = np.memmap(root / meta.get("routes_file", "routes.u8"), dtype=np.uint8, mode="r").reshape(-1, int(meta["num_layers"]), int(meta["top_k"]))
+        routes = open_routes(root, meta)
         if int(meta.get("tokens", routes.shape[0])) != routes.shape[0]:
-            raise ValueError("manifest token count does not match routes.u8")
+            raise ValueError("manifest token count does not match the routes files")
         return cls(table, routes, meta=meta, root=root, world_size=world_size)
 
     @classmethod
@@ -234,6 +286,11 @@ def _request_row(fields: Mapping[str, Any], off: int, g: int) -> dict[str, Any]:
     }
     if "g" in fields and int(fields["g"]) != g:
         raise ValueError("declared decode length does not match the routes")
+    for key, value in fields.items():
+        if key in REQUEST_FIELDS or key in ("ts_norm",):
+            continue
+        if value is None or isinstance(value, (str, int, float, bool)):
+            row[key] = value
     return row
 
 
@@ -249,30 +306,92 @@ def _table_from_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, np.ndarray]
     }
 
 
-def write_corpus(root: str | Path, requests: Iterable[tuple[Mapping[str, Any], np.ndarray]], *, num_layers: int, num_experts: int, top_k: int, notes: str = "") -> dict[str, Any]:
+def routes_file_names(meta: Mapping[str, Any]) -> list[tuple[str, int]]:
+    """``(file, tokens)`` of every routes file named by a manifest."""
+
+    if meta.get("routes_files"):
+        return [(str(f["file"]), int(f["tokens"])) for f in meta["routes_files"]]
+    return [(str(meta.get("routes_file", "routes.u8")), int(meta["tokens"]))]
+
+
+def open_routes(root: str | Path, meta: Mapping[str, Any]) -> np.ndarray | RouteShards:
+    """Memory-map the routes table (one file or the manifest's ``routes_files``)."""
+
+    root = Path(root)
+    L, K = int(meta["num_layers"]), int(meta["top_k"])
+    maps = []
+    for name, tokens in routes_file_names(meta):
+        m = np.memmap(root / name, dtype=np.uint8, mode="r").reshape(-1, L, K)
+        if len(m) != tokens:
+            raise ValueError(f"{name}: expected {tokens} tokens, found {len(m)}")
+        maps.append(m)
+    return maps[0] if len(maps) == 1 and not meta.get("routes_files") else RouteShards(maps)
+
+
+def write_corpus(root: str | Path, requests: Iterable[tuple[Mapping[str, Any], np.ndarray]], *, num_layers: int, num_experts: int, top_k: int, notes: str = "", shard_tokens: int | None = None, extra_meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Write a corpus from ``(fields, routes_tlk)`` pairs in arrival order.
 
     ``fields`` may carry ``uid``, ``ts`` (seconds or ISO-8601), ``ptc``,
-    ``first`` and ``turn``; ``routes_tlk`` is ``[g, L, K]`` expert ids.  The
-    routes are streamed to ``routes.u8``, so the corpus never has to fit in
-    memory.  Returns the manifest.
+    ``first`` and ``turn`` (other scalar fields are kept); ``routes_tlk`` is
+    ``[g, L, K]`` expert ids.  The routes are streamed to disk, so the corpus
+    never has to fit in memory.  With ``shard_tokens`` the routes go to
+    ``routes_0000.u8, routes_0001.u8, ...`` of at most that many tokens each
+    (a request never straddles two files; a request longer than the limit
+    gets a file of its own).  The manifest records every file with its token
+    count and SHA-256.  Returns the manifest.
     """
+
+    import hashlib
 
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
+    files: list[dict[str, Any]] = []
+    state: dict[str, Any] = {"handle": None, "tokens": 0, "sha": None, "name": None}
+
+    def open_file() -> None:
+        name = "routes.u8" if shard_tokens is None else f"routes_{len(files):04d}.u8"
+        state.update(handle=(root / name).open("wb"), tokens=0, sha=hashlib.sha256(), name=name)
+
+    def close_file() -> None:
+        if state["handle"] is None:
+            return
+        state["handle"].close()
+        files.append({"file": state["name"], "tokens": int(state["tokens"]), "sha256": state["sha"].hexdigest()})
+        state["handle"] = None
+
     off, n, last_ts = 0, 0, -math.inf
-    with (root / "routes.u8").open("wb") as routes_file, (root / "requests.jsonl").open("w", encoding="utf-8") as index:
+    index_sha = hashlib.sha256()
+    with (root / "requests.jsonl").open("w", encoding="utf-8") as index:
+        open_file()
         for fields, routes in requests:
             block = _check_routes(routes, num_layers, num_experts, top_k)
             row = _request_row(fields, off, len(block))
             if row["ts"] < last_ts:
                 raise ValueError("requests must be written in chronological order")
             last_ts = row["ts"]
-            index.write(json.dumps(row, separators=(",", ":")) + "\n")
-            routes_file.write(block.tobytes())
+            if shard_tokens is not None and state["tokens"] and state["tokens"] + len(block) > shard_tokens:
+                close_file()
+                open_file()
+            line = json.dumps(row, separators=(",", ":")) + "\n"
+            index.write(line)
+            index_sha.update(line.encode("utf-8"))
+            data = block.tobytes()
+            state["handle"].write(data)
+            state["sha"].update(data)
+            state["tokens"] += len(block)
             off += len(block)
             n += 1
-    meta = {"schema": CORPUS_SCHEMA, "num_layers": int(num_layers), "num_experts": int(num_experts), "top_k": int(top_k), "requests": n, "tokens": int(off), "routes_file": "routes.u8", "requests_file": "requests.jsonl", "notes": notes}
+        close_file()
+    meta: dict[str, Any] = {"schema": CORPUS_SCHEMA, "num_layers": int(num_layers), "num_experts": int(num_experts), "top_k": int(top_k), "requests": n, "tokens": int(off), "requests_file": "requests.jsonl", "requests_sha256": index_sha.hexdigest(), "notes": notes}
+    if shard_tokens is None:
+        meta["routes_file"] = files[0]["file"]
+        meta["routes_sha256"] = files[0]["sha256"]
+    else:
+        meta["routes_files"] = files
+        meta["shard_tokens"] = int(shard_tokens)
+    if extra_meta:
+        for key, value in extra_meta.items():
+            meta.setdefault(key, value)
     (root / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     return meta
 
@@ -440,6 +559,9 @@ class UniformPredictor:
 
 __all__ = [
     "CORPUS_SCHEMA",
+    "RouteShards",
+    "open_routes",
+    "routes_file_names",
     "AggregateProfiles",
     "CausalPredictor",
     "Corpus",

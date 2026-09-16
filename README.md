@@ -13,7 +13,7 @@ component by component:
 | Calibration package | `moeving.calib` (`moeving-calibrate`), raw data in `calib/` | done |
 | Serving runtime | `moeving.runtime` | assembled; refresh controller (drift trigger, warm-started search, certificate, layer-atomic switch), token-balance baseline, dynamic routing, day replay (see `docs/runtime.md`) |
 | vLLM extensions | `moeving.vllm_ext`, recipes in `vllm_ext/` | assembled; placement install through vLLM 0.18.0's own EPLB path, replay runners, trace capture, online refresh loop (see `docs/vllm_ext.md`) |
-| Routing-trace datasets | Hugging Face | planned |
+| Routing-trace datasets | `moeving.data`, corpora on Hugging Face | tooling assembled; the paper's two Qwen3-235B corpora are packed and verified, upload pending (see `docs/data.md`) |
 
 ## Install
 
@@ -60,6 +60,18 @@ in service, certifies the candidate against the incumbent and switches only
 the layers that gain; the vLLM worker extension installs the new placement
 through vLLM's own expert-rearrangement path.  See `docs/runtime.md` and
 `docs/vllm_ext.md`.
+
+## Replay a served day
+
+```
+pip install -e ".[data]"
+python -m moeving.data.fetch --repo <owner>/moe-routing-traces --name qwen235b_oct1023 --out data/corpora
+python experiments/e2e/run_e2e.py --corpus data/corpora/qwen235b_oct1023 --batches 4096 --arms default lpt_static ours_tv
+```
+
+The corpora hold expert ids and request metadata only (no text); see
+`docs/data.md` for the format and `docs/artifact.md` for the map from the
+paper's claims to the package.
 
 ## Calibrate a new platform
 

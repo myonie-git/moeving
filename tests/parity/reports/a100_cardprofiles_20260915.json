@@ -1,5 +1,5 @@
 {
-  "bundle": "/data/ros/llm/routeweaver_mesh_sim/paper/experiments/derived/a100_exam_bundle_v1",
+  "bundle": "research-tree:paper/experiments/derived/a100_exam_bundle_v1",
   "platform": "a100_sxm_8x",
   "questions": 60,
   "arms": 889,
