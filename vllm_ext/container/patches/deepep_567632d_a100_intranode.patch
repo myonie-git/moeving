@@ -1,0 +1,22 @@
+diff --git a/csrc/deep_ep.cpp b/csrc/deep_ep.cpp
+index 954c9ff..b00af77 100644
+--- a/csrc/deep_ep.cpp
++++ b/csrc/deep_ep.cpp
+@@ -1825,0 +1826 @@ void Buffer::low_latency_update_mask_buffer(int rank_to_mask, bool mask) {
++#ifndef DISABLE_NVSHMEM
+@@ -1828,0 +1830,3 @@ void Buffer::low_latency_update_mask_buffer(int rank_to_mask, bool mask) {
++#else
++    EP_HOST_ASSERT(false and "NVSHMEM is disabled during compilation");
++#endif
+@@ -1831,0 +1836 @@ void Buffer::low_latency_query_mask_buffer(const torch::Tensor& mask_status) {
++#ifndef DISABLE_NVSHMEM
+@@ -1836,0 +1842,3 @@ void Buffer::low_latency_query_mask_buffer(const torch::Tensor& mask_status) {
++#else
++    EP_HOST_ASSERT(false and "NVSHMEM is disabled during compilation");
++#endif
+@@ -1839,0 +1848 @@ void Buffer::low_latency_clean_mask_buffer() {
++#ifndef DISABLE_NVSHMEM
+@@ -1841,0 +1851,3 @@ void Buffer::low_latency_clean_mask_buffer() {
++#else
++    EP_HOST_ASSERT(false and "NVSHMEM is disabled during compilation");
++#endif

@@ -24,8 +24,8 @@ measurements in `calib/data/ffn` (see `calib/README.md`).
 ## 1. A new NVIDIA GPU: `compute`
 
 Run on the machine with the GPU, inside the frozen serving image (vLLM 0.18.0,
-torch 2.10, CUDA 12.8, Triton 3.6; Docker Hub `myonie/routeweaver-moe`), with
-the card idle and exclusively yours:
+torch 2.10, CUDA 12.8, Triton 3.6; built by `vllm_ext/container/build_sm80.sh`),
+with the card idle and exclusively yours:
 
 ```
 moeving-calibrate compute --out runs/h200 --python /opt/moe-compare/env-vllm/bin/python

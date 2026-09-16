@@ -1,0 +1,25 @@
+--- a/vllm/compilation/compiler_interface.py
++++ b/vllm/compilation/compiler_interface.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import contextlib
++import importlib
+ import copy
+ import os
+ from collections.abc import Callable
+@@ -373,9 +374,11 @@
+                 break
+ 
+         if input_fake_mode is not None:
+-            fake_mode_ctx: Any = patch(
+-                "torch._inductor.standalone_compile.FakeTensorMode",
+-                lambda *a, **kw: input_fake_mode,
++            standalone_compile_module = importlib.import_module(
++                "torch._inductor.standalone_compile"
++            )
++            fake_mode_ctx: Any = patch.object(
++                standalone_compile_module, "FakeTensorMode", lambda *a, **kw: input_fake_mode
+             )
+         else:
+             fake_mode_ctx = contextlib.nullcontext()

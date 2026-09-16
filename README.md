@@ -11,7 +11,8 @@ component by component:
 | Placement evaluator | `moeving.evaluator` | assembled; number-preserving against the frozen paper stack (see `docs/evaluator.md`) |
 | Placement optimizer | `moeving.optimizer` | assembled; one search for all three platforms, deterministic mode, replica phase, global-swap baseline (see `docs/optimizer.md`) |
 | Calibration package | `moeving.calib` (`moeving-calibrate`), raw data in `calib/` | done |
-| vLLM extensions and runtime | `vllm_ext/`, `moeving.runtime` | planned |
+| Serving runtime | `moeving.runtime` | assembled; refresh controller (drift trigger, warm-started search, certificate, layer-atomic switch), token-balance baseline, dynamic routing, day replay (see `docs/runtime.md`) |
+| vLLM extensions | `moeving.vllm_ext`, recipes in `vllm_ext/` | assembled; placement install through vLLM 0.18.0's own EPLB path, replay runners, trace capture, online refresh loop (see `docs/vllm_ext.md`) |
 | Routing-trace datasets | Hugging Face | planned |
 
 ## Install
@@ -44,6 +45,21 @@ print(platform.score("qwen235b", trace, trace.block_owner_baseline()))   # predi
 
 See `docs/evaluator.md` for the module map, the packaged platforms and the
 parity evidence.
+
+## Serve with placement refresh
+
+```
+pip install -e ".[vllm]"                                   # vllm==0.18.0, unmodified
+python -m moeving.vllm_ext.online --model-dir M --platform a100_sxm_8x --model qwen235b \
+    --prompts prompts.jsonl --workdir runs/online --world-size 8 --policy ours
+```
+
+The refresh controller (`moeving.runtime.Controller`) watches the served
+expert distribution, fires on drift, warm-starts a search from the placement
+in service, certifies the candidate against the incumbent and switches only
+the layers that gain; the vLLM worker extension installs the new placement
+through vLLM's own expert-rearrangement path.  See `docs/runtime.md` and
+`docs/vllm_ext.md`.
 
 ## Calibrate a new platform
 

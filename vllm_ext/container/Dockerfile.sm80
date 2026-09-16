@@ -1,0 +1,130 @@
+ARG BASE_IMAGE=vastai/base-image:cuda-12.8.1-cudnn-devel-ubuntu24.04-py312@sha256:91fcc42b33f0688d476f16a9cae63bc701cad9c77fab41d3ea2b7e47c28a15cd
+
+FROM ${BASE_IMAGE} AS common
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    MAX_JOBS=8
+
+RUN sed -i \
+      -e 's|http://archive.ubuntu.com|https://archive.ubuntu.com|g' \
+      -e 's|http://security.ubuntu.com|https://security.ubuntu.com|g' \
+      /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends libnuma-dev rsync tmux \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/moeving
+
+# Only the environment recipe enters this early layer. Ordinary benchmark
+# edits therefore do not invalidate either expensive framework build.
+COPY vllm_ext/container/contract.py \
+     vllm_ext/container/prepare_environment.sh \
+     /opt/moeving/vllm_ext/container/
+COPY vllm_ext/container/patches/ \
+     /opt/moeving/vllm_ext/container/patches/
+
+FROM common AS vllm-environment
+COPY vllm_ext/container/source-cache/deepep-567632dd59810d77b3cc05553df953cc0f779799.tar.gz \
+     /opt/moeving/vllm_ext/container/source-cache/deepep-567632dd59810d77b3cc05553df953cc0f779799.tar.gz
+RUN bash vllm_ext/container/prepare_environment.sh \
+      --framework vllm \
+      --architecture sm80 \
+      --env-dir /opt/moe-compare/env-vllm \
+      --workspace /opt/moe-compare \
+      --phase framework
+COPY vllm_ext/container/record_environment.py \
+     /opt/moeving/vllm_ext/container/record_environment.py
+RUN git config --global --add safe.directory /opt/moe-compare/sources/vllm/DeepEP \
+    && bash vllm_ext/container/prepare_environment.sh \
+      --framework vllm \
+      --architecture sm80 \
+      --env-dir /opt/moe-compare/env-vllm \
+      --workspace /opt/moe-compare \
+      --phase deepep \
+      --deepep-source-archive /opt/moeving/vllm_ext/container/source-cache/deepep-567632dd59810d77b3cc05553df953cc0f779799.tar.gz \
+      --defer-runtime-validation \
+    && chown -R root:root /opt/moe-compare/sources/vllm \
+    && git config --global --unset-all safe.directory /opt/moe-compare/sources/vllm/DeepEP
+
+FROM common AS runtime
+COPY --from=vllm-environment /opt/moe-compare/env-vllm/ /opt/moe-compare/env-vllm/
+COPY --from=vllm-environment /opt/moe-compare/sources/vllm/ /opt/moe-compare/sources/vllm/
+COPY --from=vllm-environment /opt/moe-compare/vllm-sm80-provenance.json \
+     /opt/moe-compare/vllm-sm80-provenance.json
+# Keep the profiler in the final runtime stage so adding/updating it does not
+# invalidate either expensive framework/DeepEP build.  The full package is
+# intentional: it provides capture, export, and stats on a fresh Vast lease.
+COPY vllm_ext/container/nsight-systems.lock \
+     /opt/moe-compare/nsight-systems.lock
+COPY vllm_ext/container/nsight-compute.lock \
+     /opt/moe-compare/nsight-compute.lock
+RUN NSIGHT_SYSTEMS_SPEC="$(cat /opt/moe-compare/nsight-systems.lock)" \
+    && NSIGHT_SYSTEMS_PACKAGE="${NSIGHT_SYSTEMS_SPEC%%=*}" \
+    && NSIGHT_SYSTEMS_VERSION="${NSIGHT_SYSTEMS_SPEC#*=}" \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends \
+      "${NSIGHT_SYSTEMS_SPEC}" \
+    && test "$(dpkg-query --show --showformat='${Version}' "${NSIGHT_SYSTEMS_PACKAGE}")" \
+      = "${NSIGHT_SYSTEMS_VERSION}" \
+    && test "$(nsys --version)" \
+      = "NVIDIA Nsight Systems version ${NSIGHT_SYSTEMS_VERSION}" \
+    && nsys export --help | grep --fixed-strings "usage: nsys export" \
+    && nsys stats --help | grep --fixed-strings "usage: nsys stats" \
+    && NSIGHT_COMPUTE_SPEC="$(cat /opt/moe-compare/nsight-compute.lock)" \
+    && NSIGHT_COMPUTE_PACKAGE="${NSIGHT_COMPUTE_SPEC%%=*}" \
+    && NSIGHT_COMPUTE_VERSION="${NSIGHT_COMPUTE_SPEC#*=}" \
+    && test "$(dpkg-query --show --showformat='${Version}' "${NSIGHT_COMPUTE_PACKAGE}")" \
+      = "${NSIGHT_COMPUTE_VERSION}" \
+    && NCU_BIN="/opt/nvidia/nsight-compute/${NSIGHT_COMPUTE_PACKAGE#nsight-compute-}/ncu" \
+    && test -x "$NCU_BIN" \
+    && "$NCU_BIN" --version | grep --fixed-strings \
+      "Version ${NSIGHT_COMPUTE_PACKAGE#nsight-compute-}.0" \
+    && rm -rf /var/lib/apt/lists/*
+
+# Dynamic build metadata must come after the large environment copies. New
+# source revisions then reuse both framework layers byte-for-byte.
+ARG BASE_IMAGE
+ARG SOURCE_REVISION
+ARG SOURCE_STATE
+ARG SOURCE_CREATED
+
+# The frequently changing experiment source is deliberately the last large
+# COPY. Input traces, maps, model weights, and results are excluded by the
+# Dockerfile-specific ignore file and remain separate artifacts/volumes.
+COPY src/ /opt/moeving/src/
+COPY vllm_ext/ /opt/moeving/vllm_ext/
+COPY pyproject.toml README.md LICENSE /opt/moeving/
+
+RUN /opt/moe-compare/env-vllm/bin/python -m pip install --no-deps -e /opt/moeving \
+    && /opt/moe-compare/env-vllm/bin/python \
+      /opt/moeving/vllm_ext/container/container_image.py create \
+      --architecture sm80 \
+      --base-image "${BASE_IMAGE}" \
+      --source-revision "${SOURCE_REVISION}" \
+      --source-state "${SOURCE_STATE}" \
+      --source-root /opt/moeving \
+      --environment-root /opt/moe-compare \
+      --output /opt/moe-compare/container-contract.json \
+    && rm -rf /opt/moeving/vllm_ext/container/source-cache \
+    && mkdir -p /workspace/cache/huggingface /workspace/cache/triton \
+      /workspace/cache/torchinductor /workspace/inputs /workspace/results
+
+ENV MOEVING_ROOT=/opt/moeving \
+    MOE_ENV_ROOT=/opt/moe-compare \
+    MOEVING_CONTAINER_CONTRACT=/opt/moe-compare/container-contract.json \
+    HF_HOME=/workspace/cache/huggingface \
+    TRITON_CACHE_DIR=/workspace/cache/triton \
+    TORCHINDUCTOR_CACHE_DIR=/workspace/cache/torchinductor
+
+LABEL org.opencontainers.image.title="MoEving vLLM 0.18 A100/SM80 serving image" \
+      org.opencontainers.image.description="vLLM 0.18.0 with patched SM80 DeepEP and Nsight Systems" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}" \
+      org.opencontainers.image.created="${SOURCE_CREATED}" \
+      io.moeving.architecture="sm80" \
+      io.moeving.source-state="${SOURCE_STATE}"
+
+WORKDIR /workspace

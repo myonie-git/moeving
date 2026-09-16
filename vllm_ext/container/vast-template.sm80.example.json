@@ -1,0 +1,12 @@
+{
+  "name": "moeving-serving-a100-sm80",
+  "image": "REGISTRY/moeving-serving@sha256:<digest-of-your-build>",
+  "desc": "MoEving A100/SM80 vLLM plus SGLang plus DeepEP benchmark image; mapping baseline is A2A full-serial",
+  "runtype": "ssh",
+  "ssh_direct": true,
+  "use_ssh": true,
+  "private": true,
+  "env": "-e NCCL_DEBUG=WARN -e MOEVING_EXPECTED_IMAGE_REFERENCE=REGISTRY/moeving-serving@sha256:<digest-of-your-build> -e MOEVING_EXPECTED_CONTRACT_SHA256=<contract-sha256-of-your-build>",
+  "onstart": "mkdir -p /workspace/inputs /workspace/results /workspace/cache; env | grep '^MOEVING_EXPECTED_' >> /etc/environment",
+  "recommended_disk_space": 200
+}

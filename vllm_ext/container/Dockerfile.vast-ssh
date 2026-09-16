@@ -1,0 +1,40 @@
+ARG BASE_IMAGE=REGISTRY/moeving-serving@sha256:<digest-of-your-build>
+
+FROM ${BASE_IMAGE}
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Vast's SSH launcher otherwise runs apt-get on every new lease.  A transient
+# Ubuntu mirror failure can then leave a paid GPU container running without
+# sshd.  Keep this as a small immutable derivative of the fully validated SM80
+# image so framework, DeepEP, Nsight, and benchmark layers remain unchanged.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+      curl=8.5.0-2ubuntu10.11 \
+      git=1:2.43.0-1ubuntu7.3 \
+      less=590-2ubuntu2.1 \
+      locales=2.39-0ubuntu8.7 \
+      openssh-client=1:9.6p1-3ubuntu13.18 \
+      openssh-server=1:9.6p1-3ubuntu13.18 \
+      openssh-sftp-server=1:9.6p1-3ubuntu13.18 \
+      libwrap0=7.6.q-33 \
+      rsync=3.2.7-1ubuntu1.5 \
+      software-properties-common=0.99.49.4 \
+      sudo=1.9.15p5-3ubuntu5.24.04.2 \
+      tmux=3.4-1ubuntu0.1 \
+      wget=1.21.4-1ubuntu4.4 \
+    && mkdir -p /run/sshd \
+    && rm -f /etc/ssh/ssh_host_* \
+    && rm -rf /var/lib/apt/lists/*
+
+# Do not bake host keys into the public layer.  Generate new keys from Vast's
+# earliest base-image boot hook before its injected /.launch starts sshd.
+COPY gpu_bench/moe_framework_compare/container/vast_boot_01_ssh_hostkeys.sh \
+     /etc/vast_boot.d/01-moeving-ssh-hostkeys.sh
+COPY gpu_bench/moe_framework_compare/container/standalone_sshd_entrypoint.sh \
+     /usr/local/sbin/moeving-standalone-sshd
+RUN chmod 0755 \
+      /etc/vast_boot.d/01-moeving-ssh-hostkeys.sh \
+      /usr/local/sbin/moeving-standalone-sshd \
+      /run/sshd

@@ -16,6 +16,7 @@ fast = ["numba>=0.57"]
 floor = ["scipy>=1.10"]
 calib = ["scipy>=1.10"]
 dev = ["pytest>=7.4", "ruff>=0.5"]
+vllm = ["vllm==0.18.0"]
 
 [project.scripts]
 moeving-calibrate = "moeving.calib.cli:main"
@@ -40,6 +41,11 @@ ignore = ["E501", "B008"]
 [tool.ruff.lint.per-file-ignores]
 # vendored GPU measurement programs keep the research-tree protocol code verbatim
 "src/moeving/calib/compute/gpu/*.py" = ["E702", "E731", "F821", "F841", "I001", "B007", "UP"]
+# layer loops use the paper's index letter
+"src/moeving/runtime/*.py" = ["E741"]
+# capture runner keeps the research tree's compact style
+"src/moeving/vllm_ext/capture/engine_capture.py" = ["E702", "E741"]
+"tests/unit/test_vllm_ext_forced_continuation.py" = ["E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
