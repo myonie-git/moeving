@@ -28,7 +28,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from moeving.evaluator.comm.numba_k3 import NumbaGroupedK3A2ACompletion
+try:  # numba is optional (``pip install "moeving[fast]"``); the reference model is the fallback
+    from moeving.evaluator.comm.numba_k3 import NumbaGroupedK3A2ACompletion
+
+    HAS_NUMBA = True
+except ImportError:  # pragma: no cover - exercised by the base-install smoke
+    NumbaGroupedK3A2ACompletion = None  # type: ignore[assignment]
+    HAS_NUMBA = False
 from moeving.evaluator.comm.port_fluid import PortResourceUse
 from moeving.evaluator.comm.port_resource_graph import (
     ResourceGraphPortFluidA2ACompletion,
@@ -334,12 +340,14 @@ def build_pcie_profile(spec: PcieBindingSpec, model: MoEModelSpec) -> PcieProfil
     )
     k3_ref = build_numa_wpf(fixed_iterations=spec.fixed_iterations, **graph)
     exact_ref = build_numa_wpf(fixed_iterations=None, **graph)
-    k3_fast = NumbaGroupedK3A2ACompletion(k3_ref)
+    k3_fast = NumbaGroupedK3A2ACompletion(k3_ref) if HAS_NUMBA else k3_ref
     if spec.solver == "k3":
         dispatch = combine = k3_fast
         screen = None
     else:
         if spec.exact_backend == "numba":
+            if not HAS_NUMBA:
+                raise ImportError("exact_backend='numba' needs numba: pip install \"moeving[fast]\"")
             from moeving.evaluator.comm.numba_exact import NumbaExactPortFluidA2ACompletion
 
             dispatch = combine = NumbaExactPortFluidA2ACompletion(exact_ref)
@@ -356,7 +364,7 @@ def build_pcie_profile(spec: PcieBindingSpec, model: MoEModelSpec) -> PcieProfil
         core=ServiceRankCore(service),
         reference_models={"k3": k3_ref, "exact": exact_ref},
         screen_phase_models=screen,
-        witness_model=k3_fast,
+        witness_model=k3_fast if HAS_NUMBA else None,
     )
     provenance = {
         "binding": "pcie_numa_wpf_v1",

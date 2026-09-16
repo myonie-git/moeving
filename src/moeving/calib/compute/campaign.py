@@ -239,9 +239,13 @@ class Campaign:
         self._save()
 
     def _bench_scripts(self) -> list[Path]:
-        import moeving.calib.compute.gpu.bench_fused018 as bench
+        # locate the GPU program without importing it (it needs torch; the controller side does not)
+        from importlib.util import find_spec
 
-        return [Path(bench.__file__)]
+        spec = find_spec(BENCH_MODULE)
+        if spec is None or not spec.origin:
+            raise CampaignError(f"bench module {BENCH_MODULE} not found")
+        return [Path(spec.origin)]
 
     def stage_settle(self) -> None:
         if self.cfg.soak_seconds is not None:

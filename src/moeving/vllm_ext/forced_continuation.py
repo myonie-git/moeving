@@ -18,6 +18,10 @@ from vllm.v1.sample.logits_processor.interface import (
     MoveDirectionality,
 )
 
+from moeving.vllm_ext.names import (
+    LOGITS_PROCESSOR_FQCN as LOGITS_PROCESSOR_FQCN,  # re-exported for callers
+)
+
 if TYPE_CHECKING:
     from vllm.config import VllmConfig
 
@@ -127,6 +131,4 @@ class ForcedContinuationLogitsProcessor(LogitsProcessor):
 
 
 # Registered by fully qualified name through ``LLM(logits_processors=[...])``.
-LOGITS_PROCESSOR_FQCN = (
-    "moeving.vllm_ext.forced_continuation:ForcedContinuationLogitsProcessor"
-)
+

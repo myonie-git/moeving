@@ -35,6 +35,10 @@ from pathlib import Path
 
 import numpy as np
 
+from moeving.vllm_ext.names import (
+    WORKER_EXTENSION_FQCN as WORKER_EXTENSION_FQCN,  # re-exported for callers
+)
+
 
 def validate_static_map(
     physical_to_logical: np.ndarray,
@@ -437,4 +441,3 @@ class StaticMapWorkerExtension:
 
 
 # Passed to ``LLM(worker_extension_cls=...)``; vLLM imports it on every worker.
-WORKER_EXTENSION_FQCN = "moeving.vllm_ext.static_map_worker.StaticMapWorkerExtension"

@@ -15,8 +15,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from moeving.vllm_ext.forced_continuation import LOGITS_PROCESSOR_FQCN
-from moeving.vllm_ext.static_map_worker import WORKER_EXTENSION_FQCN
+from moeving.vllm_ext.names import LOGITS_PROCESSOR_FQCN, WORKER_EXTENSION_FQCN
 
 PINNED_VLLM_VERSION = "0.18.0"
 

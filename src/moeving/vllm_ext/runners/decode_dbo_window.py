@@ -44,7 +44,7 @@ from moeving.vllm_ext.dbo.runtime import (
     validate_deepep_provenance,
 )
 from moeving.vllm_ext.engine import require_vllm_version
-from moeving.vllm_ext.forced_continuation import LOGITS_PROCESSOR_FQCN
+from moeving.vllm_ext.names import LOGITS_PROCESSOR_FQCN
 from moeving.vllm_ext.workload import (
     build_decode_window_plan,
     run_dynamic_cbatch,

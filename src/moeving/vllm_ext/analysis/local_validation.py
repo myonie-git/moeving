@@ -9,12 +9,18 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
-import matplotlib
 import numpy as np
-import pandas as pd
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+
+def _plt():
+    """matplotlib is optional (``moeving[dev]``); imported when a figure is drawn."""
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    return plt
 
 
 def _load(path: Path) -> dict:
@@ -105,7 +111,7 @@ def compare_route_loads(
     flat_expected = expected_loads.ravel().astype(np.float64)
     pearson = float(np.corrcoef(flat_actual, flat_expected)[0, 1])
     spearman = float(
-        pd.Series(flat_actual).corr(pd.Series(flat_expected), method="spearman")
+        _pandas().Series(flat_actual).corr(_pandas().Series(flat_expected), method="spearman")
     )
 
     actual_distribution = actual_loads / actual_loads.sum(axis=1, keepdims=True)
@@ -167,6 +173,7 @@ def compare_route_loads(
 
 
 def _plot_ratios(runs: list[tuple[str, dict]], output: Path) -> None:
+    plt = _plt()
     figure, axes = plt.subplots(1, len(runs), figsize=(12, 4), sharey=True)
     if len(runs) == 1:
         axes = [axes]
@@ -194,6 +201,7 @@ def _plot_proxy_vs_measured(
     ledger: dict,
     output: Path,
 ) -> None:
+    plt = _plt()
     _, hot16_ratios = _ratio_series(hot16)
     _, hot32_ratios = _ratio_series(hot32)
     arms = ["Aopt", "HOT16", "HOT32"]
@@ -230,11 +238,19 @@ def _plot_proxy_vs_measured(
     plt.close(figure)
 
 
-def _numeric(series: pd.Series) -> pd.Series:
+def _pandas():
+    import pandas as pd
+
+    return pd
+
+
+def _numeric(series):
     return series.astype(str).str.extract(r"([0-9.]+)")[0].astype(float)
 
 
 def _plot_a2_stall(run: dict, telemetry_path: Path, output: Path) -> None:
+    plt = _plt()
+    pd = _pandas()
     telemetry = pd.read_csv(telemetry_path, skipinitialspace=True)
     telemetry.columns = [
         "timestamp",

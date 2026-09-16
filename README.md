@@ -18,9 +18,14 @@ component by component:
 ## Install
 
 ```bash
-pip install -e ".[fast,dev]"      # numba speeds up the PCIe solvers; optional
-pytest -q
+pip install -e ".[fast,dev]"      # fast = numba (recommended), dev = pytest, ruff, scipy, matplotlib, pandas
+pytest -q                         # ~4 minutes; GPU-side tests skip without torch / vLLM
 ```
+
+The base package needs only NumPy.  Without the `fast` extra the PCIe and
+mesh communication models run on their Python reference implementation,
+which gives the same numbers one to two orders of magnitude slower.  `[data]`
+adds the corpus downloader, `[vllm]` pins vLLM 0.18.0 for the serving side.
 
 ## Optimize a placement
 

@@ -9,14 +9,11 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
-import matplotlib
 import numpy as np
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 from moeving.vllm_ext.analysis.local_validation import (
     _file_sha256,
+    _plt,
     _ratio_series,
     _stats,
 )
@@ -227,6 +224,7 @@ def summarize_dynamic_run(run: dict, ledger: dict, route_audit: dict) -> dict:
 
 
 def _plot_round_ratios(run: dict, output: Path) -> None:
+    plt = _plt()
     _, ratios = _ratio_series(run)
     colors = {"A2/A1": "#4C78A8", "Aopt/A": "#59A14F", "HOT32/A": "#E15759"}
     figure, axis = plt.subplots(figsize=(9, 4.8))
@@ -252,6 +250,7 @@ def _plot_round_ratios(run: dict, output: Path) -> None:
 
 
 def _plot_proxy(summary: dict, output: Path) -> None:
+    plt = _plt()
     arms = ["Aopt", "HOT32"]
     hard = [summary["tile_proxies"][arm]["hard_gate"] for arm in arms]
     free = [summary["tile_proxies"][arm]["free_run"] for arm in arms]
@@ -295,6 +294,7 @@ def _plot_proxy(summary: dict, output: Path) -> None:
 
 
 def _plot_worst_round_steps(run: dict, output: Path) -> None:
+    plt = _plt()
     candidates = [
         (
             int(round_row["round"]),
@@ -332,6 +332,7 @@ def _plot_worst_round_steps(run: dict, output: Path) -> None:
 
 
 def _plot_schedule(route_audit: dict, output: Path) -> None:
+    plt = _plt()
     audit = route_audit["dynamic_step_audit"]
     steps = np.asarray([int(row["logical_step"]) for row in audit])
     active = np.asarray([int(row["active_before"]) for row in audit])

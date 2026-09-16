@@ -20,9 +20,15 @@ included.
 
 ```
 git clone <REPO_URL> && cd moeving
+python -m venv .venv && . .venv/bin/activate
 pip install -e ".[fast,dev]"          # + [data] for the corpora, [vllm] for the GPU side
-pytest -q                             # ~3 minutes on one core
+pytest -q                             # ~4 minutes; GPU-side tests skip without torch / vLLM
 ```
+
+Python 3.10 or newer.  A base `pip install .` (NumPy only) also works: the
+package imports without numba, torch, vLLM, SciPy, matplotlib or pandas, and
+the compiled communication solvers fall back to their Python reference
+(same numbers, much slower); a unit test keeps it that way.
 
 The unit tests check every component against frozen numbers of the paper's
 research stack (`tests/parity/` holds the exam-scale parity reports: two

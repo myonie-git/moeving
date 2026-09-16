@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
+
+pytest.importorskip("pandas")
 
 from moeving.vllm_ext.analysis.dynamic_validation import (
     _audit_worst_hot_round,

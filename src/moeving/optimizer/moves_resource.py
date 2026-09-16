@@ -30,11 +30,14 @@ bound); acceptance never changes.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from moeving.evaluator.comm.numba_k3 import NumbaGroupedK3A2ACompletion
 from moeving.evaluator.incremental import IncrementalScorer
+
+if TYPE_CHECKING:  # the compiled K3 twin is optional (moeving[fast]); only its witness is used here
+    from moeving.evaluator.comm.numba_k3 import NumbaGroupedK3A2ACompletion
 from moeving.evaluator.lowering import assignments_by_home as _assignments_by_home
 
 __all__ = ["PcieWitness", "ResourceDirectedCandidates", "pcie_layer_witness", "resource_kind"]
