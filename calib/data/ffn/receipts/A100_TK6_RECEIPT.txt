@@ -321,7 +321,7 @@ A1. RENTAL 1 REJECTED FOR A SHARED GPU (see RENTAL 1 above). No timing work was
 
 A2. VAST JUMP-HOST MISROUTE -- ssh3.vast.ai:<port> DELIVERED US TO ANOTHER
     INSTANCE. At 14:02:13 UTC a command issued to the documented endpoint of
-    instance <id> (ssh_host ssh3.vast.ai, ssh_port 23590, as reported by
+    instance <id> (ssh_host ssh3.vast.ai, ssh_port <port>, as reported by
     `vastai show instances --raw`) landed instead on container 3d0ff077a1b3,
     whose GPU is an "NVIDIA GeForce RTX 5090" (uuid GPU-ccb7947d-fa98-b106-a4e0-
     de10b0bd368f). The ssh client's host-key line named <ip>:<port>,
@@ -388,7 +388,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04; instance-local stamps are UTC = local - 8h)
           gpu_uuid + PCI address match; /proc/4005392 absent in our namespace.
 21:40:27  vastai destroy instance <id> -y -> confirmed gone
 21:40:4x  watchdog 4050323 killed by exact PID after argv verification.
-          The four sibling watchdogs (49862154 / 49862241 / 49862311 / 49862425)
+          The four sibling watchdogs (<id> / <id> / <id> / <id>)
           were listed and left untouched.
 21:41:02-21:44:xx  market re-polled; only blacklisted + the rejected machine
 21:45:01  host <id> / machine <id> (preference #2) rentable again, offer <id>

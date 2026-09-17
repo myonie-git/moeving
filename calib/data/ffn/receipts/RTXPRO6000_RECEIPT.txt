@@ -28,7 +28,7 @@ clocks.max.sm                 : 3090 MHz
 INSTANCE / PROCUREMENT
 --------------------------------------------------------------------------------
 offer id                : <id>
-instance / contract id  : 48911393
+instance / contract id  : <id>
 machine id              : <id>
 host id                 : <id>
 geolocation             : Bulgaria, BG
@@ -48,10 +48,10 @@ blacklisted hosts       : 125728 / 580011 / 214845 — none rented (214845 offer
 --------------------------------------------------------------------------------
 SSH ROUTE
 --------------------------------------------------------------------------------
-jump   : ssh4.vast.ai:<port>       (root, ~/.ssh/vast.ai, ed25519 key id 1090181)
+jump   : ssh4.vast.ai:<port>       (root, ~/.ssh/vast.ai, ed25519 key id <key-id>)
 direct : <ip>:<port>      (direct_port_start 56684)
 Both routes initially returned "Permission denied (publickey)". Recovery applied:
-  vastai detach ssh 48911393 1090181 ; sleep 3 ; vastai attach ssh 48911393 <pubkey>
+  vastai detach ssh <id> <key-id> ; sleep 3 ; vastai attach ssh <id> <pubkey>
 After detach+attach BOTH routes worked immediately; no reboot was needed.
 (`vastai reboot instance <ID> -y` is not valid on this CLI build — it rejects `-y`.)
 Route actually used for all work and all scp: DIRECT (<ip>:<port>).
@@ -90,9 +90,9 @@ credit before : 32.725994677916674
 credit after  : 31.799802403316505
 total spent   : 0.9262  USD
 spend cap     : 5.00 USD  (expected ~1.5)  -> well under both.
-Instances created: exactly ONE (48911393). No re-rental, no burn.
+Instances created: exactly ONE (<id>). No re-rental, no burn.
 
-NOTE: two other instances (48911200 "RTX 5090", 48911243 "RTX 3090") were present
+NOTE: two other instances (<id> "RTX 5090", <id> "RTX 3090") were present
 on this account during the run. They belong to concurrent sibling campaigns and
 were NEVER touched. `vastai show instances --raw` was empty at 23:45 before create.
 
@@ -260,32 +260,32 @@ silently returns zero rows; "gpu_ram>=90" is the correct form.)
 
  offer_id  gpu_name          gpu_ram     $/h     host machine     rel    cc driver         disk_GB  geolocation
  34929763  Q RTX 6000          23040  0.1343    32241   33987  0.9986   7.5 570.86.10        274.1  Indiana, US 
- 47545523  RTX 6000Ada         49140  0.6009    39788   24739  0.9994   8.9 580.95.05        316.2  Türkiye, TR 
- 48845073  RTX PRO 6000 S      97887  1.2829   173452  147625  0.9844  12.0 580.173.02       622.0  New York, US 
+ <id>  RTX 6000Ada         49140  0.6009    39788   24739  0.9994   8.9 580.95.05        316.2  Türkiye, TR 
+ <id>  RTX PRO 6000 S      97887  1.2829   173452  147625  0.9844  12.0 580.173.02       622.0  New York, US 
  36074645  RTX PRO 6000 S      97887  1.3352   358024   81589  0.9970  12.0 580.126.09       163.8  Bulgaria, BG 
- 44103707  RTX PRO 6000 S      97887  1.6014    21357  119701  0.9979  12.0 580.142          376.5  The Netherlands, NL 
+ <id>  RTX PRO 6000 S      97887  1.6014    21357  119701  0.9979  12.0 580.142          376.5  The Netherlands, NL 
  35445734  RTX PRO 6000 S      97887  1.6685   326136   44690  0.9990  12.0 580.95.05        380.4  California, US 
- 47660301  RTX PRO 6000 S      97887  1.7352   120840   55986  0.9988  12.0 580.126.09      1194.6  Texas, US 
+ <id>  RTX PRO 6000 S      97887  1.7352   120840   55986  0.9988  12.0 580.126.09      1194.6  Texas, US 
  28705824  RTX PRO 6000 S      97887  1.7352   120840   48299  0.9995  12.0 580.95.05        998.0  Texas, US 
- 44623533  RTX PRO 6000 S      97887  2.4570   214845  143946  0.9971  12.0 610.43.02       1176.8  Czechia, CZ [BLACKLISTED-HOST]
- 47585460  RTX PRO 6000 WS     97887  1.0347   444097  111175  0.9892  12.0 595.71.05       2051.2  Ohio, US 
- 48284909  RTX PRO 6000 WS     97887  1.1347   557557  147940  0.9766  12.0 595.84           714.0  Japan, JP 
- 47185008  RTX PRO 6000 WS     97887  1.2001   166545   42837  0.9953  12.0 595.84          1929.0  Thailand, TH 
- 42871298  RTX PRO 6000 WS     97887  1.2014   386489   55908  0.9735  12.0 570.211.01       821.7  Utah, US 
- 47961774  RTX PRO 6000 WS     97887  1.2201   192026  147403  0.9853  12.0 595.84           970.0  Florida, US 
- 48101816  RTX PRO 6000 WS     97887  1.2313    81587   51732  0.9991  12.0 590.44.01        154.7  Bulgaria, BG <== RENTED
+ <id>  RTX PRO 6000 S      97887  2.4570   214845  143946  0.9971  12.0 610.43.02       1176.8  Czechia, CZ [BLACKLISTED-HOST]
+ <id>  RTX PRO 6000 WS     97887  1.0347   444097  111175  0.9892  12.0 595.71.05       2051.2  Ohio, US 
+ <id>  RTX PRO 6000 WS     97887  1.1347   557557  147940  0.9766  12.0 595.84           714.0  Japan, JP 
+ <id>  RTX PRO 6000 WS     97887  1.2001   166545   42837  0.9953  12.0 595.84          1929.0  Thailand, TH 
+ <id>  RTX PRO 6000 WS     97887  1.2014   386489   55908  0.9735  12.0 570.211.01       821.7  Utah, US 
+ <id>  RTX PRO 6000 WS     97887  1.2201   192026  147403  0.9853  12.0 595.84           970.0  Florida, US 
+ <id>  RTX PRO 6000 WS     97887  1.2313    81587   51732  0.9991  12.0 590.44.01        154.7  Bulgaria, BG <== RENTED
  34531892  RTX PRO 6000 WS     97887  1.3294   127085   55274  0.9883  12.0 590.48.01        233.2  Japan, JP 
- 48803125  RTX PRO 6000 WS     97887  1.3347   568747  146565  0.9754  12.0 580.173.02      1527.6  California, US 
- 48161017  RTX PRO 6000 WS     97887  1.3401   127085  148066  0.9836  12.0 610.43.02        182.0  Japan, JP 
- 48894014  RTX PRO 6000 WS     97887  1.4681   635607  146240  0.9919  12.0 610.43.02        943.0  Romania, RO 
+ <id>  RTX PRO 6000 WS     97887  1.3347   568747  146565  0.9754  12.0 580.173.02      1527.6  California, US 
+ <id>  RTX PRO 6000 WS     97887  1.3401   127085  148066  0.9836  12.0 610.43.02        182.0  Japan, JP 
+ <id>  RTX PRO 6000 WS     97887  1.4681   635607  146240  0.9919  12.0 610.43.02        943.0  Romania, RO 
  36131356  RTX PRO 6000 WS     97887  1.5228   214845   98261  0.9987  12.0 595.45.04       1462.6  Czechia, CZ [BLACKLISTED-HOST]
  36131363  RTX PRO 6000 WS     97887  1.5228   214845   98261  0.9987  12.0 595.45.04       1462.6  Czechia, CZ [BLACKLISTED-HOST]
  28784867  RTX PRO 6000 WS     97887  1.5347   337427   45824  0.9992  12.0 590.48.01        364.3  Spain, ES 
  31125574  RTX PRO 6000 WS     97887  1.5366     9656    8683  0.9992  12.0 590.48.01        877.2  Spain, ES 
- 40717343  RTX PRO 6000 WS     97887  2.0614   337559  135236  0.9980  12.0 595.71.05       3035.0  Massachusetts, US 
+ <id>  RTX PRO 6000 WS     97887  2.0614   337559  135236  0.9980  12.0 595.71.05       3035.0  Massachusetts, US 
  30989548  RTX PRO 6000 WS     97887  2.3223   214845   54830  0.9964  12.0 610.43.02       1310.2  Czechia, CZ [BLACKLISTED-HOST]
  30989536  RTX PRO 6000 WS     97887  2.3223   214845   54830  0.9964  12.0 610.43.02       1310.2  Czechia, CZ [BLACKLISTED-HOST]
- 47655702  RTX PRO 6000 WS     97887  2.3403   399895   54856  0.9949  12.0 595.84          1153.0  Texas, US 
+ <id>  RTX PRO 6000 WS     97887  2.3403   399895   54856  0.9949  12.0 595.84          1153.0  Texas, US 
 
 Distinct '6000' gpu_name strings seen on the market (name -> gpu_ram MiB):
   Q RTX 6000           gpu_ram= 23040 MiB   offers_seen=1

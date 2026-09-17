@@ -11,10 +11,10 @@ main campaign of 2026-08-28.
 VENUE / COMPARABILITY WITH THE 2026-08-28 MAIN CAMPAIGN
 -------------------------------------------------------
 target (brief)        host <id> / machine <id> (Germany, datacenter)
-machine <id>         NOT rentable at search time (`machine_id=36376 rentable=true`
+machine <id>         NOT rentable at search time (`machine_id <id> rentable=true`
                       returned 0 offers).
 what was taken        host_id=62819  -- SAME HOST as the 08-28 campaign
-                      machine_id=38630 -- DIFFERENT machine on that host
+                      machine_id <id> -- DIFFERENT machine on that host
                       (`host_id=62819 gpu_name=RTX_5090 rentable=true` returned
                        exactly 1 offer, id 35967354; it was taken immediately,
                        no polling needed.)
@@ -150,20 +150,20 @@ proxy                 none. vastai API and SSH both reachable directly;
                       proxy_on was never needed. nc ProxyCommand not used.
 key rejection + fix   First jump-host attempt returned
                         "root@<ip> Permission denied (publickey)".
-                      `vastai detach ssh 49832053 1090181` succeeded, but
-                      `vastai attach ssh 49832053 1090181` FAILED -- this CLI
+                      `vastai detach ssh <id> <key-id>` succeeded, but
+                      `vastai attach ssh <id> <key-id>` FAILED -- this CLI
                       build wants the PUBLIC KEY TEXT, not the key id
-                      ("...or dsa. What you passed me was: 1090181").
+                      ("...or dsa. What you passed me was: <key-id>").
                       Fix: PUB=$(ssh-keygen -y -f ~/.ssh/vast.ai)
-                           vastai attach ssh 49832053 "$PUB"      -> success
+                           vastai attach ssh <id> "$PUB"      -> success
                       Connected on the 2nd retry after the re-attach.
                       (Local ~/.ssh/vast.ai pubkey was byte-identical to the
-                       registered key id 1090181, so the key itself was fine.)
+                       registered key id <key-id>, so the key itself was fine.)
 
 TIMELINE (Asia/Shanghai, 2026-09-04)
 ------------------------------------
 15:08:38  credit before recorded
-15:08:3x  `vastai show instances --raw` -> 1 PRE-EXISTING instance (49831071,
+15:08:3x  `vastai show instances --raw` -> 1 PRE-EXISTING instance (<id>,
           H100 SXM, host <id>, Japan) belonging to a sibling leg. NOT TOUCHED.
 15:08:4x  venue search: machine <id> unrentable; host <id> offered exactly one
           RTX 5090 (offer <id>). Taken.
@@ -194,9 +194,9 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 15:45:49  scp complete; md5 verified remote == local on all 6
 15:45:59  credit sampled while still running: 25.022727760477153
 15:46:20  vastai destroy instance <id> -y
-15:46:2x  confirmed gone (`show instances` no longer lists 49832053)
+15:46:2x  confirmed gone (`show instances` no longer lists <id>)
 15:46:3x  watchdog killed by exact PID 3512703 after argv re-verification;
-          no watchdog for 49832053 remains. A sibling's watchdog (PID 3574377,
+          no watchdog for <id> remains. A sibling's watchdog (PID 3574377,
           instance <id>) was left running untouched.
 15:46:43  credit after recorded
 Instance lifetime: ~37.4 min (15:08:5x create -> 15:46:20 destroy), of which
@@ -205,7 +205,7 @@ Total GPU-work time (probe 300 s + bench 227 s) = ~8.8 min.
 
 COST
 ----
-AUTHORITATIVE (vast per-instance invoice lines for 49832053):
+AUTHORITATIVE (vast per-instance invoice lines for <id>):
   GPU      charge   $0.248   (0.270 h * $0.9187/h)   <- billed only while RUNNING
   storage  charge   $0.017   (0.629 h * $0.0278/h)   <- billed for full lifetime
   TOTAL             $0.265
@@ -239,7 +239,7 @@ sibling legs and share no filename with mine.
 NOTES
 -----
 * ONE instance only; no burn, no rotation.
-* The pre-existing H100 SXM instance <id> (and later 49834349) belonged to
+* The pre-existing H100 SXM instance <id> (and later <id>) belonged to
   other legs and was never touched, per the brief.
 * Benign (NOT CELLERR) log noise, itemised so it is not mistaken for an error:
     - 3x vLLM "Using default MoE config. Performance might be sub-optimal!

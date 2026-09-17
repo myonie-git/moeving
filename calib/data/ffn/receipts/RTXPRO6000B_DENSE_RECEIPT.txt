@@ -18,7 +18,7 @@ kern file, zero CELLERR, exit 0 everywhere. No rotation was needed.
 
 The brief's preferred venue is "host <id> / machine <id> ... or host
 <id> / machine <id>". At 16:08 neither of those MACHINES had an offer
-(`vastai search offers machine_id=140637` and `machine_id=13996` both
+(`vastai search offers machine_id <id>` and `machine_id <id>` both
 returned 0 rows; `host_id=43425` returned 0 rows). Host <id> itself DID
 have one live offer, on a sibling machine <id>, and that is what was
 rented: same host, same CPU model (AMD Ryzen 7 9700X 8-Core), same driver
@@ -34,7 +34,7 @@ out, "RTX 6000Ada" (cc 8.9 / 48 GB) and "Q RTX 6000" (Turing). A search on
 the full product name returns 0 offers.
 
 =========================================================================
-RENTAL 1 of 3 -- 50042588 -- BOTH GATES PASS, FULL DATASET CAPTURED
+RENTAL 1 of 3 -- <id> -- BOTH GATES PASS, FULL DATASET CAPTURED
 =========================================================================
 offer / host / machine   <id> / 395870 / 140634
 geolocation              South Korea, KR
@@ -48,7 +48,7 @@ price                    offer dph_total $1.35206/h (dph_base $1.35067,
 selection rationale      The brief's preferred HOST is 395870. A host-scoped
                          query, `vastai search offers host_id=395870
                          rentable=true`, returned exactly one live offer --
-                         48635918 on machine <id> -- verified, gpu_frac
+                         <id> on machine <id> -- verified, gpu_frac
                          1.00, num_gpus 1, gpu_max_power 600.0 W, $1.35206/h.
                          It satisfies the card-identity requirement outright
                          and is well under the $2.5/h cap, so it was taken
@@ -61,9 +61,9 @@ selection rationale      The brief's preferred HOST is 395870. A host-scoped
                          280 / 400 / 500 W rather than 600 W). NOTE that the
                          two listings DISAGREED about which of host <id>'s
                          machines was on offer -- the price-sorted one showed
-                         46182076 on machine <id> and then dropped host
+                         <id> on machine <id> and then dropped host
                          <id> entirely on the next call, while the
-                         host-scoped one consistently showed 48635918 on
+                         host-scoped one consistently showed <id> on
                          machine <id>. The host-scoped query is the one
                          that was acted on and the create succeeded on it.
 blacklist check          hosts 125728 / 580011 / 214845 / 70142 / 501595 /
@@ -73,9 +73,9 @@ blacklist check          hosts 125728 / 580011 / 214845 / 70142 / 501595 /
                            70142  offer <id> (machine <id>, $1.60231/h,
                                   gpu_frac 0.50 -- would have failed the
                                   whole-machine rule regardless)
-                           553845 offers 46205793 (machine <id> -- the very
+                           553845 offers <id> (machine <id> -- the very
                                   machine that produced the 2040 MHz plateau
-                                  FAIL in the previous leg) and 49979608
+                                  FAIL in the previous leg) and <id>
                                   (machine <id>), both gpu_frac 1.00 at
                                   $1.48898/h
 watchdog                 PID 3105658, budget 6000 s, armed 16:09:09.
@@ -89,12 +89,12 @@ watchdog                 PID 3105658, budget 6000 s, armed 16:09:09.
                          The echoed $! (3105656) was the setsid wrapper,
                          which exits immediately; the REAL watchdog PID was
                          located by argv (`ps -eo pid,lstart,args | grep
-                         "[w]atchdog_instance.sh 50042588"`) and confirmed
+                         "[w]atchdog_instance.sh <id>"`) and confirmed
                          against /proc/3105658/cmdline before the kill.
 create                   `vastai create instance <id> --image <digest>
                          --login <composed in python> --disk 120 --label
                          rwdense-m140634 --ssh --direct --raw` returned
-                         {"new_contract": 50042588, "success": true}.
+                         {"new_contract": <id>, "success": true}.
                          No `vastai start instance` nudge was needed; the
                          recoverable "success:false + stopped" signature the
                          previous leg documented did not occur.
@@ -108,13 +108,13 @@ boot                     create 16:09:00 -> cur_state running 16:12:52
                          never close to firing.
 ssh route                BOTH routes initially returned "Permission denied
                          (publickey)". Two separate causes, in this order:
-                         (1) `vastai attach ssh 50042588 "<pubkey text>"`
+                         (1) `vastai attach ssh <id> "<pubkey text>"`
                              returned {'success': False, 'msg': 'SSH key
                              already associated with instance.'}, so the
                              detach / re-attach cycle from the previous leg
                              was used and both halves returned success:
-                               vastai detach ssh 50042588 1090181
-                               vastai attach ssh 50042588 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
+                               vastai detach ssh <id> <key-id>
+                               vastai attach ssh <id> "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
                              This CLI build (1.3.0) needs the literal public
                              key text, not the key id.
                          (2) The refusal PERSISTED after the re-attach. The
@@ -157,8 +157,8 @@ CARD IDENTITY -- CONFIRMED
                ssh_host/ssh_port that `vastai show instances` reported for
                instance id <id> specifically, and the GPU UUID above was
                read back before any bench. The four sibling legs' instances
-               (50024001 / m149939, 50042422 / m25317, 50042880 / m37857,
-               50043698 / m17680) were only ever READ from `show instances`
+               (<id> / m149939, <id> / m25317, <id> / m37857,
+               <id> / m17680) were only ever READ from `show instances`
                and never signalled or connected to.
 
 SOFTWARE (verified in /opt/moe-compare/env-vllm before any bench)
@@ -407,10 +407,10 @@ TIMELINE (Asia/Shanghai, 2026-09-06)
   16:06:13  session start; offer survey begins
   16:07:5x  local md5 of both scripts verified against the brief; all 8
             target filenames verified ABSENT in results/
-  16:08:0x  preferred venue check: machine_id=140637 -> 0 offers;
-            host_id=43425 -> 0 offers; machine_id=13996 -> 0 offers.
-            host_id=395870 -> 1 offer, 48635918 on machine <id>.
-  16:09:00  RENTAL 1 create -> 50042588 (success:true); vast start_date
+  16:08:0x  preferred venue check: machine_id <id> -> 0 offers;
+            host_id=43425 -> 0 offers; machine_id <id> -> 0 offers.
+            host_id=395870 -> 1 offer, <id> on machine <id>.
+  16:09:00  RENTAL 1 create -> <id> (success:true); vast start_date
             16:09:02
   16:09:09  watchdog PID 3105658 (6000 s) armed; argv confirmed via
             /proc/3105658/cmdline
@@ -418,7 +418,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06)
   16:12:10  image pull complete; vast provisioning (apt) begins
   16:12:52  cur_state running (3.87 min from create)
   16:13:0x  both SSH routes refuse (publickey)
-  16:14:1x  attach ssh -> "already associated"; detach 1090181 + re-attach
+  16:14:1x  attach ssh -> "already associated"; detach <key-id> + re-attach
             key text, both success
   16:14:3x  still refused; -o IdentitiesOnly=yes fixes it; DIRECT
             <ip>:<port> up (jump ssh5.vast.ai:<port> also up)
@@ -450,7 +450,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06)
 =========================================================================
 COST -- from the metered rate x lifetime (NOT the account delta)
 =========================================================================
-  rental 1  50042588   16:09:02 -> 16:29:23 = 20.34 min = 0.3390 h
+  rental 1  <id>   16:09:02 -> 16:29:23 = 20.34 min = 0.3390 h
                        0.3390 h x $1.38400/h = $0.4692
   session total                              =  $0.4692   (cap $4.00)
   1 rental of the 3 permitted; expected ~$0.8, came in at 59 % of that
@@ -458,7 +458,7 @@ COST -- from the metered rate x lifetime (NOT the account delta)
   The account-wide credit delta is NOT this session's cost and is not quoted
   as such: four sibling legs (A100, H100, 3090, 5090) were billing
   concurrently under the same account throughout. For the record only, the
-  account credit read 10.90044545 at 16:06 and 8.55172772 at 16:30; that
+  account credit read 10.90044545 at 16:06 and 8.<id> at 16:30; that
   $2.35 spans all five legs.
 
 =========================================================================

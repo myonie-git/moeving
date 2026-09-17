@@ -12,13 +12,13 @@ OUTCOME: 3 rentals used (the maximum allowed). Rentals 1 and 2 failed before any
 bench ran; rental 3 PASSED the health gate and produced the complete dataset.
 
 =========================================================================
-RENTAL 1 of 3 -- 49835135 -- FAILED TO PROVISION (no bench run)
+RENTAL 1 of 3 -- <id> -- FAILED TO PROVISION (no bench run)
 =========================================================================
 offer / host / machine   <id> / 81587 / 51732   (the preferred venue,
                          same as the 2026-08-27 main campaign)
 geolocation              Bulgaria, BG
 price                    dph_total $1.42611/h ; verified ; reliability2 0.9992271
-create                   15:53:5x -- API returned {"new_contract": 49835135,
+create                   15:53:5x -- API returned {"new_contract": <id>,
                          "success": false} yet the instance WAS created and did
                          begin billing, so it was treated as live and watchdogged.
 watchdog                 PID 3592052, 3000 s budget
@@ -35,7 +35,7 @@ watchdog teardown        PID 3592052 killed by exact PID after the destroy
 lifetime / cost          ~26.9 min = 0.4483 h * $1.42611/h  ~= $0.639
 
 =========================================================================
-RENTAL 2 of 3 -- 49837432 -- HEALTH GATE FAIL (no bench run)
+RENTAL 2 of 3 -- <id> -- HEALTH GATE FAIL (no bench run)
 =========================================================================
 offer / host / machine   <id> / 70142 / 39081
 geolocation              Maryland, US
@@ -88,7 +88,7 @@ failed-gate artifacts    kept out of the results/ namespace on purpose; copies o
                          the PASSING run's data exclusively.
 
 =========================================================================
-RENTAL 3 of 3 -- 49839248 -- HEALTH GATE PASS, FULL DATASET CAPTURED
+RENTAL 3 of 3 -- <id> -- HEALTH GATE PASS, FULL DATASET CAPTURED
 =========================================================================
 offer / host / machine   <id> / 43425 / 13996
 geolocation              Japan, JP
@@ -241,8 +241,8 @@ SSH ROUTE (rental 3)
   `vastai attach ssh <ID> "<pubkey>"` first returned
   {'success': False, 'msg': 'SSH key already associated with instance.'}, so a
   detach then re-attach cycle was used:
-      vastai detach ssh 49839248 1090181
-      vastai attach ssh 49839248 "$(cat ~/.ssh/vast.ai.pub)"
+      vastai detach ssh <id> <key-id>
+      vastai attach ssh <id> "$(cat ~/.ssh/vast.ai.pub)"
   After that BOTH routes worked, with roughly 20 s of propagation delay (try 1 at
   16:54:44 still refused, try 2 at 16:55:08 succeeded on both).
   Route used for all work: DIRECT (<ip>:<port>).
@@ -250,15 +250,15 @@ SSH ROUTE (rental 3)
   No proxy was needed at any point; the vastai API was reachable directly.
 
 TIMELINE (Asia/Shanghai, 2026-09-04)
-  15:52:34  show instances -> 1 pre-existing (49834349, RTX 3090, Nevada). Not
+  15:52:34  show instances -> 1 pre-existing (<id>, RTX 3090, Nevada). Not
             mine; never touched. Its watchdog PID 3574377 was never signalled.
   15:53:25  credit before recorded (session baseline)
-  15:53:5x  RENTAL 1 create -> 49835135 (success:false but instance live)
+  15:53:5x  RENTAL 1 create -> <id> (success:false but instance live)
   15:54:03  watchdog PID 3592052 armed
   15:54-16:19  stuck "loading", status_msg empty throughout
   16:20:46  RENTAL 1 destroyed (25-min abort rule), watchdog killed by PID
   16:21:48  credit sampled
-  16:21:5x  RENTAL 2 create -> 49837432
+  16:21:5x  RENTAL 2 create -> <id>
   16:22:10  watchdog PID 3632262 armed
   16:26:25  running; identity + stack verified; idle perf captured
   16:29:33  probe start; t=240 under-load capture fired at ~16:32
@@ -266,7 +266,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
   16:34:16  RENTAL 2 destroyed, watchdog killed by PID
   16:34-16:45  mandated 10-minute cooldown
   16:45:36  credit sampled
-  16:45:5x  RENTAL 3 create -> 49839248
+  16:45:5x  RENTAL 3 create -> <id>
   16:46:50  watchdog PID 3699083 armed
   16:52:27  running
   16:54-16:55  ssh key detach/re-attach, both routes up
@@ -284,15 +284,15 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
   17:29:04  credit after recorded
 
 COST -- per instance from metered rate and lifetime (NOT the account delta)
-  rental 1  49835135  0.4483 h * $1.42611/h  =  $0.639
-  rental 2  49837432  0.2067 h * $1.60230/h  =  $0.331
-  rental 3  49839248  0.7100 h * $1.86760/h  =  $1.326
+  rental 1  <id>  0.4483 h * $1.42611/h  =  $0.639
+  rental 2  <id>  0.2067 h * $1.60230/h  =  $0.331
+  rental 3  <id>  0.7100 h * $1.86760/h  =  $1.326
   session total                              =  $2.296   (cap $4.00, not exceeded)
   Expected was ~$1; the overage is entirely the two failed rentals ($0.970),
   neither of which produced a bench.
   For reference only, the account-wide credit delta over the same window was
   24.963770351477194 -> 23.1793050210768 = $1.7845, which is NOT this session's
-  cost: the RTX 3090 sibling leg (49834349) was billing concurrently until 16:34,
+  cost: the RTX 3090 sibling leg (<id>) was billing concurrently until 16:34,
   and vast bills on its own settlement cadence. The metered figures above are the
   ones to use.
 

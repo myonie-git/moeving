@@ -25,9 +25,9 @@ Outcome       : ALL SIX STEPS COMPLETED. 4/4 benches exit 0, ALL DONE, zero
 
 TIMEZONE
 --------------------------------------------------------------------------------
-All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock). The
+All wall-clock times are Asia/Shanghai (UTC+08:00, the <host> clock). The
 instance ran UTC (its nvidia-smi banner read 'Fri Sep  4 13:37:30 2026' while
-cbicr-21 read 21:37 +08), so instance-side stamps below are UTC where marked.
+<host> read 21:37 +08), so instance-side stamps below are UTC where marked.
 Calendar date 2026-09-04 in both zones.
 
 ================================================================================
@@ -35,7 +35,7 @@ VENUE SELECTION  (sweep 2026-09-04 21:27:51 +08 / 13:27:51 UTC)
 ================================================================================
 `vastai show instances --raw` immediately before renting returned []  -- zero
 instances on the account at that moment. Four sibling legs' instances appeared
-later (49862311 RTX 5090, 49863591 A100 SXM4, 49864566 RTX 3090, 49865627 RTX
+later (<id> RTX 5090, <id> A100 SXM4, <id> RTX 3090, <id> RTX
 PRO 6000 WS); every one of them was READ-ONLY to this agent and all four were
 still running, untouched, at teardown. Their watchdogs were never signalled.
 
@@ -44,18 +44,18 @@ H100-class. The filter was applied CLIENT-SIDE on the gpu_name STRING containing
 "H100"; the documented `gpu_name=H100_SXM` quoting trap was avoided entirely.
 
   offer      host    machine  gpu_name   $/h    rel     frac  cuda  disk   down Mb/s  geo
-  40179473   456754  59378    H100 SXM   1.735  0.9984 0.250  12.4    62     602.8   Washington, US  [disk 62 GB < 100 AND cuda_max_good 12.4 -> INELIGIBLE]
-  48184680   415248  148032   H100 SXM   2.404  0.9892 0.500  13.0   379     342.6   Japan, JP       <== CHOSEN
-  48635743   415248  56236    H100 SXM   2.536  0.9987 0.250  13.2   412     364.9   Japan, JP       [eligible; frac 0.25 = up to 3 co-tenants]
-  49858918   541626  114854   H100 NVL   2.695  0.9712 1.000  13.0   302    5422.6   United Kingdom  [NVL, not SXM]
-  49861793   544296  117747   H100 NVL   2.815  0.9730 1.000  13.0   302    9343.8   Iowa, US        [NVL, not SXM]
-  48666236   584587  145098   H100 NVL   2.870  0.9546 0.500  13.2  2316    8000.5   Romania, RO     [NVL, not SXM; rel 0.95]
-  49860483   437215  57775    H100 NVL   2.921  0.9895 1.000  13.0   747   32106.3   Virginia, US    [NVL, not SXM]
-  49516579   3497    147981   H100 PCIE  2.934  0.5939 0.250  13.3   620    2674.2   Czechia, CZ     [PCIe, not SXM; rel 0.59]
-  49751352   598051  148477   H100 PCIE  3.068  0.9853 0.125  13.2   440    8874.8   UAE             [PCIe; over the $3/h cap]
-  48991229   598051  149035   H100 PCIE  3.068  0.9838 0.125  13.0   343    7905.6   UAE             [PCIe; over the $3/h cap]
-  49467271   332010  142073   H100 SXM   3.137  0.9762 0.125  13.0   381     556.3   Taiwan, TW      [over the $3/h cap]
-  46368151   260094  144600   H100 SXM   4.861  0.9965 0.125  13.0  2133    6016.3   , US            [PREFERRED HOST -- but $4.861 > $3 cap]
+  <id>   <host>  <machine>    H100 SXM   1.735  0.9984 0.250  12.4    62     602.8   Washington, US  [disk 62 GB < 100 AND cuda_max_good 12.4 -> INELIGIBLE]
+  <id>   <host>  <machine>   H100 SXM   2.404  0.9892 0.500  13.0   379     342.6   Japan, JP       <== CHOSEN
+  <id>   <host>  <machine>    H100 SXM   2.536  0.9987 0.250  13.2   412     364.9   Japan, JP       [eligible; frac 0.25 = up to 3 co-tenants]
+  <id>   <host>  <machine>   H100 NVL   2.695  0.9712 1.000  13.0   302    5422.6   United Kingdom  [NVL, not SXM]
+  <id>   <host>  <machine>   H100 NVL   2.815  0.9730 1.000  13.0   302    9343.8   Iowa, US        [NVL, not SXM]
+  <id>   <host>  <machine>   H100 NVL   2.870  0.9546 0.500  13.2  2316    8000.5   Romania, RO     [NVL, not SXM; rel 0.95]
+  <id>   <host>  <machine>    H100 NVL   2.921  0.9895 1.000  13.0   747   32106.3   Virginia, US    [NVL, not SXM]
+  <id>   3497    147981   H100 PCIE  2.934  0.5939 0.250  13.3   620    2674.2   Czechia, CZ     [PCIe, not SXM; rel 0.59]
+  <id>   <host>  <machine>   H100 PCIE  3.068  0.9853 0.125  13.2   440    8874.8   UAE             [PCIe; over the $3/h cap]
+  <id>   <host>  <machine>   H100 PCIE  3.068  0.9838 0.125  13.0   343    7905.6   UAE             [PCIe; over the $3/h cap]
+  <id>   <host>  <machine>   H100 SXM   3.137  0.9762 0.125  13.0   381     556.3   Taiwan, TW      [over the $3/h cap]
+  <id>   <host>  <machine>   H100 SXM   4.861  0.9965 0.125  13.0  2133    6016.3   , US            [PREFERRED HOST -- but $4.861 > $3 cap]
   36346709   260094  57753    H100 SXM   5.855  0.9975 0.125  13.0  2032   13667.0   , US            [PREFERRED HOST -- but $5.855 > $3 cap]
 
 Blacklist check: hosts 125728, 580011 and 214845 did not appear on this board at
@@ -65,8 +65,8 @@ Preference chain from the brief: host <id> FIRST. Its only two offers were
 $4.861/h and $5.855/h, BOTH above the hard $3/h price cap, so 260094 was
 unusable without breaching a hard rule. Fell through to the stated second
 choice, host <id> (venue B, Japan) -- the same venue the 2026-09-04 H100B
-double-check leg used. Of its two SXM offers the gpu_frac 0.500 one (48184680,
-$2.404/h) was taken over the gpu_frac 0.250 one (48635743, $2.536/h): cheaper
+double-check leg used. Of its two SXM offers the gpu_frac 0.500 one (<id>,
+$2.404/h) was taken over the gpu_frac 0.250 one (<id>, $2.536/h): cheaper
 AND at most one co-tenant instead of three, which matters for a DVFS-sensitive
 bench.
 
@@ -95,7 +95,7 @@ RENTAL  (ONE instance, first offer, no rotation)
 ================================================================================
 Provider           : vast.ai
 Instance / contract: <id>     (API returned "success": true)
-Offer / ask id     : 48184680
+Offer / ask id     : <id>
 Host ID            : <id>       (venue B, the brief's second preference)
 Machine ID         : <id>
 Geolocation        : Japan, JP
@@ -158,7 +158,7 @@ SSH ROUTE
 BOTH routes worked on the first attempt -- no key detach/attach cycle was needed.
   DIRECT : root@<ip> port 33461     <== USED for all work
   JUMP   : root@<ip>  port 22240     (verified reachable, not used)
-Key     : ~/.ssh/vast.ai (ed25519, vast key id 1090181), already attached.
+Key     : ~/.ssh/vast.ai (ed25519, vast key id <key-id>), already attached.
 Options : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
           -o BatchMode=yes -o ConnectTimeout=25
 `vastai attach ssh` was never needed. `reboot` was never issued. The vast API
@@ -222,7 +222,7 @@ WHAT WAS DISCARDED, AND WHY NOTHING WAS OVERWRITTEN
   h100fused018_tk6_time.jsonl of 165 rows (dsv4flash_tk6 only) + 4 cfg + 0 kern.
   A v1 second-shape salvage invocation had just started and was killed at
   21:56:08 +08; the GPU was then confirmed free of compute processes. NOTHING
-  from any v1 run was ever retrieved to cbicr-21. All v1 partial outputs and
+  from any v1 run was ever retrieved to <host>. All v1 partial outputs and
   their log were deleted ON THE INSTANCE at 21:56:4x, so the v2 runs wrote into
   empty filenames: no append, no mixing of script versions, and no local file
   was ever read-modified or overwritten.
@@ -492,8 +492,8 @@ it is NOT used to attribute this leg's spend):
   Account credit readings, given only for the record and explicitly NOT used for
   attribution: $23.067150 at 21:26 +08 (before create), $20.338012 at 22:15:3x
   (just before destroy), $20.220899 at 22:16 (after destroy). The $2.85 account
-  delta spans four concurrent sibling legs (RTX 5090 49862311, A100 SXM4
-  49863591, RTX 3090 49864566, RTX PRO 6000 WS 49865627), all of which were
+  delta spans four concurrent sibling legs (RTX 5090 <id>, A100 SXM4
+  <id>, RTX 3090 <id>, RTX PRO 6000 WS <id>), all of which were
   still running at teardown and none of which was ever touched by this agent.
 
 ================================================================================
@@ -527,15 +527,15 @@ deleted on the instance and deliberately not retrieved, per the brief.
 TEARDOWN
 ================================================================================
   22:15:36  vastai destroy instance <id> -y  -> "destroying instance <id>."
-  22:15:4x  `vastai show instances --raw` returns [49862311, 49863591, 49864566,
-            49865627] -- 49862241 ABSENT. Confirmed gone.
+  22:15:4x  `vastai show instances --raw` returns [<id>, <id>, <id>,
+            <id>] -- <id> ABSENT. Confirmed gone.
   22:16:05  Watchdog killed by EXACT PID after argv verification:
               PID 4039968, argv "bash <local> <id> 7200"
             `kill 4039968` only. NO pkill-by-name was used at any point.
-            After the kill, no watchdog for 49862241 exists; the four sibling
-            watchdogs (PIDs 4041956/49862311, 4083758/49863591, 4131080/49864566,
-            4187763/49865627) were verified STILL ALIVE and untouched.
-  watchdog.log contains ZERO entries for 49862241 -- the timer never fired.
+            After the kill, no watchdog for <id> exists; the four sibling
+            watchdogs (PIDs 4041956/<id>, 4083758/<id>, 4131080/<id>,
+            4187763/<id>) were verified STILL ALIVE and untouched.
+  watchdog.log contains ZERO entries for <id> -- the timer never fired.
 
 ================================================================================
 Receipt written 2026-09-04 (+08) by the FUSED018 top-k-6 supplement

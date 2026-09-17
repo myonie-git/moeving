@@ -99,7 +99,7 @@ Key recovery procedure   Not needed (no key rejection, no detach/attach/reboot).
 6. TIMELINE  (+08)
 --------------------------------------------------------------------------------
 23:41:39   Pre-flight: 0 pre-existing instances; credit read; offers searched
-23:44:42   create instance -> new_contract 48911243
+23:44:42   create instance -> new_contract <id>
 23:44:43   watchdog_instance.sh <id> 7200 launched, PID 193816
 23:44:44   instance start_date
 23:44:44 - 23:54:21   image load (37 GB pull + unpack) = 9 min 37 s
@@ -129,7 +129,7 @@ Credit after  (00:30)    31.673067095316526
 Raw account delta        1.052927582600148
 
 *** The raw delta is NOT this campaign's cost. *** A second, concurrently running
-vast.ai instance that this campaign did NOT create (id 48911200, RTX 5090, host
+vast.ai instance that this campaign did NOT create (id <id>, RTX 5090, host
 <id>, $0.5204/h, stuck in "loading" for ~46 min) was billing against the same
 account over the same window. See section 9.
 
@@ -168,7 +168,7 @@ FILENAME COLLISION -- HANDLED, NOTHING LOST:
 --------------------------------------------------------------------------------
 At teardown, `vastai show instances` listed a second instance that this campaign
 did not create and deliberately did NOT destroy:
-  id 48911200 | RTX 5090 | compute_cap 1200 (sm_120) | host <id> | machine <id>
+  id <id> | RTX 5090 | compute_cap 1200 (sm_120) | host <id> | machine <id>
   $0.5204/h | verified | started 2026-08-27 23:44:21 +08
   image: the SAME private image myonie/routeweaver-moe@sha256:b11847c6...
   onstart: the SAME "mkdir -p /workspace/results"
@@ -176,20 +176,20 @@ did not create and deliberately did NOT destroy:
   myonie/routeweaver-moe" -- i.e. stuck pulling for ~46 minutes.
 It was absent from the pre-flight listing at 23:41:39 and appeared at 23:44:21,
 ~21 s before this campaign's own create call returned. This campaign issued
-exactly ONE create call, which returned exactly ONE contract id (48911243).
+exactly ONE create call, which returned exactly ONE contract id (<id>).
 
 OWNERSHIP RESOLVED -- it belongs to a concurrent SIBLING campaign, not to a
 leak or a stray:
   (a) a separate watchdog process is already supervising it --
       PID 192958 = "watchdog_instance.sh <id> 7200" -- which this campaign
-      did not start (this campaign's watchdog was PID 193816 / id 48911243,
+      did not start (this campaign's watchdog was PID 193816 / id <id>,
       and was killed by exact PID after teardown);
   (b) sibling artefacts from a parallel transferability run were being written
       into this same results/ directory during this campaign's window:
       rtxpro6000_clock_settle.json and rtxpro6000_clock_settle.log, mtime 00:23.
 So the same operator is fanning this FUSED018 transferability campaign across
 several architectures at once (sm_86 here, sm_120 on the RTX 5090, plus an
-RTX PRO 6000 leg). 48911200 was therefore correctly left untouched: it is
+RTX PRO 6000 leg). <id> was therefore correctly left untouched: it is
 another leg's machine, it has its own billing safety net, and destroying it
 would have destroyed a sibling's in-flight work.
 NOTE FOR THE OPERATOR: that leg was still stuck in "Pulling from

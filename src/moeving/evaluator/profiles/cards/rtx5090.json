@@ -17,23 +17,23 @@
         "receipts": [
           {
             "file": "RTX5090_DENSE_RECEIPT.txt",
-            "sha256": "4d57d20a0b8bd728cff171ae1d8c34314a64343b2a3b45978998dfb82deab2bf"
+            "sha256": "b76268bd8ce784c81c0160e8759fd6a24e4daacc9ccfa38f4139b458cb45bd07"
           },
           {
             "file": "RTX5090_K64Q30B_RECEIPT.txt",
-            "sha256": "e1bba6bc4f4a2eefb9befba4626e10515081e6205c3f7ab24ace30aa60db8e80"
+            "sha256": "cec5cfb89006dca6f4ce2be76c26509878326204e102dd55f02aa0745e1725d1"
           },
           {
             "file": "RTX5090_K64_RECEIPT.txt",
-            "sha256": "dddb11095fd9d89bcd1db1d266c07d1fe91ea78d45ad7bcbf1b92726963c3951"
+            "sha256": "00f6dcac6bce14de0164f13a2828b7069af6d0ce2906546f58a3e231ac3a8a86"
           },
           {
             "file": "RTX5090_RECEIPT.txt",
-            "sha256": "2380a4a0c2862c3fcf133cc401ff139a97dcd8b499b6b39fa14a724a5fa68f96"
+            "sha256": "3fe24520514ef80f053585474d4068813c8ca0dea3db5cb47a2feb53d60343b5"
           },
           {
             "file": "RTX5090_TK6_RECEIPT.txt",
-            "sha256": "8a7d8018778b91cb6b45dea4160c86788b5a0c5a8444069750f198e57ebcb259"
+            "sha256": "0ff4def8bd1576a48f0c9d602de687b84807dea5aafc02e13d8b61f0695a2452"
           }
         ],
         "selector_files": [
@@ -5873,11 +5873,11 @@
   "schema_version": "fused018_wave_rank_profile_v1",
   "source": {
     "files_sha256": {
-      "RTX5090_DENSE_RECEIPT.txt": "4d57d20a0b8bd728cff171ae1d8c34314a64343b2a3b45978998dfb82deab2bf",
-      "RTX5090_K64Q30B_RECEIPT.txt": "e1bba6bc4f4a2eefb9befba4626e10515081e6205c3f7ab24ace30aa60db8e80",
-      "RTX5090_K64_RECEIPT.txt": "dddb11095fd9d89bcd1db1d266c07d1fe91ea78d45ad7bcbf1b92726963c3951",
-      "RTX5090_RECEIPT.txt": "2380a4a0c2862c3fcf133cc401ff139a97dcd8b499b6b39fa14a724a5fa68f96",
-      "RTX5090_TK6_RECEIPT.txt": "8a7d8018778b91cb6b45dea4160c86788b5a0c5a8444069750f198e57ebcb259",
+      "RTX5090_DENSE_RECEIPT.txt": "b76268bd8ce784c81c0160e8759fd6a24e4daacc9ccfa38f4139b458cb45bd07",
+      "RTX5090_K64Q30B_RECEIPT.txt": "cec5cfb89006dca6f4ce2be76c26509878326204e102dd55f02aa0745e1725d1",
+      "RTX5090_K64_RECEIPT.txt": "00f6dcac6bce14de0164f13a2828b7069af6d0ce2906546f58a3e231ac3a8a86",
+      "RTX5090_RECEIPT.txt": "3fe24520514ef80f053585474d4068813c8ca0dea3db5cb47a2feb53d60343b5",
+      "RTX5090_TK6_RECEIPT.txt": "0ff4def8bd1576a48f0c9d602de687b84807dea5aafc02e13d8b61f0695a2452",
       "rtx5090fused018_cfg.jsonl": "88e064bcc0708514eed6bc78853a22eabda62d0b5e64ced75176a93d678caec6",
       "rtx5090fused018_k64_cfg.jsonl": "d767fffdfd19d08a49ec19d7af7c876c0ee4b9b7bb840b6e769612c83773d51e",
       "rtx5090fused018_k64q30b_cfg.jsonl": "c3b89e3b529b87680dfd2580c809a0704ebfeab677a1d484d2f8830cc9f878b5",

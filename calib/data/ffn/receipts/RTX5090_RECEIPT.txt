@@ -36,7 +36,7 @@ failure mode           Docker image pull WEDGED. status_msg remained byte-identi
                        ("...: Pulling from myonie/routeweaver-moe") for the full 91 min
                        with no layer ever completing. cpu_util stayed 0.0, disk_usage
                        stayed -1, and `vastai logs` returned
-                       "Error response from daemon: No such container: C.48911200"
+                       "Error response from daemon: No such container: C.<id>"
                        (container never created => pull never finished).
                        NOT a slow link: the host advertises 1270 Mbps, on which a 37 GB
                        pull should take ~4 min. Confirmed retroactively by instance #2,

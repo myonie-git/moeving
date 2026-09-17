@@ -9,7 +9,7 @@ RENTAL
 ------
 Provider          : vast.ai
 Instance ID       : <id>
-Offer / ask id    : 47168215
+Offer / ask id    : <id>
 Host ID           : <id>        (known-good host from 2026-08-16 clean run)
 Machine ID        : <id>
 Geolocation       : Iowa, US
@@ -44,7 +44,7 @@ SSH ROUTE
 ---------
 Route used     : jump host (first attempt, succeeded immediately)
                  ssh3.vast.ai:<port>, user root
-Key            : ~/.ssh/vast.ai  (ed25519, vast key id 1090181,
+Key            : ~/.ssh/vast.ai  (ed25519, vast key id <key-id>,
                  SHA256:pKe0dQgXmnmv5aohCiLsrM3J3g9mGNRzX4JNXCvmaEA)
 Options        : -o StrictHostKeyChecking=no
 Fallbacks used : NONE. No detach/attach/reboot cycle was needed; the direct
@@ -121,10 +121,10 @@ ROUND 2 (Taiwan) -- ABORTED, NO RENTAL, ZERO SPEND
 ================================================================================
 When   : 2026-08-21 ~17:51-17:55 UTC  (= 2026-08-22 ~01:51-01:55 CST local;
          the round-2 note was drafted against the local date, the UTC clock
-         on cbicr-21 read 2026-08-21 throughout)
+         on <host> read 2026-08-21 throughout)
 Target : the 2026-08-13 reference venue -- machine <id> / host <id>,
          Taiwan TW, Xeon(R) Platinum 8368, warm launch floor ~0.30 ms
-Result : `vastai search offers 'machine_id=41522 ...'` returned every offer on
+Result : `vastai search offers 'machine_id <id> ...'` returned every offer on
          that machine with rentable=false -- the host had unlisted the box.
          No 1-GPU rentable offer existed.
 Action : aborted before any create. No instance was created, no image pulled,
@@ -150,9 +150,9 @@ Full 1-GPU A100_SXM4 gpu_ram>=80 rentable board at selection time (4 offers):
 
   offer      host    machine  CPU                              GHz    cores/eff   $/h      geo            rel      verif     inet_down
   36994163   109790  41522    Intel Xeon Platinum 8368         3.40   152 / 19    0.9343   Taiwan, TW     0.9985   verified   857.7    <== CHOSEN (reference venue, cheapest)
-  46967724   60897   146621   AMD EPYC 7742 64-Core            2.246    8 / 8     0.9493   Czechia, CZ    0.9870   verified  1791.8    (EPYC 7xx2 = old low-clock, explicit bad sign)
-  40876715   4535    27283    AMD EPYC 7763 64-Core            3.530  256 / 32    1.2814   Minnesota, US  0.9993   verified 15393.9    (EPYC 7xx3, would have been 2nd choice)
-  47502756   458442  65208    AMD EPYC 7713 64-Core            3.721  128 / 16    1.3281   Japan, JP      0.9984   verified  5161.2    (disk 19 GB < 100 GB required anyway)
+  <id>   <host>   <machine>   AMD EPYC 7742 64-Core            2.246    8 / 8     0.9493   Czechia, CZ    0.9870   verified  1791.8    (EPYC 7xx2 = old low-clock, explicit bad sign)
+  <id>   4535    27283    AMD EPYC 7763 64-Core            3.530  256 / 32    1.2814   Minnesota, US  0.9993   verified 15393.9    (EPYC 7xx3, would have been 2nd choice)
+  <id>   <host>  <machine>    AMD EPYC 7713 64-Core            3.721  128 / 16    1.3281   Japan, JP      0.9984   verified  5161.2    (disk 19 GB < 100 GB required anyway)
 
 Blacklisted hosts 125728 / 580011 did not appear. H100-era host <id> did not
 appear. All four candidates were verification="verified" and reliability>0.97.
@@ -204,7 +204,7 @@ SSH ROUTE
 ---------
 Route used     : DIRECT (first attempt, succeeded immediately)
                  root@<ip> port 18612  (container 22/tcp -> 18612)
-Key            : ~/.ssh/vast.ai  (vast key id 1090181)
+Key            : ~/.ssh/vast.ai  (vast key id <key-id>)
 Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 Fallbacks used : NONE. The jump host (ssh3.vast.ai:<port>) was never needed; no
                  key detach/attach, no reboot, no clash ProxyCommand.

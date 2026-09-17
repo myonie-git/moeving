@@ -17,15 +17,15 @@
         "receipts": [
           {
             "file": "H100_DENSE_RECEIPT.txt",
-            "sha256": "f86cf5500c140a841cbcbf8ce13712947a43c6fa4d61d7fbaaa4c770262b6ff9"
+            "sha256": "c6078fc319fb7fbc3c3604279413ddb17cda911774f3d2e18b62207b959c1d8b"
           },
           {
             "file": "H100_K64_RECEIPT.txt",
-            "sha256": "500f63f9e98510d9243ad4b0fa51a5e19535108e1c133bb187b9803d6f6ace99"
+            "sha256": "bdb0055a54f2f0f248154362505a245a8609c305494bf2c93176a505973e63ac"
           },
           {
             "file": "H100_TK6_RECEIPT.txt",
-            "sha256": "8f606fed88d8d3d41667d32e8f1651e45d2a0f399344cd8213d3db9e8872a6ad"
+            "sha256": "bac255b38b7165decc63da8be9ccde257c49d293fcdff436c839c8e5d5c93e0a"
           }
         ],
         "selector_files": [
@@ -8034,9 +8034,9 @@
   "schema_version": "fused018_wave_rank_profile_v1",
   "source": {
     "files_sha256": {
-      "H100_DENSE_RECEIPT.txt": "f86cf5500c140a841cbcbf8ce13712947a43c6fa4d61d7fbaaa4c770262b6ff9",
-      "H100_K64_RECEIPT.txt": "500f63f9e98510d9243ad4b0fa51a5e19535108e1c133bb187b9803d6f6ace99",
-      "H100_TK6_RECEIPT.txt": "8f606fed88d8d3d41667d32e8f1651e45d2a0f399344cd8213d3db9e8872a6ad",
+      "H100_DENSE_RECEIPT.txt": "c6078fc319fb7fbc3c3604279413ddb17cda911774f3d2e18b62207b959c1d8b",
+      "H100_K64_RECEIPT.txt": "bdb0055a54f2f0f248154362505a245a8609c305494bf2c93176a505973e63ac",
+      "H100_TK6_RECEIPT.txt": "bac255b38b7165decc63da8be9ccde257c49d293fcdff436c839c8e5d5c93e0a",
       "h100fused018_cfg.jsonl": "18c558345d7a4f2454c08efb89fca6dbccfb9b817e66b282b9a741fc9965a029",
       "h100fused018_k64_cfg.jsonl": "cf3135e3f73ee43ba00fc5226e2894318b4c0a0ec8b4aa2e9ef699e421223038",
       "h100fused018_pool.json": "1af9faaf5ea008322bd58c512bf7cd9f6cec45f9a4b9121eada392ee37d21d51",

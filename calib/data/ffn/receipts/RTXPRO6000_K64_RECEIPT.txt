@@ -3,7 +3,7 @@ FUSED018 K=48/64 EXTENSION -- RTX PRO 6000 BLACKWELL PROCUREMENT & RUN RECEIPT
 All wall-clock timestamps below are Asia/Shanghai (UTC+08:00) unless the line
 says "instance-local". The rented box ran on UTC; instance-side stamps are
 therefore UTC and are annotated as such (UTC+08 = UTC + 8h).
-NOTE: the instance clock ran ~80 s behind the local cbicr-21 clock during this
+NOTE: the instance clock ran ~80 s behind the local <host> clock during this
 rental (local 15:33:21 vs instance 07:31:58 UTC = 15:31:58 +08). Both series are
 reported as observed; no attempt was made to reconcile them.
 
@@ -114,13 +114,13 @@ SSH ROUTE
 ---------
 jump host             ssh7.vast.ai:<port> -- REJECTED the key ("Permission denied
                       (publickey)") on every attempt, before and after re-attach.
-key repair            `vastai detach ssh 49832038 1090181` succeeded, but this CLI
+key repair            `vastai detach ssh <id> <key-id>` succeeded, but this CLI
                       build's `attach ssh` requires the literal public key, not the
                       key id (it errors "Are you sure that's an SSH public key?").
                       Re-attached with:
-                        vastai attach ssh 49832038 "$(cat ~/.ssh/vast.ai.pub)"
+                        vastai attach ssh <id> "$(cat ~/.ssh/vast.ai.pub)"
                       -> {'success': True, 'msg': 'SSH key added to instance.',
-                          key id 1090181}
+                          key id <key-id>}
                       The jump host still refused afterwards.
 route used            DIRECT route, worked first try and for every subsequent
                       command and scp:  root@<ip> : 58037
@@ -129,11 +129,11 @@ proxy                 none; SSH direct throughout. vastai API also reachable dir
 
 TIMELINE (Asia/Shanghai, 2026-09-04)
 ------------------------------------
-15:07:27  vastai show instances --raw -> 1 pre-existing instance (49831071,
+15:07:27  vastai show instances --raw -> 1 pre-existing instance (<id>,
           H100 SXM, Japan, host <id>). NOT mine to touch; never touched.
 15:08:29  credit before recorded
 15:08:5x  venue search: 'host_id=81587 rentable=true' returned exactly 1 offer,
-          49533003, RTX PRO 6000 WS, machine <id> -- the preferred venue.
+          <id>, RTX PRO 6000 WS, machine <id> -- the preferred venue.
           All filters satisfied (verified, reliability 0.99923, $1.338/h < $2.5,
           gpu_ram 97887 >= 90 GB, disk 157 GB >= 100). Taken immediately; no
           polling loop and no fallback host was needed.
@@ -164,11 +164,11 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 15:38:56  credit sampled while still running: 25.219145300477123
 15:39:5x  receipt written
 15:40:27  vastai destroy instance <id> -y -> "destroying instance <id>."
-15:40:4x  confirmed gone (show instances no longer lists 49832038)
+15:40:4x  confirmed gone (show instances no longer lists <id>)
 15:41:0x  watchdog killed by exact PID 3512449 (argv verified as
           'watchdog_instance.sh <id> 5400' before the kill; the other
-          watchdog PID 3512703 belongs to sibling 49832053 and was left alone).
-          No watchdog for 49832038 remains.
+          watchdog PID 3512703 belongs to sibling <id> and was left alone).
+          No watchdog for <id> remains.
 15:41:22  credit after recorded
 Total instance lifetime: ~31.5 min (15:08:5x create -> 15:40:27 destroy), of
 which ~9.4 min was image pull/setup and ~5.3 min was the soak probe. The bench

@@ -16,9 +16,9 @@ Knobs        : DEFAULTS ONLY -- no --soak-seconds, no --heat-*. Command lines we
 
 TIMEZONE
 --------------------------------------------------------------------------------
-All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock) with the
+All wall-clock times are Asia/Shanghai (UTC+08:00, the <host> clock) with the
 UTC equivalent in parentheses. The rented box ran on UTC (its nvidia-smi banner
-read 'Fri Sep  4 07:06:35 2026' while cbicr-21 read 15:06 +08), so instance-side
+read 'Fri Sep  4 07:06:35 2026' while <host> read 15:06 +08), so instance-side
 stamps are UTC. Calendar date 2026-09-04 in both zones.
 
 VENUE RULE -- SATISFIED
@@ -36,22 +36,22 @@ avoided entirely. 57 offers matched the server-side query, 13 were H100-class:
 
   offer      host    machine gpu_name   $/h    rel     gpu_frac cuda disk  down Mb/s $/TB  geo
   34047942   161249  44430   H100 SXM   2.001  0.9976  1.000    12.8 2946   884.0   2.7  Idaho, US      <== picked 1st, FAILED
-  48254131   415248  140072  H100 SXM   2.404  0.9931  0.500    13.0  262   398.9   2.7  Japan, JP      <== CHOSEN (rotation)
-  48311522   364425  73163   H100 PCIE  2.469  0.9983  1.000    13.0 25290 2102.7  13.3  Maryland, US   [PCIe, not SXM]
-  47931040   635709  146377  H100 NVL   2.535  0.9898  1.000    13.2  313   156.6   2.7  Netherlands    [NVL, not SXM]
-  49829646   458198  59387   H100 NVL   2.775  0.9897  1.000    13.0  849  9260.0   0.0  Ireland        [NVL, not SXM]
-  49829353   290919  52521   H100 NVL   2.881  0.9938  1.000    13.0  309 33486.8   0.0  Virginia, US   [NVL, not SXM]
-  48704103   214845  148671  H100 SXM   3.005  0.9833  0.125    13.3 1383  8834.9  38.7  Czechia        [BLACKLISTED 214845]
+  <id>   <host>  <machine>  H100 SXM   2.404  0.9931  0.500    13.0  262   398.9   2.7  Japan, JP      <== CHOSEN (rotation)
+  <id>   <host>  <machine>   H100 PCIE  2.469  0.9983  1.000    13.0 25290 2102.7  13.3  Maryland, US   [PCIe, not SXM]
+  <id>   <host>  <machine>  H100 NVL   2.535  0.9898  1.000    13.2  313   156.6   2.7  Netherlands    [NVL, not SXM]
+  <id>   <host>  <machine>   H100 NVL   2.775  0.9897  1.000    13.0  849  9260.0   0.0  Ireland        [NVL, not SXM]
+  <id>   <host>  <machine>   H100 NVL   2.881  0.9938  1.000    13.0  309 33486.8   0.0  Virginia, US   [NVL, not SXM]
+  <id>   <host>  <machine>  H100 SXM   3.005  0.9833  0.125    13.3 1383  8834.9  38.7  Czechia        [BLACKLISTED 214845]
   31183486   214845  34985   H100 NVL   3.017  0.9958  0.125    13.0  622  8127.6  37.3  Czechia        [BLACKLISTED 214845]
-  49751344   598051  148477  H100 PCIE  3.068  0.9852  0.125    13.2  440  8874.8   2.7  UAE            [PCIe, not SXM]
-  45065166   332010  144224  H100 SXM   3.137  0.9967  0.125    13.0  339   442.5  13.3  Taiwan, TW
-  48540817   598051  148478  H100 PCIE  3.601  0.9844  0.125    13.2  454  8813.5   2.7  UAE            [PCIe, not SXM]
+  <id>   <host>  <machine>  H100 PCIE  3.068  0.9852  0.125    13.2  440  8874.8   2.7  UAE            [PCIe, not SXM]
+  <id>   <host>  <machine>  H100 SXM   3.137  0.9967  0.125    13.0  339   442.5  13.3  Taiwan, TW
+  <id>   <host>  <machine>  H100 PCIE  3.601  0.9844  0.125    13.2  454  8813.5   2.7  UAE            [PCIe, not SXM]
   36346574   260094  100511  H100 SXM   4.260  0.9987  0.500    13.0 1716 13846.2   0.0  , US           [BANNED -- the venue under test]
   36346709   260094  57753   H100 SXM   5.888  0.9975  0.125    13.0 2037 13667.0   0.0  , US           [BANNED -- the venue under test]
 
 SXM was obtainable, so the NVL/PCIe fallback was NOT exercised. Both runs are on
 genuine H100 SXM 80GB HBM3 silicon -- like-for-like with the 260094 baseline.
-(Note: 48311522, Maryland, was the fastest link on the board at 2103 Mb/s and a
+(Note: <id>, Maryland, was the fastest link on the board at 2103 Mb/s and a
 whole exclusive machine, but it is H100 PCIE -- a different part, 114 SMs, HBM2e --
 so it was rejected despite being attractive on every other axis.)
 
@@ -60,7 +60,7 @@ ATTEMPT 1 -- FAILED, ROTATED (this consumed the single permitted rotation)
 14:50:13 +08 (06:50:13 UTC)  create instance on offer <id>
                              host <id> / machine <id> / Idaho, US / H100 SXM
                              $2.001/h, reliability 0.9976, gpu_frac 1.0 (whole box)
-  API returned:  {"new_contract": 49830798, "success": false}
+  API returned:  {"new_contract": <id>, "success": false}
   Instance appeared with intended_status='stopped', cur_state='stopped'.
   `vastai start instance <id>` answered:
       'Required resources are currently unavailable, state change queued.'
@@ -78,7 +78,7 @@ ATTEMPT 2 -- SUCCESS
 --------------------------------------------------------------------------------
 Provider          : vast.ai
 Instance / contract: <id>   (API returned "success": true)
-Offer / ask id    : 48254131
+Offer / ask id    : <id>
 Host ID           : <id>          <== NOT 260094. Venue rule satisfied.
 Machine ID        : <id>          (260094's machines were 100511 / 57753)
 Geolocation       : Japan, JP  (country_code JP)
@@ -159,7 +159,7 @@ Neither script was modified on either end at any point.
 SSH ROUTE
 --------------------------------------------------------------------------------
 Route used     : JUMP HOST  root@<ip> port 31070
-Key            : ~/.ssh/vast.ai  (vast key id 1090181)
+Key            : ~/.ssh/vast.ai  (vast key id <key-id>)
 Connected first try; NO key rejection, so the detach/attach dance was NOT needed
 and `reboot` was never issued. Direct route (<ip>, direct_port_start
 31741) and the nc-ProxyCommand fallback were available but NOT required.
@@ -170,10 +170,10 @@ TIMELINE  (Asia/Shanghai +08, UTC in parentheses)
 14:48    (06:48)  vastai show instances --raw -> []  ZERO pre-existing instances;
                   nothing belonging to anyone else was touched at any point.
                   Offer search + client-side H100 filter.
-14:50:13 (06:50:13) ATTEMPT 1 create, offer <id> -> success:false / 49830798
+14:50:13 (06:50:13) ATTEMPT 1 create, offer <id> -> success:false / <id>
 14:51-14:53       polled; status_msg never advanced; start queued, resources n/a
-14:54    (06:54)  destroy 49830798, confirmed gone; watchdog killed
-14:54:23 (06:54:23) ATTEMPT 2 create, offer <id> -> success:true / 49831071
+14:54    (06:54)  destroy <id>, confirmed gone; watchdog killed
+14:54:23 (06:54:23) ATTEMPT 2 create, offer <id> -> success:true / <id>
 14:54:2x (06:54:2x) watchdog armed, ID-scoped, 3600 s budget
 14:54-15:06       image pull, ~11.5 min, status_msg advancing continuously
 15:06:04 (07:06:04) actual_status = running
@@ -204,8 +204,8 @@ Consistent with billing starting at actual_status=running: 597 s x $2.4741/h
 WATCHDOG DISCIPLINE
 --------------------------------------------------------------------------------
 One ID-scoped timer per rental, never shared:
-  49830798 -> 3600 s (launcher PID 3478886)   killed after clean destroy
-  49831071 -> 3600 s (launcher PID 3488002)   killed after clean destroy
+  <id> -> 3600 s (launcher PID 3478886)   killed after clean destroy
+  <id> -> 3600 s (launcher PID 3488002)   killed after clean destroy
 Budget sizing: at $2.4741/h, 3600 s of total abandonment = $2.47, inside the $5
 cap. Both were killed by EXACT PID, each guarded by re-reading /proc/<pid>/cmdline
 and matching the instance id before signalling. `pkill` by name was never used.
@@ -217,11 +217,11 @@ CONCURRENT FOREIGN INSTANCES -- NOT TOUCHED
 --------------------------------------------------------------------------------
 At destroy time three OTHER instances appeared under this account, belonging to
 other legs of the campaign running in parallel:
-  49832038  host <id>  RTX PRO 6000 WS  Bulgaria
-  49832053  host <id>  RTX 5090         Germany
-  49832305  host <id>  RTX 3090         Nevada, US
+  <id>  host <id>  RTX PRO 6000 WS  Bulgaria
+  <id>  host <id>  RTX 5090         Germany
+  <id>  host <id>  RTX 3090         Nevada, US
 None was created, inspected, modified or destroyed by this leg, and their three
-watchdogs (49832038/49832053/49832305, 5400 s each) were left running untouched.
+watchdogs (<id>/<id>/<id>, 5400 s each) were left running untouched.
 My watchdog kill was argv-guarded specifically so these could not be hit.
 
 OUTPUT INTEGRITY

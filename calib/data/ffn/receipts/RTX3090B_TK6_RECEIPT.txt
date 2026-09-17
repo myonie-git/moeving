@@ -40,13 +40,13 @@ steps 3 and 4. Nothing was overwritten; nothing was retried or tuned.
 1. VENUE -- PREFERRED HOST OBTAINED (first try, no rotation)
 --------------------------------------------------------------------------------
 Target was the venue of every rtx3090b file: host <id> / machine <id>.
-Search 'machine_id=55917 rentable=true' --raw returned it rentable on the FIRST
+Search 'machine_id <id> rentable=true' --raw returned it rentable on the FIRST
 query at 13:27Z -- no polling loop, no fallback selection.
 
 Provider                 vast.ai
 Offer / ask ID           37949793          (same offer id as the 2026-09-04 main
                                             350 W re-baseline; the ask persists)
-Instance / contract ID   49862154
+Instance / contract ID   <id>
 Host ID                  <id>             <-- the rtx3090b venue
 Machine ID               <id>             <-- the rtx3090b venue
 Geolocation              Nevada, US
@@ -81,8 +81,8 @@ Registry login           Docker Hub user + token were read from ~/.docker/config
 
 Rentals used by this leg: exactly ONE (cap was 3). No rotation was needed.
 Sibling legs billing concurrently on the same account (NEVER TOUCHED, read-only
-via `vastai show instances --raw`): instances <id>, 49862311, 49862425,
-49863591 and their watchdogs 4039968 / 4041956 / 4047779 / 4083758. All four
+via `vastai show instances --raw`): instances <id>, <id>, <id>,
+<id> and their watchdogs 4039968 / 4041956 / 4047779 / 4083758. All four
 watchdogs were verified still running after teardown.
 
 --------------------------------------------------------------------------------
@@ -496,7 +496,7 @@ K=64 A=131072, has no top-k-8 partner because that cell OOM'd under top-k 8.
 UTC (2026-09-04)     Asia/Shanghai        event
 13:27:27             21:27:27             vastai show instances (empty) / show user;
                                           credit before = 23.06715019107679
-13:27:5x             21:27:5x             search 'machine_id=55917 rentable=true'
+13:27:5x             21:27:5x             search 'machine_id <id> rentable=true'
                                           -> offer <id> rentable on first query
 13:28:29             21:28:29             create instance -> contract <id>
 13:28:31             21:28:31             instance start_date (billing starts)
@@ -546,7 +546,7 @@ Both routes were tested and both worked on the first attempt:
   jump    ssh -i ~/.ssh/vast.ai -p <port> root@<ip>        -- OK
   direct  ssh -i ~/.ssh/vast.ai -p <port> root@<ip>      -- OK (USED)
 The direct route was used for every command and every scp.
-`vastai attach ssh 49862154 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"` returned
+`vastai attach ssh <id> "$(ssh-keygen -y -f ~/.ssh/vast.ai)"` returned
 {'success': False, 'msg': 'SSH key already associated with instance.'} -- the key
 was already registered on the account, so no key-id rejection path was needed.
 No proxy: both the vastai API and SSH were reachable directly.
@@ -565,7 +565,7 @@ credit after    22.319803793176845  (13:48:34Z, after destroy)
 raw delta       0.747346397899945
 
   !! The raw delta is NOT this leg's cost. FOUR sibling legs (instances
-     <id>, 49862311, 49862425, 49863591 -- the A100, H100, 5090 and
+     <id>, <id>, <id>, <id> -- the A100, H100, 5090 and
      PRO 6000 runs) were billing concurrently on this account across the whole
      window. The metered figure below is the one to use.
 
@@ -658,11 +658,11 @@ the ratio experiment emitted ratio values {1.0, 1.5, 3.0, 6.0} for dsv4flash_tk6
 --------------------------------------------------------------------------------
 R1. RENTAL (second and final rental of this leg; cap was 2, spend cap $1)
 --------------------------------------------------------------------------------
-Same venue as every rtx3090b file. `search offers 'machine_id=55917 rentable=true'`
+Same venue as every rtx3090b file. `search offers 'machine_id <id> rentable=true'`
 returned it rentable on the FIRST query at 13:55Z -- no polling, no fallback.
 
 Provider / offer          vast.ai, offer (ask) 37949793
-Instance / contract ID    49864566        (the v1 instance <id> was already
+Instance / contract ID    <id>        (the v1 instance <id> was already
                                            destroyed; these never coexisted)
 Host ID / Machine ID      <id> / 55917
 Geolocation               Nevada, US
@@ -689,11 +689,11 @@ Watchdog                  setsid nohup watchdog_instance.sh <id> 7200
                           NOTE: this time the real pid was launcher+3, not the
                           launcher+2 the brief describes. It was located by argv
                           (`ps -eo pid,ppid,args | grep "[w]atchdog_instance.sh
-                          49864566"`, PPID 1), never by arithmetic on $!. A run
+                          <id>"`, PPID 1), never by arithmetic on $!. A run
                           that assumes +2 would have held the wrong pid.
                           7200 s was chosen up-front so the budget covered both
                           runs plus teardown with no mid-run watchdog swap.
-Sibling legs              instances <id> / 49862311 / 49862425 / 49863591 and
+Sibling legs              instances <id> / <id> / <id> / <id> and
                           watchdogs 4039968 / 4041956 / 4047779 / 4083758 were
                           billing concurrently and were NEVER touched; only
                           `show instances --raw` was read. All four watchdogs were
@@ -966,11 +966,11 @@ UTC (2026-09-04)     Asia/Shanghai        event
                                           bare `tk` -- none remain; ratio-cap
                                           resolution checked for all 7 shapes
 13:55:5x             21:55:5x             all 10 target filenames verified ABSENT
-13:56:0x             21:56:0x             search 'machine_id=55917 rentable=true'
+13:56:0x             21:56:0x             search 'machine_id <id> rentable=true'
                                           -> offer <id> rentable, first query
 13:56:32             21:56:32             create instance -> contract <id>
 13:56:34             21:56:34             instance start_date (billing starts)
-13:56:45             21:56:45             watchdog 49864566 7200 armed; launcher
+13:56:45             21:56:45             watchdog <id> 7200 armed; launcher
                                           4131077, REAL pid 4131080 (launcher+3;
                                           found by argv, not arithmetic)
 13:57:26             21:57:26             actual_status "running" (~54 s boot)
@@ -1016,7 +1016,7 @@ credit before   21.97072224317685    (13:55:52Z)
 credit after    19.999256413176965    (14:19Z, after destroy)
   !! The credit delta is NOT this leg's cost: three-to-four sibling legs were
      billing concurrently on this account throughout, and the sibling set changed
-     during the window (49862241 and 49862425 ended, 49865627 started). Use the
+     during the window (<id> and <id> ended, <id> started). Use the
      metered figure.
 metered estimate for THIS instance:
     lifetime 1305.6 s = 0.3627 h
@@ -1053,9 +1053,9 @@ probe outputs survived.
 
 STATUS OF THIS LEG AFTER THE RE-RUN: COMPLETE.
 All 15 files named in the original brief now exist, across the two sessions:
-  session v1 (49862154): tk6k64 x3, tk6k64 run log, tk6 clock_settle x2,
+  session v1 (<id>): tk6k64 x3, tk6k64 run log, tk6 clock_settle x2,
                          tk6 perf_under_load                            = 7
-  session v2 (49864566): tk6 x3, tk8ctl x3, tk6 run log, tk8ctl run log = 8
+  session v2 (<id>): tk6 x3, tk8ctl x3, tk6 run log, tk8ctl run log = 8
 plus the v2 soak probe under the tk6b names (2 files) in place of a second copy
 of the v1 probe names.
 ================================================================================

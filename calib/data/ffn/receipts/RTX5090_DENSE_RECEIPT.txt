@@ -69,7 +69,7 @@ VENUE SELECTION
 ---------------
 The brief's FIRST preferred venue (host <id> / machine <id>) was searched
 first and WAS available:
-  `machine_id=147292 rentable=true` -> 1 offer, id 47700659, RTX 5090,
+  `machine_id <id> rentable=true` -> 1 offer, id <id>, RTX 5090,
   Ryzen 9 9950X, gpu_frac 1.00, $0.4679/h listed, driver 580.159.03, disk 1246 GB.
 It was taken. This is the same machine that passed the 5090 gate in the
 2026-09-04 RTX5090_TK6 leg, so the launch-floor property was already known-good.
@@ -313,7 +313,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06)
 ------------------------------------
 16:06:19  pre-flight; local script md5s checked against the brief (both MATCH);
           8 target filenames verified ABSENT in results/; credit before recorded
-          (10.87979340237672); sibling snapshot taken (50024001, RTX 3090 leg) --
+          (10.87979340237672); sibling snapshot taken (<id>, RTX 3090 leg) --
           never touched
 16:06:2x  machine <id> searched -> offer <id> available (preferred venue #1);
           machine <id> searched -> offer <id> available (recorded as backup);
@@ -352,12 +352,12 @@ TIMELINE (Asia/Shanghai, 2026-09-06)
           contaminated by five concurrent sibling legs)
 16:22:32  vastai destroy instance <id> -y
 16:22:4x  confirmed gone from `vastai show instances`. Remaining ids were
-          50024001, 50042422, 50042588, 50042880, 50042964 -- all sibling legs
+          <id>, <id>, <id>, <id>, <id> -- all sibling legs
           (RTX 3090 x2, H100, RTX PRO 6000, A100), none touched
 16:22:5x  watchdog killed by exact PID 3099537 AFTER re-reading its argv
           (/proc/3099537/cmdline == "bash ./watchdog_instance.sh <id> 5400").
-          Sibling watchdogs 3103928 (50042422), 3105658 (50042588) and
-          3111899 (50042880) were left running and untouched.
+          Sibling watchdogs 3103928 (<id>), 3105658 (<id>) and
+          3111899 (<id>) were left running and untouched.
           No pkill by name was ever used.
 Instance lifetime: 15.91 min (16:06:37 start_date -> 16:22:32 destroy).
 

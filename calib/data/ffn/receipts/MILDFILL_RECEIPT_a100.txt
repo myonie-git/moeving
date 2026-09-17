@@ -8,8 +8,8 @@ Bench script  : bench_fused018_mildfill.py
 
 TIMEZONE NOTE
 -------------
-Every timestamp in this receipt is UTC (`date -u` on cbicr-21), consistently.
-The host machine's local wall clock (Asia/Taipei, UTC+8) and cbicr-21's local
+Every timestamp in this receipt is UTC (`date -u` on <host>), consistently.
+The host machine's local wall clock (Asia/Taipei, UTC+8) and <host>'s local
 clock (CST, UTC+8) are NOT used anywhere below. Calendar date 2026-08-22 UTC.
 
 VENUE SELECTION (2026-08-22 03:39:59 UTC)
@@ -17,7 +17,7 @@ VENUE SELECTION (2026-08-22 03:39:59 UTC)
 Target : reuse the distgrad round-3 reference venue -- machine <id> /
          host <id>, Taiwan TW, Intel Xeon Platinum 8368.
 Result : AVAILABLE ON THE FIRST POLL. No polling loop was needed --
-         `vastai search offers 'machine_id=41522 gpu_name=A100_SXM4
+         `vastai search offers 'machine_id <id> gpu_name=A100_SXM4
          rentable=true' --raw` returned exactly 1 rentable 1-GPU offer
          (id 36994163) on the very first query. The known intermittent
          unlisting did NOT occur; 1 poll total, 0 retries, 0 wait.
@@ -83,7 +83,7 @@ SSH ROUTE
 ---------
 Route used     : JUMP HOST (first attempt, succeeded immediately)
                  root@<ip> port 39858
-Key            : ~/.ssh/vast.ai   (vast key id 1090181)
+Key            : ~/.ssh/vast.ai   (vast key id <key-id>)
 Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 Fallbacks used : NONE. No key rejection, so no detach/attach/reboot cycle.
                  The direct route was NOT usable anyway: the instance was
@@ -114,7 +114,7 @@ TIMELINE (UTC, 2026-08-22)
 03:44:29  destroy instance <id>
 03:44:37  `vastai show instances` returns 0 instances -- destruction confirmed
 03:44:4x  watchdog killed by exact PID (2237287 + 2237288); confirmed gone.
-          It never fired -- watchdog.log has no entry for 48359858.
+          It never fired -- watchdog.log has no entry for <id>.
 
 Total rental wall time: 3 min 40 s  (03:40:49 -> 03:44:29)
 

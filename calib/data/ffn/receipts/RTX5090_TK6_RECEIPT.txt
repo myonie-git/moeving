@@ -86,7 +86,7 @@ VENUE SELECTION NOTE
 --------------------
 Preferred venue (host <id> / machine <id>, the Taiwan Ryzen 9 9950X that
 passed the gate in the K64Q30B leg) was searched FIRST and returned 0 offers
-(`machine_id=49358 rentable=true` -> []). Fell back to the open spec and ranked
+(`machine_id <id> rentable=true` -> []). Fell back to the open spec and ranked
 the verified RTX 5090 pool by SINGLE-THREAD CPU strength (desktop Ryzen 9 /
 Core i9 preferred over many-core server parts), requiring gpu_frac == 1.00.
 Search: gpu_name=RTX_5090 num_gpus=1 verified=true rentable=true
@@ -107,7 +107,7 @@ the configuration that produced the launch-floor artifact). The failed 5090
 host from the earlier leg (offer <id>, EPYC 9V74, gpu_frac 0.25) was in
 the pool and was rejected by the gpu_frac filter.
 NOTE the two offers with gpu_max_power == 575 and strong single-thread CPUs
-(48062097 i9-13900KF, 48515309 Core Ultra 9 285K) were available; 47700659 was
+(<id> i9-13900KF, <id> Core Ultra 9 285K) were available; <id> was
 preferred because gpu_max_power 600 is the card's MAX-limit field (the
 gate-passing K64Q30B host also reported Max 600) and single-thread strength
 plus exclusivity, not the power ceiling, is what the gate tests. See the
@@ -377,7 +377,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 21:27:54  pre-flight; local script md5s checked; 15 target filenames verified
           ABSENT in results/
 21:29:45  credit before recorded (23.064694894176796); sibling snapshot taken
-          (49862154 RTX 3090 leg, 49862241 H100 leg) -- neither ever touched
+          (<id> RTX 3090 leg, <id> H100 leg) -- neither ever touched
 21:29:5x  machine <id> searched: 0 offers. Verified 5090 pool (44 offers)
           ranked by single-thread CPU with gpu_frac == 1.00 required.
 21:30:00  create instance -> contract <id> (--login composed inside a
@@ -424,10 +424,10 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
           contaminated by the two sibling legs)
 22:20:08  vastai destroy instance <id> -y
 22:20:1x  confirmed gone from `vastai show instances` (remaining ids were
-          49863591 and 49865627, both sibling legs)
+          <id> and <id>, both sibling legs)
 22:20:2x  watchdog killed by exact PID 4041956 AFTER re-reading its argv
           (/proc/4041956/cmdline == "bash .../watchdog_instance.sh <id>
-          5400"). Sibling watchdogs 4083758 (49863591) and 4187763 (49865627)
+          5400"). Sibling watchdogs 4083758 (<id>) and 4187763 (<id>)
           were left running and untouched. No pkill by name was ever used.
 Instance lifetime: 50.05 min (21:30:05 start_date -> 22:20:08 destroy).
 

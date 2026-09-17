@@ -24,7 +24,7 @@ Mechanism (from bench_fused018_k64.py, Bench class):
 Consequence: warm/cold is a direct CPU-issue-rate test, and it is the gate below.
 
 SCOPE: this run replaces ONLY the qwen30b rows. The other four shapes
-(qwen235b, dsv4flash, dsv4pro, ds671b) remain the 49832053 record in
+(qwen235b, dsv4flash, dsv4pro, ds671b) remain the <id> record in
 rtx5090fused018_k64_*.jsonl, which were verified byte-identical (md5 unchanged)
 after this leg.
 
@@ -72,7 +72,7 @@ RENTAL #1  (PASSED THE GATE -- all results come from this machine)
 VENUE SELECTION NOTE
 --------------------
 Preferred venue (host <id> machine <id>, the 08-28 main-campaign machine) was
-searched first and returned 0 offers (`machine_id=36376 rentable=true`), same as
+searched first and returned 0 offers (`machine_id <id> rentable=true`), same as
 earlier today. Fell back to the open spec and ranked the verified RTX 5090 pool
 by SINGLE-THREAD CPU strength, with a bonus for gpu_frac (exclusivity), since the
 gate is a CPU-issue-rate test. Filters applied: verified, reliability > 0.98,
@@ -83,8 +83,8 @@ Top of the ranked list at 16:00 (+08):
   score 119.0  offer <id>  Core i9-13900KF  gfrac 1.00  $1.0147/h  Czechia  (backup)
   score  51.2  offer <id>  EPYC 9V74        gfrac 0.25  $0.9201/h  Germany  (the failed host)
   ... the remaining EPYC 96xx/97xx entries all had gpu_frac 0.12-0.20 (8 tenants)
-Two earlier picks (48518578 Ryzen 7 9700X, and 49803433 on a first pass) were
-rented out from under the search within ~1 min; 49803433 re-appeared and was
+Two earlier picks (<id> Ryzen 7 9700X, and <id> on a first pass) were
+rented out from under the search within ~1 min; <id> re-appeared and was
 taken immediately.
 
 SOFTWARE (verified in /opt/moe-compare/env-vllm before any measurement)
@@ -115,7 +115,7 @@ gate numbers, grid row K=48 A=48, from smoke_q30b_time.jsonl:
   GATE RESULT: PASS
 reference points for context (not thresholds):
   healthy  RTX PRO 6000  cold 321.4 us / warm 306.8 us  ratio 0.95
-  FAILED   this leg's 49832053 (EPYC 9V74) cold 976.3 us / warm 1686.3 us ratio 1.73
+  FAILED   this leg's <id> (EPYC 9V74) cold 976.3 us / warm 1686.3 us ratio 1.73
 smoke_q30b* files were deleted on the instance and NOT retrieved, as instructed.
 
 SOAK CALIBRATION (step 3)
@@ -127,7 +127,7 @@ result JSON
   settle_s 5.1 | steady_mhz 2820.0 | peak_mhz 2850.0 | steady_over_peak 0.989
   final_temp_c 69.0 | final_power_w 461.70
 RECOMMEND --soak-seconds 17        <-- used verbatim in step 5
-(the 49832053 leg's probe on the German host gave 18 with steady 2820 MHz;
+(the <id> leg's probe on the German host gave 18 with steady 2820 MHz;
  this host settles to the same 2820 MHz steady clock at a cooler 69 C.)
 
 FULL qwen30b RUN (step 5)
@@ -210,8 +210,8 @@ READING THE TABLE (statement of fact, no pass/fail judgement)
 
 TIMELINE (Asia/Shanghai, 2026-09-04)
 ------------------------------------
-16:00:08  credit before recorded; sibling snapshot taken (49834349 RTX 3090 leg,
-          49835135 RTX PRO 6000 leg) -- neither touched at any point
+16:00:08  credit before recorded; sibling snapshot taken (<id> RTX 3090 leg,
+          <id> RTX PRO 6000 leg) -- neither touched at any point
 16:00:0x  machine <id> searched: 0 offers. Pool ranked by single-thread CPU.
 16:00:53  create instance -> contract <id> (instance start_date, UTC 08:00:53)
 16:01:0x  watchdog_instance.sh <id> 3600 launched, PID 3601501
@@ -219,7 +219,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 16:04:41  loading, "d0588eececf0: Pull complete"
 16:05:34  loading, apt stage
 16:06:26  actual_status RUNNING -- image pull ~5.5 min (vs 21.7 min in Germany)
-16:07:xx  SSH publickey rejected; detach 1090181 then attach with PUBLIC KEY TEXT
+16:07:xx  SSH publickey rejected; detach <key-id> then attach with PUBLIC KEY TEXT
 16:08:14  SSH connected (instance-local 08:08:14 UTC)
 16:08:30  nvidia-smi / power limit / lscpu captured; stack probe PASS
 16:08:5x  both scripts scp'd, md5 verified identical
@@ -234,13 +234,13 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 16:17:xx  scp back of all 6 files; md5 remote == local on all 6
 16:18:04  vastai destroy instance <id> -y -> confirmed gone
 16:18:1x  watchdog killed by exact PID 3601501 after argv re-verification.
-          Sibling watchdogs 3574377 (49834349) and 3592052 (49835135) left alone.
+          Sibling watchdogs 3574377 (<id>) and 3592052 (<id>) left alone.
 16:18:23  credit after recorded
 Instance lifetime: 17.18 min (16:00:53 create -> 16:18:04 destroy).
 
 COST
 ----
-AUTHORITATIVE (vast per-instance invoice lines for 49835561):
+AUTHORITATIVE (vast per-instance invoice lines for <id>):
   GPU      charge   $0.124   (0.197 h * $0.6267/h)  <- billed only while RUNNING
   storage  charge   $0.039   (0.281 h * $0.1385/h)  <- billed for full lifetime
   TOTAL             $0.163
@@ -255,7 +255,7 @@ RAW ACCOUNT CREDIT (NOT attributable to this leg alone)
   credit before   24.935660800477137   (16:00:08 +08)
   credit after    24.692426863477124   (16:18:23 +08)
   delta           0.243233937000013
-  Still contaminated: the RTX 3090 leg (49834349) and RTX PRO 6000 leg (49835135)
+  Still contaminated: the RTX 3090 leg (<id>) and RTX PRO 6000 leg (<id>)
   were billing the same account throughout. Use the $0.163 invoice figure.
 
 OUTPUTS RETRIEVED (md5 identical remote vs local)
@@ -281,9 +281,9 @@ NOTES
   1x torch profiler UserWarning, 1x FutureWarning on self_cuda_time_total.
 * REPRODUCIBLE CLI QUIRK (2nd occurrence today): the first jump-host SSH is
   rejected with "Permission denied (publickey)", and `vastai attach ssh <ID>
-  1090181` FAILS because this CLI build wants the PUBLIC KEY TEXT, not the key id.
+  <key-id>` FAILS because this CLI build wants the PUBLIC KEY TEXT, not the key id.
   Working recovery:
-      vastai detach ssh <ID> 1090181
+      vastai detach ssh <ID> <key-id>
       vastai attach ssh <ID> "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
   then retry SSH (connects on the 2nd-3rd attempt).
 * The registry token was composed inside a python subprocess and never written to

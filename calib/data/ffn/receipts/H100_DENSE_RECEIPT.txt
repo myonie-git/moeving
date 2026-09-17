@@ -24,8 +24,8 @@ Outcome       : ALL SIX STEPS COMPLETED. Smoke gate PASS on both cells. Dense
 
 TIMEZONE
 --------------------------------------------------------------------------------
-All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock). The
-instance ran UTC (its `date -u` read 08:16:08 while cbicr-21 read 16:16:08 +08),
+All wall-clock times are Asia/Shanghai (UTC+08:00, the <host> clock). The
+instance ran UTC (its `date -u` read 08:16:08 while <host> read 16:16:08 +08),
 so instance-side stamps are marked UTC where quoted. Calendar date 2026-09-06 in
 both zones.
 
@@ -33,9 +33,9 @@ both zones.
 VENUE SELECTION  (sweep 2026-09-06 16:06 +08 / 08:06 UTC)
 ================================================================================
 `vastai show instances --raw` immediately before renting returned exactly ONE
-instance, 50024001 (RTX 3090, host <id>) -- a sibling leg. It was READ-ONLY to
+instance, <id> (RTX 3090, host <id>) -- a sibling leg. It was READ-ONLY to
 this agent, was never touched, and was still running at teardown, alongside two
-further sibling instances (50042880, 50043698) that appeared during the session.
+further sibling instances (<id>, <id>) that appeared during the session.
 Their watchdogs were never signalled.
 
 Board of rentable, VERIFIED, 1-GPU, gpu_ram >= 79 GB offers: 64 matched, 16 were
@@ -45,24 +45,24 @@ num_gpus=1 disk_space>=100 dph_total<=3.0 verified=true rentable=true gpu_ram>=7
 -- was run as a cross-check and returned exactly 2 rows (29019357 and 28160510).
 
   offer     host    machine  gpu_name   $/h     rel     frac   cuda  disk    down Mb/s  geo
-  40291942  456754  59380    H100 SXM   1.735   0.9988  0.250  12.2  76      606.6     Washington, US    [disk 76 GB < 100 -> INELIGIBLE]
-  40179477  456754  59378    H100 SXM   1.735   0.9984  0.250  12.4  56      594.1     Washington, US    [disk 56 GB < 100 -> INELIGIBLE]
-  45677438  625772  145220   H100 NVL   2.335   0.9946  1.000  13.2  578     45350.5   Washington, US    [NVL, not SXM]
-  43751091  446606  58970    H100 NVL   2.361   0.9987  0.333  12.8  523     888.6     South Korea, KR   [NVL, not SXM]
-  48591365  642088  148525   H100 PCIE  2.534   0.9855  1.000  13.0  41      4934.3    , US              [PCIe, not SXM; disk 41 GB]
+  <id>  <host>  <machine>    H100 SXM   1.735   0.9988  0.250  12.2  76      606.6     Washington, US    [disk 76 GB < 100 -> INELIGIBLE]
+  <id>  <host>  <machine>    H100 SXM   1.735   0.9984  0.250  12.4  56      594.1     Washington, US    [disk 56 GB < 100 -> INELIGIBLE]
+  <id>  <host>  <machine>   H100 NVL   2.335   0.9946  1.000  13.2  578     45350.5   Washington, US    [NVL, not SXM]
+  <id>  <host>  <machine>    H100 NVL   2.361   0.9987  0.333  12.8  523     888.6     South Korea, KR   [NVL, not SXM]
+  <id>  <host>  <machine>   H100 PCIE  2.534   0.9855  1.000  13.0  41      4934.3    , US              [PCIe, not SXM; disk 41 GB]
   28160510  21357   25317    H100 SXM   2.668   0.9984  0.125  12.6  1409    7819.9    The Netherlands   <== CHOSEN
   24548924  170701  29527    H100 NVL   2.669   0.9944  0.125  13.2  2875    886.4     Bulgaria, BG      [NVL, not SXM]
-  50040649  541626  114854   H100 NVL   2.695   0.9603  1.000  13.0  310     4279.3    United Kingdom    [NVL, not SXM; rel 0.96]
-  47983430  372484  55971    H100 NVL   2.774   0.9988  0.500  12.8  1966    8270.5    California, US    [NVL, not SXM]
-  50042256  544444  117942   H100 NVL   2.815   0.9338  1.000  13.0  303     9013.3    Germany, DE       [NVL, not SXM; rel 0.93]
+  <id>  <host>  <machine>   H100 NVL   2.695   0.9603  1.000  13.0  310     4279.3    United Kingdom    [NVL, not SXM; rel 0.96]
+  <id>  <host>  <machine>    H100 NVL   2.774   0.9988  0.500  12.8  1966    8270.5    California, US    [NVL, not SXM]
+  <id>  <host>  <machine>   H100 NVL   2.815   0.9338  1.000  13.0  303     9013.3    Germany, DE       [NVL, not SXM; rel 0.93]
   31183491  214845  34985    H100 NVL   2.911   0.9961  0.125  13.0  609     8713.7    Czechia, CZ       [BLACKLISTED host <id>; also NVL]
-  49516575  3497    147981   H100 PCIE  2.934   0.9476  0.250  13.3  512     3050.8    Czechia, CZ       [PCIe, not SXM]
-  48991227  598051  149035   H100 PCIE  3.068   0.9856  0.125  13.0  365     8476.1    UAE               [PCIe; over the $3/h cap]
-  48203980  598051  148115   H100 PCIE  3.074   0.9805  0.125  13.0  294     9082.4    UAE               [PCIe; over the $3/h cap]
-  45065176  332010  144224   H100 SXM   3.137   0.9969  0.125  13.0  295     512.8     Taiwan, TW        [over the $3/h cap]
-  49793525  214845  149805   H100 SXM   3.138   0.9351  0.125  13.3  1588    7842.8    Czechia, CZ       [BLACKLISTED host <id>; also over cap]
+  <id>  3497    147981   H100 PCIE  2.934   0.9476  0.250  13.3  512     3050.8    Czechia, CZ       [PCIe, not SXM]
+  <id>  <host>  <machine>   H100 PCIE  3.068   0.9856  0.125  13.0  365     8476.1    UAE               [PCIe; over the $3/h cap]
+  <id>  <host>  <machine>   H100 PCIE  3.074   0.9805  0.125  13.0  294     9082.4    UAE               [PCIe; over the $3/h cap]
+  <id>  <host>  <machine>   H100 SXM   3.137   0.9969  0.125  13.0  295     512.8     Taiwan, TW        [over the $3/h cap]
+  <id>  <host>  <machine>   H100 SXM   3.138   0.9351  0.125  13.3  1588    7842.8    Czechia, CZ       [BLACKLISTED host <id>; also over cap]
 
-Blacklist check: host <id> DID appear (offers 31183491 and 49793525) and was
+Blacklist check: host <id> DID appear (offers 31183491 and <id>) and was
 excluded by rule, not by price. Hosts 125728 and 580011 did not appear on the
 verified/rentable board; 125728 surfaced only in the tighter cross-check query
 (offer <id>, H100 SXM, $2.202/h, Czechia) and was likewise excluded by rule.
@@ -75,7 +75,7 @@ Preference chain from the brief:
      verified or not, rentable or not, returned 0 rows for host <id>. Gone.
   2. host <id> -- present with THREE H100 SXM offers, all above the cap:
         36346574  H100 SXM  $4.420/h  gpu_frac 0.500  cuda 13.0  disk 1631 GB
-        46368147  H100 SXM  $5.315/h  gpu_frac 0.125  cuda 13.0  disk 2281 GB
+        <id>  H100 SXM  $5.315/h  gpu_frac 0.125  cuda 13.0  disk 2281 GB
         36346704  H100 SXM  $6.308/h  gpu_frac 0.125  cuda 13.0  disk 2030 GB
      The cheapest, $4.420/h, is 47% over the hard $3.00/h cap. Unusable without
      breaching a hard rule.
@@ -155,7 +155,7 @@ before any work was done:
   DIRECT : root@<ip> port 23604   -> 2ad4fd77a6b2 / GPU-db4b57a3-...682c4   <== USED for all work
   JUMP   : root@<ip>  port 12422   -> 2ad4fd77a6b2 / GPU-db4b57a3-...682c4   (verified, not used)
 The DIRECT route was used for every subsequent command, per the brief's
-preference. Key ~/.ssh/vast.ai (ed25519, vast key id 1090181), already attached;
+preference. Key ~/.ssh/vast.ai (ed25519, vast key id <key-id>), already attached;
 `vastai attach ssh` was never needed and no key text fallback was required.
 Options: -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
          -o BatchMode=yes -o ConnectTimeout=25 -o LogLevel=ERROR
@@ -381,7 +381,7 @@ selector, tiles = the kernel's tile count, clk = clock_khz of that cell.
 TIMELINE (Asia/Shanghai +08; instance-side UTC in parentheses), 2026-09-06
 ================================================================================
   16:05     local md5 of both scripts computed -- both match the brief
-  16:06     `vastai show instances --raw` -> 1 sibling instance (50024001, RTX
+  16:06     `vastai show instances --raw` -> 1 sibling instance (<id>, RTX
             3090); account credit $10.944720
   16:06     market sweep; 64 verified 1-GPU >=79 GB offers, 16 H100-class;
             cross-check query on gpu_name="H100 SXM" returned 2 rows
@@ -415,7 +415,7 @@ TIMELINE (Asia/Shanghai +08; instance-side UTC in parentheses), 2026-09-06
   16:35:08  account credit read $7.922455 (pre-destroy, contaminated -- see COST)
   16:35:23  `vastai destroy instance <id> -y` -> "destroying instance <id>."
   16:35:35  confirmed GONE from `vastai show instances`
-            (remaining: 50024001, 50042880, 50043698 -- all sibling legs)
+            (remaining: <id>, <id>, <id> -- all sibling legs)
   16:35:4x  watchdog PID 3103928 killed by EXACT PID after argv re-verification
   16:35:50  account credit read $7.858224 (post-destroy)
   Total rental wall time: 16:07:03 -> 16:35:23 = 28 min 20 s.
@@ -440,8 +440,8 @@ it is NOT used to attribute this leg's spend):
   Account credit readings, given only for the record and explicitly NOT used for
   attribution: $10.944720 at 16:06 +08 (before create), $7.922455 at 16:35:08
   (just before destroy), $7.858224 at 16:35:50 (after destroy). The $3.09 account
-  delta spans three concurrent sibling legs (50024001 RTX 3090 and the later
-  50042880 and 50043698), all of which were still running at teardown and none of
+  delta spans three concurrent sibling legs (<id> RTX 3090 and the later
+  <id> and <id>), all of which were still running at teardown and none of
   which was ever touched by this agent.
 
 ================================================================================
@@ -470,19 +470,19 @@ exists. No pre-existing local file was read-modified or overwritten by this leg.
 TEARDOWN
 ================================================================================
   16:35:23  vastai destroy instance <id> -y  -> "destroying instance <id>."
-  16:35:35  `vastai show instances --raw` returns ids [50024001, 50042880,
-            50043698] -- 50042422 ABSENT. Confirmed gone.
+  16:35:35  `vastai show instances --raw` returns ids [<id>, <id>,
+            <id>] -- <id> ABSENT. Confirmed gone.
   16:35:4x  Watchdog killed by EXACT PID after argv verification:
               `ps -p 3103928 -o args=` -> "bash ./watchdog_instance.sh <id> 5400"
               the string "watchdog_instance.sh <id>" was required to match
               before the kill; `kill 3103928` only.
             NO pkill-by-name and no pattern kill was used at any point.
-            After the kill, no watchdog for 50042422 exists; the sibling
-            watchdogs (PID 3111899 -> 50042880, PID 3130829 -> 50043698) were
+            After the kill, no watchdog for <id> exists; the sibling
+            watchdogs (PID 3111899 -> <id>, PID 3130829 -> <id>) were
             verified STILL ALIVE and untouched.
-  watchdog.log contains ZERO entries for 50042422 -- the timer never fired
+  watchdog.log contains ZERO entries for <id> -- the timer never fired
   (28 min 20 s of a 90 min budget used).
-  Sibling instances <id>, 50042880 and 50043698 were never connected to,
+  Sibling instances <id>, <id> and <id> were never connected to,
   never signalled and never destroyed.
 
 ================================================================================

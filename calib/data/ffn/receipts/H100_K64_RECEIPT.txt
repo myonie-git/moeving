@@ -16,7 +16,7 @@ Knobs         : DEFAULTS ONLY. Command line was exactly
 
 TIMEZONE NOTE
 -------------
-Wall-clock times below are given as LOCAL (Asia/Shanghai, UTC+8, the cbicr-21
+Wall-clock times below are given as LOCAL (Asia/Shanghai, UTC+8, the <host>
 clock) with the UTC equivalent in parentheses. The instance's own clock ran UTC
 (nvidia-smi banner read "Fri Sep  4 05:36:14 2026"), consistent with UTC+8.
 Calendar date 2026-09-04 in both zones.
@@ -26,24 +26,24 @@ VENUE SELECTION (2026-09-04 13:29 +08 / 05:29 UTC)
 `vastai show instances --raw` before touching anything: [] -- ZERO pre-existing
 instances. Nothing of anyone else's was running at selection time. (An A100
 sibling leg, instance <id> / host <id> / Czechia, appeared ~13:31 +08 and
-was NEVER touched; my watchdog was ID-scoped to 49825425 only.)
+was NEVER touched; my watchdog was ID-scoped to <id> only.)
 
 Board of rentable 1-GPU H100s with gpu_ram>=79 GB at selection time (13 offers,
 client-side filtered on the gpu_name STRING containing "H100" -- the documented
 `gpu_name=H100_SXM` quoting trap was avoided entirely):
 
   offer      host    machine  gpu_name    $/h     rel     verif     disk   cuda  down Mb/s  egress $/GB  geo
-  40179473   456754  59378    H100 SXM    1.735   0.9982  verified    59   12.4     615.6   0.0026     Washington, US   [disk 59 GB < 100 required; cuda_max_good 12.4 < 12.8 -> INELIGIBLE]
-  47931040   635709  146377   H100 NVL    2.535   0.9895  verified   313   13.2     164.0   0.0026     Netherlands, NL  [NVL not SXM]
-  48184678   415248  148032   H100 SXM    2.537   0.9889  verified   385   13.0     331.1   0.0026     Japan, JP
-  48666234   584587  145098   H100 NVL    2.803   0.9466  verified  2209   13.2    7826.7   0.0104     Romania, RO      [rel < 0.97]
-  49825321   534865  108616   H100 NVL    2.895   0.9912  verified   427   13.0    9128.8   0.0000     Virginia, US     [NVL not SXM]
-  49516575   3497    147981   H100 PCIE   2.934   0.7836  verified   620   13.3    2674.2   0.0117     Czechia, CZ      [rel 0.78]
-  41555531   214845  140932   H100 SXM    2.951   0.9047  verified  1074   13.2    8721.8   0.0391     Czechia, CZ      [BLACKLISTED host <id> sticky DVFS; rel 0.90]
-  49751344   598051  148477   H100 PCIE   3.068   0.9852  verified   440   13.2    8886.1   0.0026     UAE              [PCIe not SXM]
-  48204013   598051  148116   H100 PCIE   3.073   0.9920  verified   286   13.0    7855.1   0.0026     UAE              [PCIe not SXM]
-  49467275   332010  142073   H100 SXM    3.137   0.9759  verified   350   13.0     544.7   0.0130     Taiwan, TW
-  48704103   214845  148671   H100 SXM    3.177   0.9832  verified  1383   13.3    8834.9   0.0378     Czechia, CZ      [BLACKLISTED host <id>]
+  <id>   <host>  <machine>    H100 SXM    1.735   0.9982  verified    59   12.4     615.6   0.0026     Washington, US   [disk 59 GB < 100 required; cuda_max_good 12.4 < 12.8 -> INELIGIBLE]
+  <id>   <host>  <machine>   H100 NVL    2.535   0.9895  verified   313   13.2     164.0   0.0026     Netherlands, NL  [NVL not SXM]
+  <id>   <host>  <machine>   H100 SXM    2.537   0.9889  verified   385   13.0     331.1   0.0026     Japan, JP
+  <id>   <host>  <machine>   H100 NVL    2.803   0.9466  verified  2209   13.2    7826.7   0.0104     Romania, RO      [rel < 0.97]
+  <id>   <host>  <machine>   H100 NVL    2.895   0.9912  verified   427   13.0    9128.8   0.0000     Virginia, US     [NVL not SXM]
+  <id>   3497    147981   H100 PCIE   2.934   0.7836  verified   620   13.3    2674.2   0.0117     Czechia, CZ      [rel 0.78]
+  <id>   <host>  <machine>   H100 SXM    2.951   0.9047  verified  1074   13.2    8721.8   0.0391     Czechia, CZ      [BLACKLISTED host <id> sticky DVFS; rel 0.90]
+  <id>   <host>  <machine>   H100 PCIE   3.068   0.9852  verified   440   13.2    8886.1   0.0026     UAE              [PCIe not SXM]
+  <id>   <host>  <machine>   H100 PCIE   3.073   0.9920  verified   286   13.0    7855.1   0.0026     UAE              [PCIe not SXM]
+  <id>   <host>  <machine>   H100 SXM    3.137   0.9759  verified   350   13.0     544.7   0.0130     Taiwan, TW
+  <id>   <host>  <machine>   H100 SXM    3.177   0.9832  verified  1383   13.3    8834.9   0.0378     Czechia, CZ      [BLACKLISTED host <id>]
   36346574   260094  100511   H100 SXM    4.260   0.9987  verified  1686   13.0   13846.2   0.0000     , US             <== CHOSEN
   36346709   260094  57753    H100 SXM    5.975   0.9975  verified  2037   13.0   13667.0   0.0000     , US             [same known-good host, 40% dearer]
 
@@ -117,22 +117,22 @@ META line: {"device": "NVIDIA H100 80GB HBM3", "sm": 132, "torch": "2.10.0+cu128
 SSH ROUTE
 ---------
 Route used     : JUMP HOST  root@<ip> port 25424
-Key            : ~/.ssh/vast.ai  (ed25519, vast key id 1090181,
+Key            : ~/.ssh/vast.ai  (ed25519, vast key id <key-id>,
                  SHA256:pKe0dQgXmnmv5aohCiLsrM3J3g9mGNRzX4JNXCvmaEA)
 Options        : -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
                  -o BatchMode=yes -o ConnectTimeout=25
 Fallbacks used : ONE key-rejection cycle was needed.
                  * First jump-host attempt: "Permission denied (publickey)".
-                 * `vastai detach ssh 49825425 1090181` -> success.
-                 * `vastai attach ssh 49825425 1090181` -> REJECTED by this CLI
+                 * `vastai detach ssh <id> <key-id>` -> success.
+                 * `vastai attach ssh <id> <key-id>` -> REJECTED by this CLI
                    build with the message "And welp, that just don't look
                    right." This build's `attach ssh` takes the KEY TEXT, not the
                    key id (usage: `vastai attach ssh instance_id ssh_key`).
-                 * `vastai attach ssh 49825425 "$(cat ~/.ssh/vast.ai.pub)"`
+                 * `vastai attach ssh <id> "$(cat ~/.ssh/vast.ai.pub)"`
                    -> {'success': True, 'msg': 'SSH key added to instance.'}
                  * Jump route then worked on the first retry.
                  DIRECT route was tried and FAILED: <ip>:<port>
-                 "Connection timed out" from cbicr-21. The clash ProxyCommand
+                 "Connection timed out" from <host>. The clash ProxyCommand
                  fallback was never needed. `reboot -y` was never attempted.
                  The vast API was reachable directly; proxy_on was never needed.
 
@@ -159,7 +159,7 @@ TIMELINE (local +08 / UTC in parens), 2026-09-04
 13:39:24 (05:39)  credit read, then `vastai destroy instance <id> -y`
 13:39:3x (05:39)  instance confirmed GONE from `show instances`
 13:39:3x (05:39)  watchdog PID 3383974 killed by exact PID (never fired;
-                  watchdog.log has no entry for 49825425). No pkill-by-name
+                  watchdog.log has no entry for <id>). No pkill-by-name
                   was used. The sibling A100 leg's watchdog (PID 3384363,
                   instance <id>) was left untouched.
 

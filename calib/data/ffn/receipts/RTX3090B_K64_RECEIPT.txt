@@ -11,7 +11,7 @@ instance-side log stamps and the stamps here are on the same clock.
 --------------------------------------------------------------------------------
 Preferred venue (2026-08-27 main campaign): host <id> / machine <id>, Thailand.
   Searched 'host_id=87657 gpu_name=RTX_3090 rentable=true' --raw and
-  'machine_id=26910' five times, 07:07:32Z / 07:08:31Z / 07:09:30Z / 07:10:29Z /
+  'machine_id <id>' five times, 07:07:32Z / 07:08:31Z / 07:09:30Z / 07:10:29Z /
   07:11:28Z -- ALL TEN QUERIES RETURNED [].
   Host <id> still exists but now lists only RTX 5060 Ti (x2) and RTX 4090;
   machine <id> returns zero offers at all. The 3090 appears retired from that
@@ -37,7 +37,7 @@ desktop CPU (i5-11600K here vs i5-11400 there, same Rocket Lake generation).
 --------------------------------------------------------------------------------
 Provider                 vast.ai
 Offer / ask ID           37949793
-Instance / contract ID   49832305
+Instance / contract ID   <id>
 Host ID                  <id>
 Machine ID               <id>
 Geolocation              Nevada, US
@@ -60,9 +60,9 @@ Registry login           composed inside a python subprocess; the token was neve
                          written to argv-visible logs, stdout, or any file, and the
                          create-call output was scrubbed before printing.
 
-Pre-existing instances at start (NEVER TOUCHED): 49831071 (H100 SXM, Japan).
-Sibling legs that appeared during this run (NEVER TOUCHED): 49832038 (RTX PRO
-6000 WS, Bulgaria), 49832053 (RTX 5090, Germany).
+Pre-existing instances at start (NEVER TOUCHED): <id> (H100 SXM, Japan).
+Sibling legs that appeared during this run (NEVER TOUCHED): <id> (RTX PRO
+6000 WS, Bulgaria), <id> (RTX 5090, Germany).
 Instances rented by this leg: exactly ONE. No rotation was needed.
 
 --------------------------------------------------------------------------------
@@ -229,8 +229,8 @@ credit before   26.23367614047703   (2026-09-04 07:12:44Z)
 credit after    25.34061631047706   (2026-09-04 07:36:05Z)
 raw delta       0.89305982999997
 
-  !! The raw delta is NOT this leg's cost. Three sibling legs (49831071 H100 SXM
-     @ $2.474/h, 49832038 RTX PRO 6000 WS, 49832053 RTX 5090) were billing
+  !! The raw delta is NOT this leg's cost. Three sibling legs (<id> H100 SXM
+     @ $2.474/h, <id> RTX PRO 6000 WS, <id> RTX 5090) were billing
      concurrently on the same account throughout the 23 min window. The H100
      alone accounts for ~$0.95 over that span.
 

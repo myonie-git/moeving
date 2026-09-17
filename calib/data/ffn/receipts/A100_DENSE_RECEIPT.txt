@@ -61,10 +61,10 @@ Preference #2  host <id> / machine <id> (Czechia, the K64 venue)
 
   Full eligible A100-SXM4-80GB market at 16:09:35 (verified, num_gpus=1,
   gpu_ram 81920, disk >= 100 GB, dph_total <= $1.5):
-    off 7041905   mach 11611  host <id>   $0.9493  Czechia  driver 525.125.06  disk_bw  105
-    off 49067611  mach 146917 host <id>  $0.9576  Texas    driver 580.173.02  disk_bw 2168
-    off 21050980  mach 37857  host <id>  $1.0551  Sweden   driver 535.230.02  disk_bw 6708
-    off 34475479  mach 43919  host <id>  $1.1883  Czechia  -- BLACKLISTED host, excluded
+    off 7041905   mach <id>  host <id>   $0.9493  Czechia  driver 525.125.06  disk_bw  105
+    off <id>  mach <id> host <id>  $0.9576  Texas    driver 580.173.02  disk_bw 2168
+    off 21050980  mach <id>  host <id>  $1.0551  Sweden   driver 535.230.02  disk_bw 6708
+    off 34475479  mach <id>  host <id>  $1.1883  Czechia  -- BLACKLISTED host, excluded
   Machine <id> (Texas) was passed over deliberately: it is the same machine the
   A100_TK6_RECEIPT rented as its RENTAL 1 and REJECTED two days earlier for a
   foreign process holding 1034 MiB on our own GPU uuid at 7-37% sustained
@@ -324,7 +324,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06; instance-local stamps are UTC = local - 8h)
 16:05:xx  local md5 check of both scripts -- both matched the brief's values
           (9df213aa... / 1cd034b2...)
 16:06:xx  vastai show instances -> 1 instance on the account, the RTX 3090 sibling
-          leg (50024001). None of mine. Listing was read-only.
+          leg (<id>). None of mine. Listing was read-only.
 16:07:xx  credit sampled: 10.944720252376737
 16:08-16:09  market survey. Discovered the vast CLI search-key trap recorded above
           (gpu_name=A100_SXM4, gpu_ram in GB) -- the naive queries returned 0 offers.
@@ -341,7 +341,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06; instance-local stamps are UTC = local - 8h)
           located BY ARGV ("bash ./watchdog_instance.sh <id> 5400"), not by
           launcher+2. Max exposure 5400 s x $1.0885185/h = $1.63; deadline 17:42:44.
           Four sibling watchdogs were visible in the same ps output
-          (50042409 / 50042422 / 50042448 / 50042588) and were left alone.
+          (<id> / <id> / <id> / <id>) and were left alone.
 16:15:29-16:16:33  loading; status_msg advancing through the image pull
           ("234e9bdf2513: Pull complete", then "#5 DONE 1.9s")
 16:16:56  actual_status running -- 4.2 min from create, far inside the 25 min
@@ -379,7 +379,7 @@ TIMELINE (Asia/Shanghai, 2026-09-06; instance-local stamps are UTC = local - 8h)
 16:39:40  credit sampled 32.545854872376594 (the account was topped up mid-leg,
           so the credit delta is meaningless here -- see COST)
 16:39:40  vastai destroy instance <id> -y
-16:39:4x  confirmed gone: show instances returned [50024001, 50043698], both siblings
+16:39:4x  confirmed gone: show instances returned [<id>, <id>], both siblings
 16:39:5x  watchdog 3111899 killed by exact PID after re-reading its argv;
           sibling watchdog 3130829 (instance <id>) listed and left untouched
 Instance lifetime: 16:12:36 create -> 16:39:40 destroy = 1624 s (27.06 min).
@@ -421,7 +421,7 @@ TEARDOWN
 instance <id>   destroyed 16:39:40, confirmed absent from vastai show instances
 watchdog 3111899    killed by exact PID after argv verification
 No pkill and no name-based matching was used. The sibling legs' instances
-(50024001, 50043698) and the sibling watchdog (3130829) were never signalled;
+(<id>, <id>) and the sibling watchdog (3130829) were never signalled;
 `vastai show instances --raw` was read-only throughout.
 
 ANOMALIES / INCIDENTS

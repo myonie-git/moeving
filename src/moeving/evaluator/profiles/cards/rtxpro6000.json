@@ -17,15 +17,15 @@
         "receipts": [
           {
             "file": "RTXPRO6000B_DENSE_RECEIPT.txt",
-            "sha256": "a6f57896400bceb676b26df510edb84b8e9d2b7c914de93bbb5b5580ce589890"
+            "sha256": "16d46295b86a97f263a98f9829800709c90a0f0527a91ecd9e3158eb2ed4a46f"
           },
           {
             "file": "RTXPRO6000B_RECEIPT.txt",
-            "sha256": "574dec7be2729b9fa8d4af219ffc0dd84b4665384118359eedd0f9de65a47042"
+            "sha256": "cc7676d42b42697e040b0180f204587bc513b778eb4af323ba58f7ad23e4168c"
           },
           {
             "file": "RTXPRO6000B_TK6_RECEIPT.txt",
-            "sha256": "294b3611da587da013863d9eb290af783efce471db491e6d450cef14acc7359e"
+            "sha256": "a49bd8ee7e9d12784856a11f594a94781f4ef5a76632449a5522cae0dd987a26"
           }
         ],
         "selector_files": [
@@ -5864,9 +5864,9 @@
   "schema_version": "fused018_wave_rank_profile_v1",
   "source": {
     "files_sha256": {
-      "RTXPRO6000B_DENSE_RECEIPT.txt": "a6f57896400bceb676b26df510edb84b8e9d2b7c914de93bbb5b5580ce589890",
-      "RTXPRO6000B_RECEIPT.txt": "574dec7be2729b9fa8d4af219ffc0dd84b4665384118359eedd0f9de65a47042",
-      "RTXPRO6000B_TK6_RECEIPT.txt": "294b3611da587da013863d9eb290af783efce471db491e6d450cef14acc7359e",
+      "RTXPRO6000B_DENSE_RECEIPT.txt": "16d46295b86a97f263a98f9829800709c90a0f0527a91ecd9e3158eb2ed4a46f",
+      "RTXPRO6000B_RECEIPT.txt": "cc7676d42b42697e040b0180f204587bc513b778eb4af323ba58f7ad23e4168c",
+      "RTXPRO6000B_TK6_RECEIPT.txt": "a49bd8ee7e9d12784856a11f594a94781f4ef5a76632449a5522cae0dd987a26",
       "rtxpro6000bfused018_cfg.jsonl": "b357044b7c0534fff5c1ee1da02e7798cde4ee949fd75492b0f8a5a4fc605ffb",
       "rtxpro6000bfused018_k64_cfg.jsonl": "8d121597208b18fc69fcc2291a06898f34909df794ee24487ae0f6d96c03cdb8",
       "rtxpro6000bfused018_pool.json": "6c72d2e4585d3374483652c4edbfc668de7e03e731c07f5ef406135d0010ce80",

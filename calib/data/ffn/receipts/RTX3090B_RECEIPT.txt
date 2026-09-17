@@ -19,12 +19,12 @@ has its own baseline.
 1. VENUE -- PREFERRED HOST OBTAINED (first try, no rotation)
 --------------------------------------------------------------------------------
 Target was the exact venue of today's K64 run: host <id> / machine <id>.
-Search 'machine_id=55917 rentable=true' --raw returned it rentable on the FIRST
+Search 'machine_id <id> rentable=true' --raw returned it rentable on the FIRST
 query at 07:41Z -- no polling loop was needed, no fallback selection was used.
 
 Provider                 vast.ai
 Offer / ask ID           37949793
-Instance / contract ID   49834349
+Instance / contract ID   <id>
 Host ID                  <id>          <-- SAME as today's K64 run
 Machine ID               <id>          <-- SAME as today's K64 run
 Geolocation              Nevada, US
@@ -52,8 +52,8 @@ Registry login           composed inside a python subprocess and scrubbed from t
                          in argv-visible logs, stdout, or any file on disk.
 
 Instances rented by this leg: exactly ONE. No rotation was needed.
-Pre-existing instance at start (NEVER TOUCHED): 49832053 (RTX 5090, Germany).
-Sibling legs seen during the run (NEVER TOUCHED): 49835135 / 49837432
+Pre-existing instance at start (NEVER TOUCHED): <id> (RTX 5090, Germany).
+Sibling legs seen during the run (NEVER TOUCHED): <id> / <id>
 (RTX PRO 6000 WS). Their watchdogs were left running.
 
 --------------------------------------------------------------------------------
@@ -257,8 +257,8 @@ credit before   25.10448561047707   (07:42:18Z)
 credit after    24.6289615264771    (08:25:14Z)
 raw delta       0.4755240839999xx
 
-  !! The raw delta is NOT this leg's cost. Sibling legs (RTX 5090 49832053, then
-     RTX PRO 6000 WS 49835135 / 49837432) were billing concurrently on the same
+  !! The raw delta is NOT this leg's cost. Sibling legs (RTX 5090 <id>, then
+     RTX PRO 6000 WS <id> / <id>) were billing concurrently on the same
      account across this window.
 
 metered estimate for THIS leg:

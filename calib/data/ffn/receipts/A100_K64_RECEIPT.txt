@@ -111,7 +111,7 @@ beforehand and the directory went from 128 to 132 files (+4, nothing overwritten
 
 NOTES
 -----
-* Another instance (49825425, H100 SXM, host <id>) was present on the account
+* Another instance (<id>, H100 SXM, host <id>) was present on the account
   during this run. It was created by someone else after my start snapshot and
   was never touched.
 * One benign vLLM warning repeats in the log (not a CELLERR):

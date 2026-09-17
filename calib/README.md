@@ -9,7 +9,7 @@ ffn/
   results/          six cards x {main, ratio, k64, tk6, tk6ratio, tk6k64, dense, floor} JSONL
                     (time = timed cells, cfg = selector bands, kern = profiler splits),
                     <tag>fused018_pool.json = curated pool rules of that campaign
-  receipts/         rental / run receipts of every campaign (addresses and rental ids scrubbed)
+  receipts/         rental / run receipts of every campaign (addresses, hostnames, rental, offer and key ids scrubbed)
   wave_fit_pinned.json   the wave fits the paper used (six cards; see note below)
   scope.json        reviewed k_max decisions per card (K <= 64 or K <= 32 with the reason)
   shapes.json       the seven expert geometries measured

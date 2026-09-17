@@ -38,8 +38,8 @@ Outcome       : ALL EIGHT STEPS COMPLETED. Compatibility smoke PASSED -- the
 
 TIMEZONE
 --------------------------------------------------------------------------------
-All wall-clock times are Asia/Shanghai (UTC+08:00, the cbicr-21 clock). The
-instance ran UTC (its `date -u` read 12:58:26 while cbicr-21 read 20:58:26 +08),
+All wall-clock times are Asia/Shanghai (UTC+08:00, the <host> clock). The
+instance ran UTC (its `date -u` read 12:58:26 while <host> read 20:58:26 +08),
 so instance-side stamps are marked UTC where quoted. Calendar date 2026-09-06 in
 both zones.
 
@@ -68,9 +68,9 @@ orchestrator gates the science.
 VENUE SELECTION  (sweep 2026-09-06 20:49-20:50 +08 / 12:49-12:50 UTC)
 ================================================================================
 `vastai show instances --raw` immediately before renting returned exactly ONE
-instance, 50024001 (RTX 3090, host <id>) -- a sibling leg, READ-ONLY to this
+instance, <id> (RTX 3090, host <id>) -- a sibling leg, READ-ONLY to this
 agent, never touched, still running at teardown. Two further sibling instances
-(50060490, 50061281) appeared during the session; likewise never touched. Their
+(<id>, <id>) appeared during the session; likewise never touched. Their
 watchdogs were never signalled.
 
 The B200 market is thin, and the brief said so (2 offers seen). Two independent
@@ -83,15 +83,15 @@ sweeps were run:
 COMPLETE BOARD OF SINGLE-GPU B200 OFFERS (all 5; all verified, all gpu_frac 0.125):
 
   offer     host    machine  gpu     $/h     rel     frac   cuda  disk   down Mb/s  geo             ruling
-  49612014  635532  148582   B200    5.632   0.9870  0.125  13.2  1438   19218.7   Virginia, US    <== CHOSEN (cheapest eligible)
-  50002675  447869  137776   B200    7.507   0.9675  0.125  13.2  2681   22723.2   , US            rel 0.9675 <= 0.97 -> INELIGIBLE
-  49801752  401572  142255   B200    7.507   0.9802  0.125  13.2    29   53596.1   Ohio, US        disk 29 GB < 100 -> INELIGIBLE
-  46064172  317686  113249   B200    7.751   0.9627  0.125  13.0   261     657.9   , US            rel 0.9627 <= 0.97 -> INELIGIBLE
-  49410052  411709   56359   B200    9.994   0.9987  0.125  13.2   320    6942.1   Maryland, US    eligible, but 1.77x the price
+  <id>  <host>  <machine>   B200    5.632   0.9870  0.125  13.2  1438   19218.7   Virginia, US    <== CHOSEN (cheapest eligible)
+  <id>  <host>  <machine>   B200    7.507   0.9675  0.125  13.2  2681   22723.2   , US            rel 0.9675 <= 0.97 -> INELIGIBLE
+  <id>  <host>  <machine>   B200    7.507   0.9802  0.125  13.2    29   53596.1   Ohio, US        disk 29 GB < 100 -> INELIGIBLE
+  <id>  <host>  <machine>   B200    7.751   0.9627  0.125  13.0   261     657.9   , US            rel 0.9627 <= 0.97 -> INELIGIBLE
+  <id>  <host>   <machine>   B200    9.994   0.9987  0.125  13.2   320    6942.1   Maryland, US    eligible, but 1.77x the price
 
 Selection rule from the brief, applied literally: "take the cheapest verified
 offer with disk >= 100 GB and reliability > 0.97". Two offers satisfied every
-hard constraint -- 49612014 at $5.632/h and 49410052 at $9.994/h. The cheaper one
+hard constraint -- <id> at $5.632/h and <id> at $9.994/h. The cheaper one
 was taken. Note that the brief's scouting had seen $5.63 and $9.99, and those are
 exactly the two eligible prices: the board had not moved.
 
@@ -104,7 +104,7 @@ NOTE ON EXCLUSIVITY -- stated explicitly, not glossed over:
 NO single-GPU B200 offer with gpu_frac 1.0 exists at any price. Every one of the
 5 is gpu_frac 0.125, i.e. 1 GPU held of an 8-GPU machine, so up to 7 co-tenants.
 The only gpu_frac 1.0 B200 offers are whole 8-GPU machines at $43.001/h (offer
-<id>) and $47.002/h (45474720), 4.3x and 4.7x over the hard $10/h cap. Taking
+<id>) and $47.002/h (<id>), 4.3x and 4.7x over the hard $10/h cap. Taking
 one would have breached a hard rule. This matches the fractional slices all four
 prior H100 legs used (0.5, 0.5, 0.5, 0.125). The card was confirmed idle and
 process-free at handover -- 0 MiB used, 0% utilization, ZERO compute processes,
@@ -123,7 +123,7 @@ RENTAL  (ONE instance, first offer, no rotation)
 ================================================================================
 Provider           : vast.ai
 Instance / contract: <id>     (API returned "success": true, first try)
-Offer / ask id     : 49612014
+Offer / ask id     : <id>
 Host ID            : <id>
 Machine ID         : <id>
 Geolocation        : Virginia, US
@@ -574,7 +574,7 @@ STEP 4 K=48/64 grid floor anchors, all five shapes (cold.med us):
 TIMELINE (Asia/Shanghai +08; instance-side UTC in parentheses), 2026-09-06
 ================================================================================
   20:49     local md5 of all six scripts computed -- 6/6 match the brief
-  20:49     `vastai show instances --raw` -> 1 sibling instance (50024001, RTX
+  20:49     `vastai show instances --raw` -> 1 sibling instance (<id>, RTX
             3090); account credit $22.026610
   20:49     all 29 target filenames verified ABSENT in results/
   20:49-50  market sweep: 89 verified 1-GPU >=79 GB offers, 5 B200; second
@@ -629,7 +629,7 @@ used for attribution, and on this leg it is not merely contaminated but useless:
 the account was TOPPED UP mid-session (credit read $22.026610 at 20:49 before
 create, then $45.203544 at 21:08 while the benches were running, then $44.022167
 at 21:18 just before destroy). A rising balance cannot attribute spend. Two
-sibling legs (RTX 3090 50024001, plus 50060490 and 50061281 which appeared during
+sibling legs (RTX 3090 <id>, plus <id> and <id> which appeared during
 the session) were also billing to the same account concurrently.
 
   create issued -> destroy    20:50:56 -> 21:18:15   1639 s = 0.4553 h x $5.7552083/h = $2.6202
@@ -701,8 +701,8 @@ RETRIEVED FILES  (md5 remote == local, 27/27)  -> <local>
 TEARDOWN
 ================================================================================
   21:18:15  vastai destroy instance <id> -y  -> "destroying instance <id>."
-  21:18:2x  `vastai show instances --raw` returns ids [50024001, 50061281] --
-            50060224 ABSENT. Confirmed gone.
+  21:18:2x  `vastai show instances --raw` returns ids [<id>, <id>] --
+            <id> ABSENT. Confirmed gone.
   21:18:36  Watchdog killed by EXACT PID after argv verification:
               `ps -p 3367871 -o args=` -> "bash <local> <id> 7200"
             the substring "watchdog_instance.sh <id>" was REQUIRED to match
@@ -710,11 +710,11 @@ TEARDOWN
             gone afterwards.
             NO pkill-by-name and no pattern kill was used at any point in this
             session, including when locating the watchdog after launch.
-  watchdog.log contains ZERO entries for 50060224 -- the timer never fired
+  watchdog.log contains ZERO entries for <id> -- the timer never fired
   (27 min 19 s of a 120 min budget used, 23%). The budget never came close to
   being exhausted, so the "launch a fresh longer watchdog first" path in the
   brief was never needed.
-  Sibling instances <id>, 50060490 and 50061281 (not this agent's; the brief
+  Sibling instances <id>, <id> and <id> (not this agent's; the brief
   names two RTX 3090s under this account) were never connected to, never
   signalled and never destroyed. `vastai show instances --raw` was used
   READ-ONLY throughout.

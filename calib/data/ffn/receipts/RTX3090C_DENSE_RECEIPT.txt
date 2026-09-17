@@ -43,8 +43,8 @@ Nothing was overwritten; nothing was retried or tuned; no script was edited.
 1. VENUE -- PREFERRED HOST UNAVAILABLE, TWO POWER-GATE ROTATIONS, THIRD PASSED
 --------------------------------------------------------------------------------
 1.0 PREFERRED VENUE, CHECKED TWICE, NOT OBTAINABLE
-    08:05:47Z  search offers 'machine_id=55917 rentable=true'  -> 0 offers
-    08:23:xxZ  search offers 'machine_id=55917 rentable=any'   -> 1 offer,
+    08:05:47Z  search offers 'machine_id <id> rentable=true'  -> 0 offers
+    08:23:xxZ  search offers 'machine_id <id> rentable=any'   -> 1 offer,
                id 37949793, num_gpus 1, gpu_frac 1.0, dph_total 0.14805555,
                rentable: False, rented: False
     The ask still exists but the machine was not accepting rentals. Host <id>'s
@@ -59,8 +59,8 @@ Nothing was overwritten; nothing was retried or tuned; no script was edited.
     location (Nevada), on the same public IP <ip>, same driver
     580.173.02, same i5-11600K-class CPU -- the closest obtainable analogue of
     machine <id>.
-    Provider / offer (ask)     vast.ai, 49784184
-    Instance / contract ID     50042448
+    Provider / offer (ask)     vast.ai, <id>
+    Instance / contract ID     <id>
     Host / Machine             <id> / 54392
     Geolocation / public IP    Nevada, US / <ip>
     Verification / rel2        verified / 0.7706 (search) 0.7919 (instance)
@@ -89,8 +89,8 @@ Nothing was overwritten; nothing was retried or tuned; no script was edited.
         zero other compute processes.
 
 1.2 RENTAL 2 -- host <id> / machine <id> -- POWER GATE FAIL (330 W)
-    Provider / offer (ask)     vast.ai, 48238573
-    Instance / contract ID     50042964
+    Provider / offer (ask)     vast.ai, <id>
+    Instance / contract ID     <id>
     Host / Machine             <id> / 148160
     Geolocation / public IP    New Brunswick, CA / <ip>
     Verification / rel2        verified / 0.9897
@@ -101,7 +101,7 @@ Nothing was overwritten; nothing was retried or tuned; no script was edited.
     mobo / os / pci            PRIME B365M-A / Ubuntu 22.04 / gen 3.0, 12.5 GB/s
     >>> `create instance` RETURNED success:false AND LEFT THE INSTANCE stopped,
         exactly the failure mode the brief warns about. <<<
-        08:14:03Z create -> {"new_contract": 50042964, "success": false}
+        08:14:03Z create -> {"new_contract": <id>, "success": false}
         08:14:29Z vastai start instance <id>
                   -> "Required resources are currently unavailable, state change
                       queued."   (cur_state stayed "stopped")
@@ -126,8 +126,8 @@ Nothing was overwritten; nothing was retried or tuned; no script was edited.
         first try. Not investigated further -- the box failed the gate anyway.
 
 1.3 RENTAL 3 -- host <id> / machine <id> -- POWER GATE PASS (420 W) -- THE RUN
-    Provider / offer (ask)     vast.ai, 47957869
-    Instance / contract ID     50043698
+    Provider / offer (ask)     vast.ai, <id>
+    Instance / contract ID     <id>
     Host / Machine             <id> / 17680
     Geolocation / public IP    Taiwan, TW / <ip>
     Verification / rel2        verified / 0.9990 (highest of the candidate pool)
@@ -161,9 +161,9 @@ REGISTRY LOGIN (all three creates)
 
 CONCURRENT WORK ON THE SAME ACCOUNT -- NEVER TOUCHED
     Read-only via `vastai show instances --raw` only. Present during the window:
-      50024001  8x RTX 3090, machine <id>, host <id>, label rw3090-probe-m149939,
+      <id>  8x RTX 3090, machine <id>, host <id>, label rw3090-probe-m149939,
                 started 03:03:41Z -- NOT mine, still running at teardown, untouched.
-      50042409 / 50042422 / 50042588 / 50042880  sibling legs; their watchdogs
+      <id> / <id> / <id> / <id>  sibling legs; their watchdogs
                 3099537 / 3103928 / 3105658 / 3111899 were observed and left alone.
     My three watchdogs were killed one at a time by exact PID after reading
     /proc/<pid>/cmdline and matching "watchdog_instance.sh <my id> 5400". No pkill,
@@ -519,35 +519,35 @@ UTC (2026-09-06)     Asia/Shanghai        event
                                           the brief's expected values -- 2/2 match;
                                           all 7 output names + the receipt name
                                           verified ABSENT in ROOT/results/
-08:05:47             16:05:47             search 'machine_id=55917 rentable=true' -> 0
+08:05:47             16:05:47             search 'machine_id <id> rentable=true' -> 0
                                           offers; broad verified-3090 survey run
 08:07:16             16:07:16             show user: credit before = 10.836455082376744
 08:07:21             16:07:21             create -> contract <id> (rental 1)
 08:07:20.874         16:07:20.874         instance <id> start_date (billing starts)
-08:07:2x             16:07:2x             watchdog 50042448 5400 armed; launcher 3104251,
+08:07:2x             16:07:2x             watchdog <id> 5400 armed; launcher 3104251,
                                           REAL pid 3104253 (launcher+2, argv-located)
-08:11:41             16:11:41             50042448 running (~4.3 min boot)
+08:11:41             16:11:41             <id> running (~4.3 min boot)
 08:12:27             16:12:27             POWER GATE FAIL 300.00 W -> rotate
-08:13:09             16:13:09             destroy 50042448; confirmed absent;
+08:13:09             16:13:09             destroy <id>; confirmed absent;
                                           watchdog 3104253 killed by exact PID
 08:14:03             16:14:03             create -> contract <id> (rental 2),
                                           success:false, instance left "stopped"
 08:14:02.817         16:14:02.817         instance <id> start_date
-08:14:2x             16:14:2x             watchdog 50042964 5400 armed; launcher 3114714,
+08:14:2x             16:14:2x             watchdog <id> 5400 armed; launcher 3114714,
                                           REAL pid 3114716 (launcher+2, argv-located)
 08:14:29             16:14:29             start instance -> "state change queued"
 08:16:43             16:16:43             start instance re-issued -> "starting"
-08:21:24             16:21:24             50042964 running
+08:21:24             16:21:24             <id> running
 08:21:56             16:21:56             POWER GATE FAIL 330.00 W -> rotate
-08:22:49             16:22:49             destroy 50042964; confirmed absent;
+08:22:49             16:22:49             destroy <id>; confirmed absent;
                                           watchdog 3114716 killed by exact PID
 08:23:5x             16:23:5x             55917 re-checked: rentable=False (offline);
                                           credit before rental 3 = 9.286520042376708
 08:24:04             16:24:04             create -> contract <id> (rental 3), success
 08:24:04.090         16:24:04.090         instance <id> start_date (billing starts)
-08:24:1x             16:24:1x             watchdog 50043698 5400 armed; launcher 3130827,
+08:24:1x             16:24:1x             watchdog <id> 5400 armed; launcher 3130827,
                                           REAL pid 3130829 (launcher+2, argv-located)
-08:30:29             16:30:29             50043698 running (~6.4 min boot)
+08:30:29             16:30:29             <id> running (~6.4 min boot)
 08:30:4x             16:30:4x             attach ssh -> "SSH key already associated";
                                           both SSH routes OK, direct route chosen
 08:30:51             16:30:51             hardware + POWER gate: 420.00 W -- PASS
@@ -576,9 +576,9 @@ UTC (2026-09-06)     Asia/Shanghai        event
                                           PID after /proc/3130829/cmdline match
                                           "watchdog_instance.sh <id> 5400"
 
-Instance lifetimes:  50042448  08:07:20.87 -> 08:13:09  =  348.1 s = 5.80 min
-                     50042964  08:14:02.82 -> 08:22:49  =  526.2 s = 8.77 min
-                     50043698  08:24:04.09 -> 08:47:16  = 1391.9 s = 23.20 min
+Instance lifetimes:  <id>  08:07:20.87 -> 08:13:09  =  348.1 s = 5.80 min
+                     <id>  08:14:02.82 -> 08:22:49  =  526.2 s = 8.77 min
+                     <id>  08:24:04.09 -> 08:47:16  = 1391.9 s = 23.20 min
 GPU time on measurement (rental 3 only): smoke 0.5 + probe 5.0 + sweep 6.4
                                        = ~11.9 min.
 
@@ -610,15 +610,15 @@ job could not hold the channel open. Files were pulled ONE AT A TIME.
 credit before   10.836455082376744   (08:07:16Z, before the first create)
 credit after    32.17075134237649    (08:47:2xZ, after the last destroy)
   !! The credit delta is MEANINGLESS for this leg twice over: (a) sibling legs
-     (instances <id> / 50042422 / 50042588 / 50042880, plus the unrelated
-     8x3090 probe 50024001) were billing concurrently on this account throughout,
+     (instances <id> / <id> / <id> / <id>, plus the unrelated
+     8x3090 probe <id>) were billing concurrently on this account throughout,
      and (b) the account was topped up during the window -- the balance went UP.
      Use the metered figures below.
 
 metered estimate, per instance = lifetime x dph_total as billed:
-    50042448   348.1 s = 0.0967 h  x $0.17444444/h  = $0.0169
-    50042964   526.2 s = 0.1462 h  x $0.18777778/h  = $0.0274
-    50043698  1391.9 s = 0.3866 h  x $0.20111111/h  = $0.0778
+    <id>   348.1 s = 0.0967 h  x $0.17444444/h  = $0.0169
+    <id>   526.2 s = 0.1462 h  x $0.18777778/h  = $0.0274
+    <id>  1391.9 s = 0.3866 h  x $0.20111111/h  = $0.0778
     ------------------------------------------------------------
     LEG TOTAL                                       = $0.1221
 Image bandwidth: the digest was NOT cached on any of the three machines, so each

@@ -15,12 +15,12 @@ complete dataset (all three runs, zero CELLERR, exit 0 everywhere).
 
 The preferred venue of the previous leg (host <id> / machine <id>) had NO
 offer at any point in this session -- `vastai search offers host_id=43425`
-and `machine_id=13996` both returned 0 rows at 21:29 and it never reappeared.
+and `machine_id <id>` both returned 0 rows at 21:29 and it never reappeared.
 Every rental below is therefore "any verified offer with gpu_frac 1.00 for
 this card", per the brief's fallback.
 
 =========================================================================
-RENTAL 1 of 3 -- 49862425 -- CPU-FLOOR SMOKE GATE FAIL (no matrix run)
+RENTAL 1 of 3 -- <id> -- CPU-FLOOR SMOKE GATE FAIL (no matrix run)
 =========================================================================
 offer / host / machine   <id> / 501595 / 113477
 geolocation              Hungary, HU
@@ -29,7 +29,7 @@ price                    offer dph_total $1.66852/h ; instance metered
                          verified ; reliability2 0.9919602 ; gpu_frac 1.00
                          gpu_max_power 600.0 W ; disk_space 1106.5 GB
 selection rationale      Of the three gpu_frac 1.00 verified offers visible at
-                         21:29, one (Japan 49543139) was gpu_max_power 400.0 W
+                         21:29, one (Japan <id>) was gpu_max_power 400.0 W
                          and so failed the "600 W limit" card-identity
                          requirement outright. Of the remaining two this had
                          the higher reliability2 (0.99196 vs 0.98179) and a
@@ -44,13 +44,13 @@ watchdog                 PID 4047779 (5400 s) at 21:31:30; REPLACED at
                          exact PID after the new one was armed; never two live.
 
 PROVISIONING NOTE (new, and it explains the previous leg's rental-1 stall)
-  `vastai create instance` returned {"new_contract": 49862425,
+  `vastai create instance` returned {"new_contract": <id>,
   "success": false}. Polling showed actual_status "loading" but
   cur_state "stopped" AND intended_status "stopped" with an EMPTY
   status_msg -- i.e. scheduling had not happened and the instance would
   have sat there indefinitely. `vastai start instance <id>` flipped it
   to cur_state/intended_status "running" within 9 s and the image pull began
-  immediately. The previous leg's rental 1 (49835135) showed exactly this
+  immediately. The previous leg's rental 1 (<id>) showed exactly this
   signature -- success:false, 26 min of "loading" with empty status_msg --
   and was destroyed at the 25-minute rule. It was very probably the same
   recoverable condition rather than a wedged machine.
@@ -125,7 +125,7 @@ failed-gate artifacts    kept OUT of the results/ namespace on purpose; the
                          target names hold the PASSING run's data exclusively.
 
 =========================================================================
-RENTAL 2 of 3 -- 49865627 -- CLOCK-HEALTH GATE FAIL (no matrix run)
+RENTAL 2 of 3 -- <id> -- CLOCK-HEALTH GATE FAIL (no matrix run)
 =========================================================================
 offer / host / machine   <id> / 553845 / 130011
 geolocation              Texas, US
@@ -219,7 +219,7 @@ failed-gate artifacts    kept OUT of results/; probe json/log and both perf
                          captures are in the session scratchpad only.
 
 =========================================================================
-RENTAL 3 of 3 -- 49867682 -- BOTH GATES PASS, FULL DATASET CAPTURED
+RENTAL 3 of 3 -- <id> -- BOTH GATES PASS, FULL DATASET CAPTURED
 =========================================================================
 offer / host / machine   <id> / 395870 / 140637
 geolocation              South Korea, KR
@@ -238,12 +238,12 @@ watchdog                 PID 63416 (6000 s) at 22:33:05 -- deliberately longer
 create                   returned "success": true
 boot                     10.5 min (22:33:03 create -> 22:43:33 running)
 ssh route                BOTH routes initially returned "Permission denied
-                         (publickey)". `vastai attach ssh 49867682 "<pubkey
+                         (publickey)". `vastai attach ssh <id> "<pubkey
                          text>"` returned {'success': False, 'msg': 'SSH key
                          already associated with instance.'}, so the detach /
                          re-attach cycle from the previous leg was used:
-                             vastai detach ssh 49867682 1090181
-                             vastai attach ssh 49867682 "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
+                             vastai detach ssh <id> <key-id>
+                             vastai attach ssh <id> "$(ssh-keygen -y -f ~/.ssh/vast.ai)"
                          Both returned success and the DIRECT route
                          <ip>:<port> worked on the next try
                          (22:44:26). Direct used for all work. This CLI build
@@ -472,7 +472,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
             target filenames verified ABSENT in results/
   21:29:xx  offer survey; preferred venue host <id> / machine <id> returns
             0 offers (checked by host_id and by machine_id)
-  21:31:08  RENTAL 1 create -> 49862425 (success:false, instance live)
+  21:31:08  RENTAL 1 create -> <id> (success:false, instance live)
   21:31:30  watchdog PID 4047779 (5400 s) armed
   21:33:22  observed cur_state/intended_status = "stopped"
   21:33:36  `vastai start instance <id>` -> running; pull begins
@@ -485,7 +485,7 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
   22:06:32  host quiescence check (load 0.21, no competing processes)
   22:08:27  SMOKE FAIL -> RENTAL 1 destroyed, confirmed absent
   22:08:4x  watchdog PID 4162979 killed by exact PID
-  22:09:08  RENTAL 2 create -> 49865627 (success:true)
+  22:09:08  RENTAL 2 create -> <id> (success:true)
   22:09:10  watchdog PID 4187763 (5400 s) armed
   22:13:13  running (4.1 min); both SSH routes up
   22:14:14  smoke gate -> PASS at 22:14:31; smoke_* deleted on instance
@@ -495,10 +495,10 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
   22:22:29 -> 22:32:41  mandated 10-minute cooldown
   22:32:41  offer survey; host <id> has no offer -> rotate to another
             dedicated host
-  22:33:03  RENTAL 3 create -> 49867682 (success:true)
+  22:33:03  RENTAL 3 create -> <id> (success:true)
   22:33:05  watchdog PID 63416 (6000 s) armed
   22:43:33  running (10.5 min)
-  22:44:0x  both SSH routes refuse -> detach 1090181 + re-attach key text
+  22:44:0x  both SSH routes refuse -> detach <key-id> + re-attach key text
   22:44:26  direct SSH up
   22:44:52  identity + stack verified; idle perf captured
   22:45:09  smoke gate -> PASS at 22:45:26; smoke_* deleted on instance
@@ -518,9 +518,9 @@ TIMELINE (Asia/Shanghai, 2026-09-04)
 =========================================================================
 COST -- per instance from metered rate x lifetime (NOT the account delta)
 =========================================================================
-  rental 1  49862425  0.6219 h x $1.71111/h  =  $1.0642
-  rental 2  49865627  0.2225 h x $1.45556/h  =  $0.3239
-  rental 3  49867682  0.5089 h x $1.38133/h  =  $0.7029
+  rental 1  <id>  0.6219 h x $1.71111/h  =  $1.0642
+  rental 2  <id>  0.2225 h x $1.45556/h  =  $0.3239
+  rental 3  <id>  0.5089 h x $1.38133/h  =  $0.7029
   session total                              =  $2.0910   (cap $5.00)
   Expected was ~$1.2; the overage is entirely the two failed rentals
   ($1.3881), neither of which produced a bench row. Rental 1 alone accounts

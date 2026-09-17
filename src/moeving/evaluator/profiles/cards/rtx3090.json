@@ -17,19 +17,19 @@
         "receipts": [
           {
             "file": "RTX3090B_K64_RECEIPT.txt",
-            "sha256": "0128acdbdc73055807bf01543519437ccf05200715be9540697f6e6f4d6b0bbe"
+            "sha256": "a72b1b5ae8f52455f661f5cbb2696eb25263080e3fcfc9d80c02fb047fff2cde"
           },
           {
             "file": "RTX3090B_RECEIPT.txt",
-            "sha256": "31d89f7cccc75e91c581df1b81d382662c472ddc0ec86b81ce5244c8d7711d0c"
+            "sha256": "28574bfb20713a7e35890cbfc90633436e31d5a9e5ea296552f04bc3dbb23c56"
           },
           {
             "file": "RTX3090B_TK6_RECEIPT.txt",
-            "sha256": "63d5a7fa7cff64a1068cafe255f962fe161d30d97ab26a6783d7d265544534d7"
+            "sha256": "7f028805710c1fd25e383faabff58f0e623990bf7b541a1820c5022444e3768a"
           },
           {
             "file": "RTX3090C_DENSE_RECEIPT.txt",
-            "sha256": "1d42683b09eaf417a3ef419a2987566550f1f5a78b804f0dc66fc806b6056df2"
+            "sha256": "6f995bb0f4710b4bc6175a9e4491bb4951fff41c2af958b37975f7397d825f8b"
           }
         ],
         "selector_files": [
@@ -5863,10 +5863,10 @@
   "schema_version": "fused018_wave_rank_profile_v1",
   "source": {
     "files_sha256": {
-      "RTX3090B_K64_RECEIPT.txt": "0128acdbdc73055807bf01543519437ccf05200715be9540697f6e6f4d6b0bbe",
-      "RTX3090B_RECEIPT.txt": "31d89f7cccc75e91c581df1b81d382662c472ddc0ec86b81ce5244c8d7711d0c",
-      "RTX3090B_TK6_RECEIPT.txt": "63d5a7fa7cff64a1068cafe255f962fe161d30d97ab26a6783d7d265544534d7",
-      "RTX3090C_DENSE_RECEIPT.txt": "1d42683b09eaf417a3ef419a2987566550f1f5a78b804f0dc66fc806b6056df2",
+      "RTX3090B_K64_RECEIPT.txt": "a72b1b5ae8f52455f661f5cbb2696eb25263080e3fcfc9d80c02fb047fff2cde",
+      "RTX3090B_RECEIPT.txt": "28574bfb20713a7e35890cbfc90633436e31d5a9e5ea296552f04bc3dbb23c56",
+      "RTX3090B_TK6_RECEIPT.txt": "7f028805710c1fd25e383faabff58f0e623990bf7b541a1820c5022444e3768a",
+      "RTX3090C_DENSE_RECEIPT.txt": "6f995bb0f4710b4bc6175a9e4491bb4951fff41c2af958b37975f7397d825f8b",
       "rtx3090bfused018_cfg.jsonl": "156dcaf0f4cd546d660dc6013fcf35bcf6d990f0e1d4fcb59646102706972449",
       "rtx3090bfused018_k64_cfg.jsonl": "19ac23163e50aba690f33acf6b94756474b91400a215cac225d46588bdb3d456",
       "rtx3090bfused018_k64s_cfg.jsonl": "a3f448420b8fbd4698189d6670917f653e3fc05c474c620252433f4c818e11fa",
