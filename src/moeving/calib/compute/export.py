@@ -61,6 +61,8 @@ def compact_wave_shape(shape_payload: Mapping[str, Any]) -> dict[str, Any]:
             "n_cells": int(row["n_cells"]),
             "wave_identified": wave_identified,
         }
+        if "occupancy_identified" in row:  # fresh fits carry the flag; pinned research fits predate it
+            entry[str(row["op_name"])]["occupancy_identified"] = bool(row["occupancy_identified"])
     for key, entry in configs.items():
         if "w13" not in entry or "w2" not in entry:
             raise ValueError(f"incomplete Wave calibration for config {key}")

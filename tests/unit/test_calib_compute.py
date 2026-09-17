@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from moeving.calib.compute.export import build_card_profile
-from moeving.calib.compute.fit_wave import fit_card
+from moeving.calib.compute.fit_wave import fit_card, shape_block_differences
 from moeving.calib.compute.pool import load_jsonl, pool_paths, pool_rows
 from moeving.calib.compute.shapes import DEFAULT_SHAPES, Shape, parse_shape, shape_table
 from moeving.calib.compute.validate_dense import DenseGate, validate_card
@@ -72,9 +72,23 @@ def test_fresh_fit_matches_pinned_outside_documented_history(card: str) -> None:
     pinned = PINNED[card]
     assert fit.sm == pinned["sm"]
     assert fit.block["tail_discount"] == pinned["tail_discount"]
-    differing = {s for s in pinned["shapes"] if fit.block["shapes"][s] != pinned["shapes"][s]}
-    assert differing <= REFIT_HISTORY[card], differing
+    # bands whose occupancy the data cannot identify (every cell inside the first wave) are
+    # skipped: the pinned fit holds one of the tied hypotheses, the fresh fit the smallest
+    differing = {s: d for s in pinned["shapes"] if (d := shape_block_differences(fit.block["shapes"][s], pinned["shapes"][s]))}
+    assert set(differing) <= REFIT_HISTORY[card], differing
     assert set(fit.block["shapes"]) == set(pinned["shapes"])
+
+
+def test_unidentified_occupancy_is_flagged_and_exported() -> None:
+    from moeving.calib.compute.export import compact_wave_shape
+
+    fit = fit_card(RESULTS, CARDS["a100"]["data_tag"])
+    rows = [r for s in fit.block["shapes"].values() for r in s["config_table"]]
+    flagged = [r for r in rows if not r["occupancy_identified"]]
+    assert flagged and all(r["resident_ctas_per_sm"] == 1 for r in flagged)  # ties resolve to the smallest occupancy
+    assert all(r["occupancy_identified"] for r in fit.block["shapes"]["qwen235b"]["config_table"])
+    compact = compact_wave_shape(fit.block["shapes"]["dsv4flash"])
+    assert any(not e["w13"]["occupancy_identified"] for e in compact["configs"].values())
 
 
 def test_packaged_card_profiles_are_rebuilt_from_the_data() -> None:

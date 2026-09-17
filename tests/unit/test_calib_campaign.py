@@ -90,6 +90,17 @@ def test_slugify_card():
     assert slugify_card("NVIDIA H100 80GB HBM3") == "h100-80gb-hbm3"
 
 
+def _identified_keys(configs: dict) -> set[str]:
+    """Config keys whose occupancy the fresh fit could identify (see fit_wave.solve_band)."""
+
+    return {k for k, e in configs.items() if all(e[op].get("occupancy_identified", True) for op in ("w13", "w2"))}
+
+
+def _identified_configs(configs: dict, keep: set[str] | None = None) -> dict:
+    keep = _identified_keys(configs) if keep is None else keep
+    return {k: {op: ({kk: vv for kk, vv in v.items() if kk != "occupancy_identified"} if isinstance(v, dict) else v) for op, v in e.items()} for k, e in configs.items() if k in keep}
+
+
 def test_full_campaign_reproduces_the_packaged_a100_profile(tmp_path: Path):
     runner = FakeRunner()
     campaign = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={})
@@ -110,7 +121,8 @@ def test_full_campaign_reproduces_the_packaged_a100_profile(tmp_path: Path):
         got = fresh["cards"]["a100"]["shapes"][shape]
         assert got["selectors"] == block["selectors"]
         if shape != "dsv4flash_tk6":
-            assert got["configs"] == block["configs"] and got["gemm_floor"] == block["gemm_floor"] and got["overhead"] == block["overhead"]
+            assert _identified_configs(got["configs"]) == _identified_configs(block["configs"], keep=_identified_keys(got["configs"]))
+            assert got["gemm_floor"] == block["gemm_floor"] and got["overhead"] == block["overhead"]
     assert fresh["cards"]["a100"]["calibrated"]["k_max"] == 64
     assert fresh["cards"]["a100"]["tail_discount"] == packaged["cards"]["a100"]["tail_discount"]
     validation = fresh["cards"]["a100"]["calibration_provenance"]["validation"]

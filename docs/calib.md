@@ -68,6 +68,22 @@ Boundaries: the compute model is the vLLM 0.18 fused MoE Triton kernel.  A
 GPU that cannot run that image (a new CUDA architecture needing a rebuilt
 image, or a non-NVIDIA accelerator) is outside this chain.
 
+### Occupancy identifiability
+
+Each config band's wave time is fitted together with a discrete occupancy
+(resident CTAs per SM).  When every measured cell of a band lies inside the
+first wave, the occupancy hypotheses fit the cells equally well: their costs
+agree to floating-point noise, and which one wins would depend on the CPU's
+rounding.  The fitter therefore takes the smallest tied occupancy and marks
+the band `occupancy_identified: false` (in the fit block and in the exported
+profile).  The uniform fit cells predict identically under every tied
+hypothesis; the ragged, ratio and resident holdout tables of such a shape do
+depend on the choice, and are reported, not used to choose (they stay
+holdouts).  The packaged profiles keep the research fits' choice in those
+bands, which is why a fresh fit is compared with them on identified bands
+only.  Measuring a band beyond its first wave (larger token counts) is what
+identifies it.
+
 ## 2. A new machine of a known kind: `fabric`
 
 ### NVLink / NVSwitch boxes

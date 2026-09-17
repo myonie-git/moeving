@@ -32,7 +32,7 @@ from __future__ import annotations
 import json
 import math
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -295,14 +295,24 @@ def floor_of(anchors: Sequence[tuple[int, float]], K: int) -> float:
     return float(np.interp(K, Ks, ys))
 
 
+OCC_TIE_RTOL = 1e-9  # occupancy hypotheses whose costs agree to this are indistinguishable by the data
+
+
 def solve_band(cells, h, i, sm, ov, floor_anchors, rho, g_min, q, eta):
-    """Enumerate occ; split fixed by rho; one scale per band; floor-clamped."""
+    """Enumerate occ; split fixed by rho; one scale per band; floor-clamped.
+
+    Returns ``(cost, occ, coef, pred, identified)``.  When every cell of a
+    band sits inside the first wave, all occupancy hypotheses fit equally
+    well (their costs agree to floating-point noise); the smallest occupancy
+    is taken and ``identified`` is False, so the choice does not depend on
+    the CPU's rounding and the band is reported as unidentified.
+    """
 
     t = np.array([t_of(c) for c in cells], float)
     ovs = np.array([ov[0] + ov[1] * c["R"] for c in cells], float)
     fl = np.array([floor_of(floor_anchors, c["K"]) for c in cells], float)
     y = np.clip(t - ovs, 1e-7, None)
-    best = None
+    candidates = []
     for occ in (1, 2, 3, 4):
         E = np.array([cell_ews(c, h, i, sm, occ, g_min, q, eta) for c in cells], float)
         x = rho * E[:, 0] + E[:, 1]
@@ -314,9 +324,11 @@ def solve_band(cells, h, i, sm, ov, floor_anchors, rho, g_min, q, eta):
             s = 0.0
         pred = np.maximum(s * x, fl) + ovs
         cost = float(np.sum(np.log(np.clip(pred, 1e-9, None) / t) ** 2))
-        if best is None or cost < best[0]:
-            best = (cost, occ, np.array([s * rho, s]), pred)
-    return best
+        candidates.append((cost, occ, np.array([s * rho, s]), pred))
+    lowest = min(c[0] for c in candidates)
+    tied = [c for c in candidates if c[0] <= lowest + OCC_TIE_RTOL * max(lowest, 1e-300) + 1e-15]
+    cost, occ, coef, pred = tied[0]  # candidates are in ascending occ order
+    return cost, occ, coef, pred, len(tied) == 1
 
 
 def effective_rows(results: str | Path, tag: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -420,7 +432,7 @@ def fit_params(rows: list[dict[str, Any]], kerns: Sequence[dict[str, Any]], *, s
         for (shape, _bk), cells in fitcells.items():
             h, i = geometry[shape]
             rho = rho_for(rhos, shape, cells[0]["cfg"], geometry)
-            _cost, _occ, _coef, pred = solve_band(cells, h, i, sm, ovmap[shape], floors[shape], rho, g_min, q, eta)
+            _cost, _occ, _coef, pred, _identified = solve_band(cells, h, i, sm, ovmap[shape], floors[shape], rho, g_min, q, eta)
             t = np.array([t_of(c) for c in cells], float)
             res.append(np.log(np.clip(pred, 1e-9, None) / t))
         return np.concatenate(res)
@@ -444,8 +456,8 @@ def fit_params(rows: list[dict[str, Any]], kerns: Sequence[dict[str, Any]], *, s
         for (shape, bk), cells in fitcells.items():
             h, i = geometry[shape]
             rho = rho_for(rhos, shape, cells[0]["cfg"], geometry)
-            _cost, occ, coef, _pred = solve_band(cells, h, i, sm, ovmap[shape], floors[shape], rho, g_min, q, eta)
-            bands[(shape, bk)] = {"occ": occ, "nspw13": float(coef[0]), "nspw2": float(coef[1]), "n_cells": len(cells), "rho": rho}
+            _cost, occ, coef, _pred, identified = solve_band(cells, h, i, sm, ovmap[shape], floors[shape], rho, g_min, q, eta)
+            bands[(shape, bk)] = {"occ": occ, "nspw13": float(coef[0]), "nspw2": float(coef[1]), "n_cells": len(cells), "rho": rho, "occ_identified": identified}
         fitp = {
             "g_min": float(g_min),
             "q": float(q),
@@ -559,6 +571,7 @@ def _shapes_block(sm: int, shapes: Sequence[Shape], fitp: dict[str, Any], rows: 
                         "resident_ctas_per_sm": band["occ"],
                         "ns_per_wave": round(nspw * 1e9, 1),
                         "wave_identified": bool(nspw > 0),
+                        "occupancy_identified": bool(band.get("occ_identified", True)),
                         "n_cells": band["n_cells"],
                     }
                 )
@@ -585,6 +598,41 @@ def _shapes_block(sm: int, shapes: Sequence[Shape], fitp: dict[str, Any], rows: 
         report.append(f"holdouts: {json.dumps(hold)}")
         report.append("")
     return shapes_block
+
+
+def shape_block_differences(fresh: Mapping[str, Any], pinned: Mapping[str, Any]) -> dict[str, Any]:
+    """What differs between two fitted shape blocks, ignoring bands the fresh fit could not identify.
+
+    Config-table rows are compared by ``(op_name, config_key)`` without the
+    ``occupancy_identified`` flag (older blocks do not carry it); a row whose
+    occupancy the fresh fit reports as unidentified is skipped, because any
+    of the tied hypotheses is an equally valid reading of the data.  Every
+    other key of the block must match exactly, except the holdout tables of a
+    shape with unidentified bands (they depend on which tied hypothesis was
+    taken; the fit-cell tables do not).
+    """
+
+    diffs: dict[str, Any] = {}
+    def rows(block):
+        return {(r["op_name"], r["config_key"]): {k: v for k, v in r.items() if k != "occupancy_identified"} for r in block.get("config_table", [])}
+    fresh_rows, pinned_rows = rows(fresh), rows(pinned)
+    unidentified = {(r["op_name"], r["config_key"]) for r in fresh.get("config_table", []) if not r.get("occupancy_identified", True)}
+    bands = sorted(f"{op}:{key}" for key_pair in set(fresh_rows) | set(pinned_rows) for op, key in [key_pair] if key_pair not in unidentified and fresh_rows.get(key_pair) != pinned_rows.get(key_pair))
+    if bands:
+        diffs["config_table"] = bands
+    for key in sorted(set(fresh) | set(pinned)):
+        if key in ("config_table", "validation"):
+            continue
+        if fresh.get(key) != pinned.get(key):
+            diffs[key] = True
+    fv, pv = fresh.get("validation", {}), pinned.get("validation", {})
+    if fv.get("fit_uniform") != pv.get("fit_uniform"):
+        diffs["validation.fit_uniform"] = True
+    # the holdout cells (ragged, ratio, resident) do respond to the occupancy choice, so their
+    # tables are compared only when every band of the shape is identified by the fit cells
+    if not unidentified and fv.get("holdouts") != pv.get("holdouts"):
+        diffs["validation.holdouts"] = True
+    return diffs
 
 
 def fit_card(
