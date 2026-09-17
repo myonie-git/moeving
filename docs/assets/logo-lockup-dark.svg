@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" width="900" height="200">
+  <rect width="900" height="200" fill="#0F172A"/>
+  <g transform="translate(24,24) scale(0.59)">
+    <g fill="#94A3B8">
+      <rect x="44" y="44" width="46" height="46" rx="10"/><rect x="105" y="44" width="46" height="46" rx="10"/><rect x="166" y="44" width="46" height="46" rx="10"/>
+      <rect x="44" y="105" width="46" height="46" rx="10"/>
+      <rect x="44" y="166" width="46" height="46" rx="10"/><rect x="105" y="166" width="46" height="46" rx="10"/><rect x="166" y="166" width="46" height="46" rx="10"/>
+    </g>
+    <rect x="168" y="107" width="42" height="42" rx="9" fill="none" stroke="#94A3B8" stroke-width="4" opacity="0.35"/>
+    <g fill="#F97316">
+      <rect x="100" y="105" width="46" height="46" rx="10" opacity="0.16"/>
+      <rect x="116" y="105" width="46" height="46" rx="10" opacity="0.36"/>
+      <rect x="138" y="105" width="46" height="46" rx="10"/>
+    </g>
+  </g>
+  <text x="196" y="118" font-family="Inter, 'Segoe UI', 'Liberation Sans', Helvetica, Arial, sans-serif" font-size="86" font-weight="700" fill="#F1F5F9" letter-spacing="-2">Mo<tspan fill="#F97316">E</tspan><tspan font-weight="400" fill="#94A3B8">ving</tspan></text>
+  <text x="200" y="160" font-family="Inter, 'Segoe UI', 'Liberation Sans', Helvetica, Arial, sans-serif" font-size="23" fill="#94A3B8">chasing the drifting optimum of expert placement</text>
+</svg>

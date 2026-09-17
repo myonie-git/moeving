@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-clean-dark.png">
+    <img src="docs/assets/logo-clean-light.png" alt="MoEving" width="660">
+  </picture>
+</p>
+
 # MoEving
 
 [![CI](https://github.com/myonie-git/moeving/actions/workflows/ci.yml/badge.svg)](https://github.com/myonie-git/moeving/actions/workflows/ci.yml)

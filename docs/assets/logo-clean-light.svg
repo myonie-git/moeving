@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 176" width="660" height="176">
+  <rect width="660" height="176" fill="#FFFFFF"/>
+  <g transform="translate(20,16) scale(0.56)">
+    <g fill="#64748B">
+      <rect x="44" y="44" width="46" height="46" rx="10"/><rect x="105" y="44" width="46" height="46" rx="10"/><rect x="166" y="44" width="46" height="46" rx="10"/>
+      <rect x="44" y="105" width="46" height="46" rx="10"/>
+      <rect x="44" y="166" width="46" height="46" rx="10"/><rect x="105" y="166" width="46" height="46" rx="10"/><rect x="166" y="166" width="46" height="46" rx="10"/>
+    </g>
+    <rect x="168" y="107" width="42" height="42" rx="9" fill="none" stroke="#64748B" stroke-width="4" opacity="0.35"/>
+    <g fill="#F97316">
+      <rect x="100" y="105" width="46" height="46" rx="10" opacity="0.16"/>
+      <rect x="116" y="105" width="46" height="46" rx="10" opacity="0.36"/>
+      <rect x="138" y="105" width="46" height="46" rx="10"/>
+    </g>
+  </g>
+  <text x="182" y="118" font-family="Inter, 'Segoe UI', 'Liberation Sans', Helvetica, Arial, sans-serif" font-size="92" font-weight="700" fill="#0F172A" letter-spacing="-2">Mo<tspan fill="#F97316">E</tspan><tspan font-weight="400" fill="#64748B">ving</tspan></text>
+</svg>
