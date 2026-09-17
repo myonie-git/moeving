@@ -1,5 +1,7 @@
 # MoEving
 
+[![CI](https://github.com/myonie-git/moeving/actions/workflows/ci.yml/badge.svg)](https://github.com/myonie-git/moeving/actions/workflows/ci.yml)
+
 Chasing the drifting optimum of expert placement in MoE serving.
 
 MoEving is the artifact of the paper *Beyond Token Balance: Chasing the
