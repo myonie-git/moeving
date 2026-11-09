@@ -2,8 +2,8 @@
 
 Every gate is a pure function of measured data plus thresholds; the campaign
 stops at the first failing gate and reports, it never relaxes a threshold.
-The thresholds were set from the six shipped calibrations (every shipped card
-passes them with margin).
+The thresholds were set from the six calibrations of the paper (every shipped
+card passes them with margin).
 """
 
 from __future__ import annotations

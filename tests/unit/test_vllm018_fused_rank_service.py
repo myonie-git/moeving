@@ -50,6 +50,7 @@ def test_explicit_profile_keeps_old_and_new_core_calibrations_separate(tmp_path)
         ("rtx5090", 1_096_812.061),
         ("rtxpro6000", 865_083.917),
         ("b200", 413_477.111),
+        ("h200", 513_130.798),
     ),
 )
 def test_service_matches_handover_uniform_anchor(card: str, expected_ns: float) -> None:

@@ -24,6 +24,10 @@
   "b200": {
    "data_tag": "b200",
    "dense_tag": "b200"
+  },
+  "h200": {
+   "data_tag": "h200",
+   "dense_tag": "h200"
   }
  }
 }

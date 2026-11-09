@@ -51,6 +51,14 @@
     "sum_tokens_max": 131072,
     "k_max_provenance": "calibrated 2026-09-06 in one session on host <id> (Virginia, shared machine gpu_frac 0.125, Xeon 8592+; steady 1575 MHz at the 1000 W cap): main matrix + K=48/64 extension + top-k 6 shapes + dense sweep, 1773 cells, 0 CELLERR (B200_RECEIPT.txt). k_max 64 by the same rule as A100/5090: K=48/64 grid fit median 1.6-4.2%, replica-slot (resident) holdout 3.5-8.4% median (all pessimistic, worst +15%), skewed-split holdout +11..+17% (pessimistic), empty-slot cost 0.5% median, no missing-tau bands; floor(64) sits 6-11% above linear extrapolation on the large shapes, so the measured anchors matter. Handover 20260906-2049-fused018-b200-leg.md."
    }
+  },
+  "h200": {
+   "data_tag": "h200",
+   "calibrated": {
+    "k_max": 64,
+    "sum_tokens_max": 131072,
+    "k_max_provenance": "raised to 64: resident holdout median max 7.32% (<= 12.0), ragged holdout median max 8.31% (<= 12.0)"
+   }
   }
  }
 }

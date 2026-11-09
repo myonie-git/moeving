@@ -16,10 +16,13 @@ The evaluator binds two things per platform (see `docs/evaluator.md`):
 | compute model `G` of one GPU | `profiles/cards/<card>.json` | `moeving-calibrate compute` |
 | communication operator `Φ` of one machine | `profiles/platforms/<name>.json` | `moeving-calibrate fabric ...` or `topology ...` |
 
-Six cards ship (`a100`, `h100`, `b200`, `rtx3090`, `rtx5090`, `rtxpro6000`)
-and three platforms (`a100_sxm_8x`, `rtx3090_pcie_8x`, `wafer_4x4_16`).
-`moeving-calibrate rebuild` re-derives the six card profiles from the raw
-measurements in `calib/data/ffn` (see `calib/README.md`).
+Seven cards ship (`a100`, `h100`, `h200`, `b200`, `rtx3090`, `rtx5090`,
+`rtxpro6000`) and three platforms (`a100_sxm_8x`, `rtx3090_pcie_8x`,
+`wafer_4x4_16`).  The paper's results use six of the cards; `h200` was
+calibrated afterwards with the one-command chain of section 1, on a shared
+machine (its receipt says what that changed).  `moeving-calibrate rebuild`
+re-derives the card profiles from the raw measurements in `calib/data/ffn`
+(see `calib/README.md`).
 
 ## Quick path: a whole NVLink / NVSwitch machine, `nvlink-box`
 
@@ -96,7 +99,7 @@ What happens, in order:
 | recheck | the main cells measured again at the end | median drift ≤ 5 %, p90 ≤ 10 % |
 | fit | pool, per-card wave fit | unstable cells ≤ 5 %, slow-clock cells excluded by the fit ≤ 5 % |
 | export | scope decision (`k_max` 64 when the K=48/64 holdouts are within 12 %), compact profile | |
-| validate | the dense sweep scored with the new profile | median ≤ 5 %, p90 ≤ 12 % (the six shipped cards: 1.7–3.3 % / 4–10 %) |
+| validate | the dense sweep scored with the new profile | median ≤ 5 %, p90 ≤ 12 % (the seven shipped cards: 1.7–3.3 % / 4–10 %) |
 
 A failed gate stops the run; `report.md` says which one and why, and
 `<card>.unverified.json` keeps the profile for inspection.  Thresholds are
@@ -163,8 +166,13 @@ The padding is kept to what the host needs because it lowers the duty
 cycle: a power-capped card then holds a higher clock, and a padded cell of
 half a millisecond read 1-3 % faster than unpadded.  A denser clock keeper
 (`--heat-every 1`) also hides the host, but its matmuls push the card into
-the power cap and every cell read 4-8 % slow.  The six shipped cards were
-measured without the option (their hosts kept ahead of the cards).
+the power cap and every cell read 4-8 % slow.  The six cards of the paper
+were measured without the option (their hosts kept ahead of the cards); the
+H200 needed it on both of its hosts, busy and quiet (the host launches a
+call in 0.3 ms, the card's smallest repetition queues 0.3 ms of work).  In
+a Python 3.10 environment with the same vLLM, torch and Triton, outside the
+container, one shape's main matrix on the H200 came out within 0.6 % (median)
+of the frozen image's, which is the spread of two runs in the same image.
 
 Which interpreter: `--python` runs the GPU programs; it needs vLLM, torch and
 Triton.  From a source checkout the package is put on its `PYTHONPATH`, so

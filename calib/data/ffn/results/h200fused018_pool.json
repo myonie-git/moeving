@@ -1,0 +1,21 @@
+{
+ "card": "h200",
+ "written": "2026-11-09",
+ "add": [
+  {
+   "prefix": "h200fused018_tk6",
+   "tag": "main",
+   "reason": "top-k 6 shapes measured in the same session (main matrix)"
+  },
+  {
+   "prefix": "h200fused018_tk6ratio",
+   "tag": "ratio",
+   "reason": "coalescing (A/R) cells of the top-k 6 shapes, same session"
+  },
+  {
+   "prefix": "h200fused018_tk6k64",
+   "tag": "k64",
+   "reason": "K=48/64 cells of the top-k 6 shapes, same session"
+  }
+ ]
+}

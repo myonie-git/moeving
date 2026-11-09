@@ -1,0 +1,97 @@
+FUSED018 CALIBRATION SET -- NVIDIA H200 (sm_90, 132 SMs), one-command campaign
+================================================================================
+Data tag      : h200
+Card          : {'clocks_max_sm': '1980 MHz', 'compute_cap': '9.0', 'driver_version': '580.159.03', 'memory_total': '143771 MiB', 'name': 'NVIDIA H200', 'pcie_link_gen_max': '5', 'power_limit': '700.00 W', 'uuid_token': '6dda585d7ba8c1c0', 'vbios_version': '96.00.CF.00.02'}
+Venue         : 8x NVIDIA H200 (HGX, NVSwitch), bare metal, shared machine; frozen image in docker
+Command       : moeving-calibrate compute (compute --out compute --card h200 --python python --device 6 --venue 8x NVIDIA H200 (HGX, NVSwitch), bare metal, shared machine; frozen image in docker --host-lead auto --soak-seconds 60)
+Stack         : {'cuda': '12.8', 'numpy': '2.2.6', 'python': '3.12.3', 'scipy': '1.15.3', 'torch': '2.10.0', 'triton': '3.6.0', 'vllm': '0.18.0'}
+Image         : myonie/routeweaver-moe@sha256:b11847c6adcb2619516a3dc2e735bbaed58b0e196003a381e278c4f96a4b5f47
+Created       : 2026-11-09T14:03:09Z
+Soak          : 60.0 s (configured; see below)
+Host lead     : auto (bench --host-lead; see below)
+Card watch    : {"failed_samples": 0, "host_load_average_max_of_stage_medians": 147.1, "interruptions_by_other_jobs": 0, "interval_s": 5.0, "other_cards_busy_max": 3, "samples": 215, "shared_with_other_jobs": 0, "stages_watched": 8}
+
+STAGES
+--------------------------------------------------------------------------------
+  preflight  done     2026-11-09T14:03:08Z -> 2026-11-09T14:03:09Z
+  settle     done     2026-11-09T14:03:12Z -> 2026-11-09T14:03:12Z
+  main       done     2026-11-09T14:03:12Z -> 2026-11-09T14:07:25Z
+  ratio      done     2026-11-09T14:07:25Z -> 2026-11-09T14:10:04Z
+  k64        done     2026-11-09T14:10:04Z -> 2026-11-09T14:12:18Z
+  tk6        done     2026-11-09T14:12:18Z -> 2026-11-09T14:15:16Z
+  tk6ratio   done     2026-11-09T14:15:16Z -> 2026-11-09T14:17:06Z
+  tk6k64     done     2026-11-09T14:17:06Z -> 2026-11-09T14:18:48Z
+  dense      done     2026-11-09T14:18:48Z -> 2026-11-09T14:21:25Z
+  recheck    done     2026-11-09T14:21:25Z -> 2026-11-09T14:23:07Z
+  manifest   done     2026-11-09T14:23:07Z -> 2026-11-09T14:23:07Z
+  fit        done     2026-11-09T14:23:07Z -> 2026-11-09T14:23:09Z
+  export     done     2026-11-09T14:23:09Z -> 2026-11-09T14:23:09Z
+  validate   done     2026-11-09T14:23:09Z -> 2026-11-09T14:23:09Z
+  report     done     2026-11-09T14:23:09Z -> 2026-11-09T14:23:09Z
+
+GATES
+--------------------------------------------------------------------------------
+  preflight              passed  {"foreign_processes": 0, "foreign_process_names": [], "memory_used_mib": 4}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  bench_log              passed  {"cell_errors": 0, "oom_cells": 0, "kern_errors": 0, "all_done": true, "exit_code": 0}
+  recheck                passed  {"cells": 153, "median_abs_pct": 0.77891503445775, "p90_abs_pct": 2.493849206312377, "signed_median_pct": 0.6249037539477031}
+  unstable_cells         passed  {"cells": 1535, "unstable_fraction": 0.0006514657980456026, "spread_p50": 0.02402400662673343, "spread_p99": 0.09465032234902886}
+  slow_phase             passed  {"eligible": 1535, "slow": 19, "fraction": 0.012377850162866449}
+  dense_out_of_sample    passed  {"reason": null}
+
+WHAT DIFFERS FROM THE SIX CARDS MEASURED FOR THE PAPER
+--------------------------------------------------------------------------------
+* Not a rented machine: a shared bare-metal 8x H200 box without a scheduler.  One
+  card was measured while other users' jobs ran on other cards (at most three of
+  the other seven) and the host CPUs were busy (load average about 145 of 192
+  threads, every NUMA node 72-78 % busy).  The card was watched every five
+  seconds for the whole campaign (card_watch above): no other compute process
+  was on it during any measured stage.
+* --host-lead auto.  The host needs 0.26-0.56 ms (p10-p99, median 0.41 ms) to
+  launch one fused_experts call; the card needs 0.04 ms for the smallest cell,
+  0.06 ms for the protocol's 256 MB cache flush and 0.19 ms for a keeper matmul.
+  Under the shipped protocol the card finishes what a repetition queues before
+  the host has launched the next one, waits inside the timed window, and the
+  repeats split into a GPU mode and a host mode (60 % of a 104-cell matrix
+  unstable; the bench now stops such a run in its first minute).  The option
+  queues more of the same cache flush ahead of each window, so that a
+  repetition holds twice the host's launch time of GPU work: 1-18 extra flushes
+  for 67 % of the cells (99 % of them shorter than 0.63 ms), none for the
+  rest.  In no cell was the host the slower side.  Rows carry host_call_us,
+  gpu_rep_us and lead_flushes.  The six paper cards were measured without it.
+* Soak 60 s, configured.  The clock probe reported 265 s (soak 408 s per bench)
+  because the H200's clock dithers between 1860 and 1965 MHz from the first
+  seconds on, wider than the probe's 3 % band; there is no drift, and the
+  temperature is flat from 20 s (trace kept with the campaign).  The recheck
+  gate above is what says the soak was enough.
+
+CROSS-CHECKS (same evening; none of them is calibration data)
+--------------------------------------------------------------------------------
+* Shipped protocol on the second, quieter machine of the same model (host load
+  33-50, launch 0.33 ms): stopped as host-bound after 56 of the first cells.
+  With the early stop switched off, 120 of the 779 main cells were unstable
+  and in 129 the host was the slower side; with the option, none.  On the 659
+  cells the shipped protocol measured stably, the option reads 0.8 % lower at
+  the median (p10 -2.9 %, p90 +0.5 %); the 263 of them it does not pad differ
+  by -0.3 %.  The option is needed on this card with either host.
+* Another card on that second machine, --host-lead auto, main matrix (779
+  cells): median +0.48 %, median |difference| 0.69 %, p90 2.5 % against this
+  campaign.  This campaign's own recheck, same card 20 minutes later: 0.78 % and
+  2.5 %.
+* Padding amount: the main matrix measured twice on this card with the queue
+  sized with and without the keeper's share (600 against 522 padded cells):
+  median -0.20 %, p10 -1.7 %, p90 +1.4 %; the 85 cells padded only in the
+  first run read 1.3 % faster there (less duty cycle, higher clock under the
+  700 W cap).
+* Interpreter: one shape's main matrix (153 cells) in a Python 3.10 environment
+  with the same vLLM, torch and Triton, outside the container, on this card:
+  median -0.36 %, median |difference| 0.60 %, p90 2.4 % (host launch 0.40 ms
+  against 0.28 ms in the image).
+* Against the shipped H100 (same chip, slower memory), same cells of the main
+  matrix: 0.91x at the median (0.90x under 0.2 ms, 0.97x above 2 ms).

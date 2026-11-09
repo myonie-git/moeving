@@ -39,6 +39,7 @@ REFIT_HISTORY = {
     "rtxpro6000": {"ds671b", "dsv4flash", "dsv4flash_tk6"},
     "rtx5090": set(),
     "b200": set(),
+    "h200": set(),  # one campaign, pinned as fitted
 }
 
 
@@ -115,6 +116,8 @@ def test_export_binds_selectors_and_scope() -> None:
         ("rtx3090", 32, (118, 2.97, 4.31, 4.9)),
         ("b200", 32, (118, 3.26, 9.08, 13.9)),
         ("h100", 32, (118, 2.24, 6.48, 35.8)),
+        ("h200", 32, (118, 3.12, 6.18, 11.9)),
+        ("h200", 8, (131, 2.66, 6.55, 9.7)),
     ),
 )
 def test_dense_out_of_sample_statistics(card: str, K: int, expected: tuple) -> None:
