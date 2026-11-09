@@ -117,6 +117,7 @@ def test_full_campaign_reproduces_the_packaged_a100_profile(tmp_path: Path):
     state = json.loads((tmp_path / "campaign" / "campaign.json").read_text())
     assert [state["stages"][s]["status"] for s in STAGES] == ["done"] * len(STAGES)
     assert all(g["passed"] for g in state["gates"])
+    assert "| report | done |" in (tmp_path / "campaign" / "report.md").read_text()  # the report counts itself
     assert state["stages"]["settle"]["notes"]["soak_seconds"] == 40  # 20 s settle -> 1.5x + 10
     # every bench was launched with the requested interpreter and the soak
     benches = [c for c in runner.calls if "moeving.calib.compute.gpu.bench_fused018" in c]

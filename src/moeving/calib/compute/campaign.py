@@ -600,6 +600,9 @@ class Campaign:
         unverified.unlink()
 
     def stage_report(self, failed: str | None = None) -> None:
+        if not failed:
+            # the report lists the stages, itself included: it is done once it is written
+            self._stage("report").update({"status": "done", "finished_utc": utc_now()})
         lines = [f"# MoEving compute calibration: {self.state.get('card', self.cfg.card or '?')}", ""]
         prov = self.state.get("provenance", {})
         lines += [f"- status: {'FAILED: ' + failed if failed else 'passed'}", f"- created: {self.state.get('created_utc')}", f"- gpu: {prov.get('gpu')}", f"- stack: {prov.get('stack')}", f"- image: {prov.get('image_digest')}", f"- soak seconds: {self.soak()}"]
