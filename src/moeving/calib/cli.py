@@ -57,6 +57,7 @@ def _campaign_config(args: argparse.Namespace, out: Path):
         settle_seconds=args.settle_seconds,
         heat_every=args.heat_every,
         heat_iters=args.heat_iters,
+        host_lead=args.host_lead,
         device=args.device,
         python=args.python,
         allow_shared_gpu=args.allow_shared_gpu,
@@ -290,6 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
         c.add_argument("--settle-seconds", type=float, default=300.0)
         c.add_argument("--heat-every", type=int, default=4)
         c.add_argument("--heat-iters", type=int, default=4)
+        c.add_argument("--host-lead", default="off", help="off | auto | microseconds: keep the card from waiting for the host inside a timed window (a fast card under a slow or busy host; the bench stops with HOSTBOUND when it is needed)")
         c.add_argument("--dense-median-pct", type=float, default=5.0)
         c.add_argument("--dense-p90-pct", type=float, default=12.0)
         c.add_argument("--allow-shared-gpu", action="store_true", help="measure although other compute processes are on the card (recorded; not calibration grade)")

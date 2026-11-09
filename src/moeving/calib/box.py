@@ -465,9 +465,15 @@ class BoxCalibration:
         smoke.mkdir(exist_ok=True)
         log = self.logs / "smoke_bench.log"
         argv = [self.python, "-m", BENCH_MODULE, "--experiment", "main", "--shapes", "qwen30b", "--max-a", "64", "--out-prefix", str(smoke / "bench"), "--device", "0"]
+        if str(self.cfg.compute.host_lead).lower() not in ("", "off"):
+            argv += ["--host-lead", str(self.cfg.compute.host_lead)]
         code = self._launch("the smoke bench", argv, log, gpu_program_env(self.env, visible=smi_selector(self.cfg.compute.device, self.env)))
         text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
         errors = len(re.findall(r"^CELLERR", text, re.M))
+        if "HOSTBOUND ABORT" in text:
+            for leftover in smoke.glob("bench_*.jsonl"):
+                leftover.unlink()
+            raise BoxError("the card finishes its queued work before the host has launched the next repetition, so timed windows would hold the host's launch time (see logs/smoke_bench.log); run the same command with --host-lead auto")
         if code != 0 or "ALL DONE" not in text or errors:
             raise BoxError(f"the fused-kernel smoke failed (exit {code}, {errors} cell errors); see logs/smoke_bench.log")
         payload = self._capture(smoke / "fabric.json", rows=(2, 8), log="smoke_fabric.log", repeats=2, warmup=1)

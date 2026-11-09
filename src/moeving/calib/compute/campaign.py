@@ -82,6 +82,7 @@ class CampaignConfig:
     settle_seconds: float = 300.0
     heat_every: int = 4
     heat_iters: int = 4
+    host_lead: str = "off"  # off | auto | microseconds (bench --host-lead): a fast card under a slow or busy host
     device: int = 0
     python: str = sys.executable
     allow_shared_gpu: bool = False
@@ -457,6 +458,8 @@ class Campaign:
             "--device",
             "0",  # CUDA_VISIBLE_DEVICES pins the physical card
         ]
+        if str(self.cfg.host_lead).lower() not in ("", "off"):
+            argv += ["--host-lead", str(self.cfg.host_lead)]
         if ks:
             argv += ["--ks", ",".join(str(k) for k in ks)]
         for spec in self.custom_shape_specs():
@@ -469,6 +472,15 @@ class Campaign:
             discarded = sum(drop_rows_since(prefix.with_name(prefix.name + suffix), float(sighting["last_clean_t"])) for suffix in ("_time.jsonl", "_kern.jsonl"))
             raise CampaignError(self._interrupted(experiment, discarded))
         gate = log_gate(log, self.cfg.thresholds)
+        if gate.detail.get("host_bound_abort"):
+            # the bench gave up early: what it timed holds the host's launch time, not the card's
+            for suffix in ("_time.jsonl", "_kern.jsonl", "_cfg.jsonl"):
+                prefix.with_name(prefix.name + suffix).unlink(missing_ok=True)
+            raise CampaignError(
+                f"stage {experiment!r}: the card finishes its queued work before the host has launched the next repetition "
+                f"({gate.detail['host_bound_cells']} cells), so the timed windows would hold the host's launch time; the stage's rows were removed. "
+                "Run the same command with --host-lead auto"
+            )
         gate.detail["exit_code"] = code
         if code != 0:
             gate = GateResult(gate.name, False, gate.detail)

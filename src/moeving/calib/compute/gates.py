@@ -102,6 +102,7 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
 _CELLERR = re.compile(r"^CELLERR(?! OOM)", re.M)
 _CELLOOM = re.compile(r"^CELLERR OOM (.*)$", re.M)
 _KERNERR = re.compile(r"^KERNERR", re.M)
+_HOSTBOUND = re.compile(r"^HOSTBOUND (?!ABORT)", re.M)
 _INVOCATION = re.compile(r"^# \S+ \$ ", re.M)  # the header subprocess_runner writes before every launch
 
 
@@ -126,6 +127,11 @@ def log_gate(log_path: Path, thresholds: GateThresholds, *, require_done: bool =
     done = "ALL DONE" in text
     passed = cell_errors <= thresholds.cell_errors_max and len(oom_cells) <= thresholds.oom_cells_max and (done or not require_done)
     detail = {"cell_errors": cell_errors, "oom_cells": len(oom_cells), "kern_errors": kern_errors, "all_done": done, "log": Path(log_path).name}
+    host_bound = len(_HOSTBOUND.findall(text))
+    if host_bound:
+        detail["host_bound_cells"] = host_bound  # cells whose host launch outlasted the GPU work queued per repetition
+    if "HOSTBOUND ABORT" in text:
+        detail["host_bound_abort"] = True
     if oom_cells:
         detail["oom_cell_list"] = oom_cells  # goes into the profile: the cells its matrix lacks
     return GateResult("bench_log", passed, detail)

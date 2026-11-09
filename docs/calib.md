@@ -143,6 +143,25 @@ watch can only match to its own programs from the host's PID namespace;
 without it the watch counts processes per card, and a second one is taken
 for somebody else's.
 
+Fast card, slow host: the repetitions of a cell are queued without waiting
+for the GPU, so a timed window holds GPU time as long as the host queues
+work faster than the card executes it.  Launching one fused-MoE call costs
+the host 0.15-0.4 ms of Python; a small cell costs a fast card under 0.1 ms.
+When the host is the slower side (a busy shared machine, a weak CPU), the
+card waits inside the window and the window reads the host's launch time:
+repeats split into two modes and the unstable-cells gate fails.  The bench
+records both sides for every cell (`host_call_us`, `gpu_rep_us`), logs the
+cells where the host is slower as `HOSTBOUND`, and stops within the first
+minute when a quarter of them are.  `--host-lead auto` then queues more of
+the protocol's own cache flush ahead of each window, enough that a
+repetition holds twice the host's launch time of GPU work.  A cell that
+already does is measured exactly as without the option; for the padded
+cells the window, and the cache state it starts from, are the same.  On the
+H200 this reproduced the fast mode of the unpadded repeats within 1-3 %,
+where a denser clock keeper (`--heat-every 1`) pushed the card into its
+power cap and read 4-8 % slow.  The six shipped cards were measured without
+the option (their hosts kept ahead of the cards).
+
 Which interpreter: `--python` runs the GPU programs; it needs vLLM, torch and
 Triton.  From a source checkout the package is put on its `PYTHONPATH`, so
 it does not have to be installed there; an installed copy must be installed

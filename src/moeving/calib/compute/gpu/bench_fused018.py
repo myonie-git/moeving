@@ -31,6 +31,16 @@ dense 9df213aa48974692430e559709890196):
     iteration, inside the same stream but outside the event window; median
     over adaptive reps; in-loop clock-keeper bursts every ``--heat-every`` reps;
   * WARM timing recorded alongside.
+One extension, off by default (``--host-lead``).  The repetitions of a cell are queued
+without waiting for the GPU, so a window is GPU time as long as the host queues work
+faster than the card executes it.  A fast card under a slow or busy host turns that
+around for the small cells: the card finishes the flush and the kernels before the
+host has launched the next ones, waits, and the window reads the host's launch time
+(repeats split into two modes; the median lands on the wrong one).  ``--host-lead
+auto`` queues more of the same flush ahead of each window, enough that one repetition
+holds twice the host's launch time of GPU work; a cell that already does is measured
+exactly as before.  Every row records the host's launch time and the GPU work queued
+per repetition, and a cell whose host is the slower of the two is logged ``HOSTBOUND``.
 Outputs (resumable, append-only JSONL):
   {prefix}_time.jsonl  one row per workload cell (cold+warm stats, config, tiles, waves)
   {prefix}_cfg.jsonl   config-selector band map per (shape, E_local)
@@ -66,6 +76,45 @@ E_LOCAL_MAX = 32             # 64 for the k64 experiment (replica slots up to 64
 DEFAULT_RATIO = 1.5          # assignments per received row (their staircase: 4096/2749)
 RATIOS = (1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0)   # coalescing campaign; a row holds at most min(top_k, K) locals
 FLUSH_BYTES = 256 * 1024 * 1024
+HOST_LEAD_FACTOR = 2.0            # --host-lead auto: GPU work per repetition, in host launch times
+HOSTBOUND_ABORT_AFTER = 40        # cells timed before the bench judges the machine
+HOSTBOUND_ABORT_FRACTION = 0.25   # of them host-bound: stop, the campaign would be thrown away
+
+
+def parse_host_lead(text) -> tuple[str, float]:
+    """``off`` | ``auto`` | microseconds -> (mode, seconds of GPU work to queue per repetition)."""
+
+    text = str(text).strip().lower()
+    if text in ("", "off", "0", "0.0"):
+        return "off", 0.0
+    if text == "auto":
+        return "auto", 0.0
+    try:
+        value = float(text)
+    except ValueError:
+        raise SystemExit(f"--host-lead must be off, auto or a number of microseconds, got {text!r}") from None
+    if value < 0:
+        raise SystemExit("--host-lead must not be negative")
+    return "fixed", value * 1e-6
+
+
+def lead_flushes(need_s: float, cell_s: float, flush_s: float) -> int:
+    """Flushes to queue ahead of a window so that one repetition holds ``need_s`` of GPU work.
+
+    The protocol's own flush and the cell count toward it; a cell that is long
+    enough gets none and is measured exactly as without the option.
+    """
+
+    if need_s <= 0 or flush_s <= 0:
+        return 0
+    return max(0, math.ceil((need_s - cell_s - flush_s) / flush_s))
+
+
+def gpu_work_per_rep(cell_s: float, flush_s: float, lead: int, keeper_s: float, heat_every: int, heat_iters: int) -> float:
+    """GPU time one repetition of the cold loop queues: the flushes, the cell, its share of the keeper."""
+
+    keeper = heat_iters * keeper_s / heat_every if heat_every > 0 else 0.0
+    return cell_s + (lead + 1) * flush_s + keeper
 
 
 def add_shape_spec(spec: str) -> str:
@@ -139,12 +188,15 @@ def tiles_of(counts, block_m):
 
 # ------------------------------------------------------------------- timing
 class Bench:
-    def __init__(self, device, heat_every=4, heat_iters=4):
+    def __init__(self, device, heat_every=4, heat_iters=4, host_lead="off"):
         # heat_every/heat_iters default to the A100/H100 campaign values; they are
         # per-card knobs the protocol already declares (FUSED018_HANDOVER §6:
         # "A100 每 8×2 就够, H100 个别宿主机 DVFS 更黏"). Defaults keep the code
         # path bit-identical to the 2026-08-12 campaign.
         self.heat_every, self.heat_iters = int(heat_every), int(heat_iters)
+        self.lead_mode, self.lead_s = parse_host_lead(host_lead)
+        self.flush_s = self.keeper_s = 0.0   # GPU time of one flush / one keeper matmul (measure_fixed)
+        self.last = {}                       # host launch time and queued GPU work of the last cold cell
         self.device = device
         self.flush = torch.zeros(FLUSH_BYTES // 4, dtype=torch.float32, device=device)
         self.sm = torch.cuda.get_device_properties(device).multi_processor_count
@@ -171,6 +223,24 @@ class Bench:
             torch.cuda.synchronize()
         print(f"SOAK {seconds}s done clk={self.clock_khz()}", flush=True)
 
+    def measure_fixed(self, reps=30):
+        """GPU time of the two fixed pieces of work the protocol queues around a window.
+
+        Each is timed with keeper work queued ahead of it, so the host is not
+        the limit.  Used to tell whether the host or the card is the slower
+        side of a cell, and by ``--host-lead`` to size the queue.
+        """
+        def gpu_time(work):
+            evs = [(torch.cuda.Event(True), torch.cuda.Event(True)) for _ in range(reps)]
+            for s, e in evs:
+                self.keep_hot(2)
+                s.record(); work(); e.record()
+            torch.cuda.synchronize()
+            return float(statistics.median(s.elapsed_time(e) for s, e in evs)) * 1e-3
+        self.flush_s = gpu_time(self.flush.zero_)
+        self.keeper_s = gpu_time(lambda: self.keep_hot(1))
+        return {"flush_us": round(self.flush_s * 1e6, 1), "keeper_us": round(self.keeper_s * 1e6, 1)}
+
     def clock_khz(self):
         try:
             return int(torch.cuda.clock_rate(self.device))
@@ -178,15 +248,22 @@ class Bench:
             return -1
 
     def time_cold(self, fn, target_s=1.0, min_reps=30, max_reps=120):
+        launches = []
         for _ in range(5):
-            fn()
+            t0 = time.perf_counter(); fn(); launches.append(time.perf_counter() - t0)
         torch.cuda.synchronize()
+        host_call = float(statistics.median(launches))   # what the host needs to launch the cell once
+        padded = self.lead_mode != "off"
         # quick estimate for rep count
+        if padded:
+            self.keep_hot(self.heat_iters)   # queued ahead, so the estimate is the card's time, not the host's
         self.flush.zero_()
         e0, e1 = torch.cuda.Event(True), torch.cuda.Event(True)
         e0.record(); fn(); e1.record(); torch.cuda.synchronize()
         est = max(e0.elapsed_time(e1) * 1e-3, 1e-6)
         reps = int(min(max_reps, max(min_reps, target_s / est)))
+        need = HOST_LEAD_FACTOR * host_call if self.lead_mode == "auto" else self.lead_s
+        lead = lead_flushes(need, est, self.flush_s) if padded else 0
         evs = [(torch.cuda.Event(True), torch.cuda.Event(True)) for _ in range(reps)]
         for j, (s, e) in enumerate(evs):
             if j % self.heat_every == 0:
@@ -195,10 +272,14 @@ class Bench:
                                      # floors read 2-3x above the sustained-serving level
                                      # (every-8x2 sufficed on A100; H100 hosts with
                                      # stickier DVFS need every-4x4)
+            for _ in range(lead):
+                self.flush.zero_()           # --host-lead: more of the same flush ahead of the window
             self.flush.zero_()
             s.record(); fn(); e.record()
         torch.cuda.synchronize()
         xs = sorted(s.elapsed_time(e) * 1e-3 for s, e in evs)
+        queued = gpu_work_per_rep(xs[0], self.flush_s, lead, self.keeper_s, self.heat_every, self.heat_iters)
+        self.last = {"host_call_us": round(host_call * 1e6, 1), "gpu_rep_us": round(queued * 1e6, 1), "lead_flushes": lead}
         return xs, reps
 
     def time_warm(self, fn, reps=30, warmup=5):
@@ -230,7 +311,8 @@ class Campaign:
         torch.cuda.set_device(self.device)
         torch.manual_seed(20260812)
         self.fused, self.try_cfg = import_vllm_bits()
-        self.bench = Bench(self.device, args.heat_every, args.heat_iters)
+        self.bench = Bench(self.device, args.heat_every, args.heat_iters, getattr(args, "host_lead", "off"))
+        self.cells = self.hostbound = 0
         self.done = self.load_done(args.out_prefix + "_time.jsonl")
         self.fh_time = open(args.out_prefix + "_time.jsonl", "a")
         self.fh_cfg = open(args.out_prefix + "_cfg.jsonl", "a")
@@ -241,7 +323,7 @@ class Campaign:
             "torch": torch.__version__, "cuda": torch.version.cuda,
             "vllm": self.vllm_version(),
             "soak_s": args.soak_seconds, "heat_every": args.heat_every,
-            "heat_iters": args.heat_iters,
+            "heat_iters": args.heat_iters, "host_lead": str(getattr(args, "host_lead", "off")),
         }
         print("META", json.dumps(self.meta), flush=True)
 
@@ -311,6 +393,7 @@ class Campaign:
 
         self.bench.keep_hot()
         cold, reps = self.bench.time_cold(fn)
+        timing = dict(self.bench.last)
         clock = self.bench.clock_khz()
         self.bench.keep_hot(3)
         warm = self.bench.time_warm(fn)
@@ -325,12 +408,14 @@ class Campaign:
             "clock_khz": clock,
             "sec": float(statistics.median(cold)),
             **{k2: v for k2, v in self.meta.items() if k2 in ("device", "sm")},
+            **timing,
             "ts": time.time(),
         }
         if dist != "uniform":
             row["counts"] = counts
         self.fh_time.write(json.dumps(row) + "\n"); self.fh_time.flush()
         self.done.add(key)
+        self.note_host(key, timing)
         print(f"[{name}/{exp}] K={k} A={total} {dist} r={ratio} e={e_local} "
               f"cold={row['cold']['med']*1e3:.3f}ms warm={row['warm']['med']*1e3:.3f}ms "
               f"bm={bm} tiles={tiles}", flush=True)
@@ -338,6 +423,19 @@ class Campaign:
             self.run_kern(key, fn)
         del hid, wts, emap, ids
         torch.cuda.empty_cache()
+
+    def note_host(self, key, timing):
+        """Log a cell whose host is slower than the GPU work queued per repetition; stop a hopeless run."""
+        self.cells += 1
+        if timing["gpu_rep_us"] <= 0 or timing["host_call_us"] <= timing["gpu_rep_us"]:
+            return
+        self.hostbound += 1
+        print(f"HOSTBOUND {key} host_launch={timing['host_call_us']}us queued_gpu_work={timing['gpu_rep_us']}us", flush=True)
+        if self.bench.lead_mode == "off" and self.cells >= HOSTBOUND_ABORT_AFTER and self.hostbound > HOSTBOUND_ABORT_FRACTION * self.cells:
+            print(f"HOSTBOUND ABORT {self.hostbound} of {self.cells} cells: the card finishes its queued work before the host "
+                  "has launched the next repetition, so the timed windows hold the host's launch time. "
+                  "Run with --host-lead auto.", flush=True)
+            raise SystemExit(3)
 
     def run_kern(self, key, fn, invokes=5):
         try:
@@ -598,6 +696,7 @@ class Campaign:
 
     def run(self):
         self.bench.soak(self.args.soak_seconds)
+        print("FIXED", json.dumps(self.bench.measure_fixed()), flush=True)
         runner = {"main": self.run_shape_main, "ratio": self.run_shape_ratio, "k64": self.run_shape_k64, "dense": self.run_shape_dense}[self.args.experiment]
         for name in self.args.shapes:
             runner(name)
@@ -617,6 +716,9 @@ def main(argv=None):
                     help="thermal settle before the first timed cell; 0 = campaign default")
     ap.add_argument("--heat-every", type=int, default=4, help="in-loop keeper cadence (reps)")
     ap.add_argument("--heat-iters", type=int, default=4, help="in-loop keeper iters per burst")
+    ap.add_argument("--host-lead", default="off",
+                    help="off (default) | auto | microseconds: GPU work queued per repetition so the card never waits "
+                         "for the host inside a timed window (fast card under a slow or busy host; see the module docstring)")
     ap.add_argument("--device", type=int, default=0, help="CUDA device index")
     args = ap.parse_args(argv)
     for spec in args.shape_spec:
@@ -630,6 +732,7 @@ def main(argv=None):
             raise SystemExit(f"unknown shape {s}")
     if args.experiment == "k64":
         E_LOCAL_MAX = 64
+    parse_host_lead(args.host_lead)   # reject a bad value before the weights are allocated
     Campaign(args).run()
 
 

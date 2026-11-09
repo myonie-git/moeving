@@ -437,3 +437,55 @@ def test_preflight_refuses_memory_that_no_listed_process_explains(monkeypatch: p
     result = gates.preflight(0)
     assert not result.passed and result.detail["memory_used_mib"] == 30000 and "no compute process listed" in result.detail["unexplained_memory"]
     assert gates.preflight(0, allow_shared=True).passed
+
+
+# ------------------------------------------------------------ fast card, slow host
+def test_host_lead_sizes_the_queue_ahead_of_a_window():
+    bench = pytest.importorskip("moeving.calib.compute.gpu.bench_fused018")
+    assert bench.parse_host_lead("off") == ("off", 0.0) and bench.parse_host_lead("auto") == ("auto", 0.0)
+    assert bench.parse_host_lead("800") == ("fixed", pytest.approx(800e-6))
+    with pytest.raises(SystemExit):
+        bench.parse_host_lead("fast")
+    # H200 numbers: a 57 us cell, a 61.5 us flush, the host needs 360 us per launch
+    lead = bench.lead_flushes(2 * 360e-6, 57e-6, 61.5e-6)
+    assert lead == 10 and 57e-6 + (lead + 1) * 61.5e-6 >= 2 * 360e-6
+    assert bench.lead_flushes(2 * 360e-6, 800e-6, 61.5e-6) == 0  # a long cell is measured as without the option
+    assert bench.lead_flushes(0.0, 57e-6, 61.5e-6) == 0 and bench.lead_flushes(1e-3, 57e-6, 0.0) == 0
+    # default cadence (keeper 4 matmuls of 198 us every 4 repetitions): 57 + 61.5 + 198 = 316.5 us queued, the host needs more
+    assert bench.gpu_work_per_rep(57e-6, 61.5e-6, 0, 198e-6, 4, 4) == pytest.approx(316.5e-6)
+    assert bench.gpu_work_per_rep(57e-6, 61.5e-6, 10, 198e-6, 4, 4) == pytest.approx(931.5e-6)
+
+
+class HostBoundRunner(FakeRunner):
+    """The bench gives up on the main stage: the card outruns the host."""
+
+    def __call__(self, argv, log_path: Path, env) -> int:
+        argv = [str(a) for a in argv]
+        if "--out-prefix" in argv and "--host-lead" not in argv:
+            self.calls.append(argv)
+            prefix = Path(argv[argv.index("--out-prefix") + 1])
+            prefix.parent.mkdir(parents=True, exist_ok=True)
+            prefix.with_name(prefix.name + "_time.jsonl").write_text(json.dumps({"key": "x", "ts": 1.0}) + "\n")
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            log_path.write_text("".join(f"HOSTBOUND cell{i} host_launch=360.0us queued_gpu_work=316.5us\n" for i in range(30)) + "HOSTBOUND ABORT 30 of 40 cells: ...\n")
+            return 3
+        return super().__call__(argv, log_path, env)
+
+
+def test_a_card_that_outruns_its_host_stops_early_and_names_the_option(tmp_path: Path):
+    runner = HostBoundRunner()
+    with pytest.raises(CampaignError, match=r"stage 'main'.*30 cells.*--host-lead auto"):
+        Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}).run()
+    assert not (tmp_path / "campaign" / "results" / "a100fused018_time.jsonl").exists()  # host times, not the card's
+    # the same campaign with the option: every bench gets it, and the campaign completes
+    profile = Campaign(_config(tmp_path, host_lead="auto"), runner=runner, preflight_fn=_preflight_ok, env={}).run()
+    assert profile.is_file()
+    benches = [c for c in runner.calls if "--out-prefix" in c and "--host-lead" in c]
+    assert len(benches) == 8 and all(c[c.index("--host-lead") + 1] == "auto" for c in benches)
+
+
+def test_log_gate_counts_host_bound_cells(tmp_path: Path):
+    log = tmp_path / "main.log"
+    log.write_text("# 2026-11-09T00:00:00Z $ python -m bench\nHOSTBOUND a host_launch=1us queued_gpu_work=0.5us\n[q/grid] K=1\nALL DONE\n")
+    gate = gates.log_gate(log, GateThresholds())
+    assert gate.passed and gate.detail["host_bound_cells"] == 1 and "host_bound_abort" not in gate.detail
