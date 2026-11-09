@@ -38,9 +38,12 @@ around for the small cells: the card finishes the flush and the kernels before t
 host has launched the next ones, waits, and the window reads the host's launch time
 (repeats split into two modes; the median lands on the wrong one).  ``--host-lead
 auto`` queues more of the same flush ahead of each window, enough that one repetition
-holds twice the host's launch time of GPU work; a cell that already does is measured
-exactly as before.  Every row records the host's launch time and the GPU work queued
-per repetition, and a cell whose host is the slower of the two is logged ``HOSTBOUND``.
+(the flushes, the cell and its share of the keeper) holds twice the host's launch time
+of GPU work; a cell that already does is measured exactly as before.  No more than
+that: on a power-capped card the padding lowers the duty cycle, the clock stays higher,
+and a padded cell of 0.5 ms and more reads 1-3 % faster than the unpadded one would.
+Every row records the host's launch time and the GPU work queued per repetition, and a
+cell whose host is the slower of the two is logged ``HOSTBOUND``.
 Outputs (resumable, append-only JSONL):
   {prefix}_time.jsonl  one row per workload cell (cold+warm stats, config, tiles, waves)
   {prefix}_cfg.jsonl   config-selector band map per (shape, E_local)
@@ -98,23 +101,29 @@ def parse_host_lead(text) -> tuple[str, float]:
     return "fixed", value * 1e-6
 
 
-def lead_flushes(need_s: float, cell_s: float, flush_s: float) -> int:
+def lead_flushes(need_s: float, cell_s: float, flush_s: float, keeper_share_s: float = 0.0) -> int:
     """Flushes to queue ahead of a window so that one repetition holds ``need_s`` of GPU work.
 
-    The protocol's own flush and the cell count toward it; a cell that is long
-    enough gets none and is measured exactly as without the option.
+    The cell, the protocol's own flush and the repetition's share of the keeper
+    count toward it; a cell that is long enough gets none and is measured
+    exactly as without the option.
     """
 
     if need_s <= 0 or flush_s <= 0:
         return 0
-    return max(0, math.ceil((need_s - cell_s - flush_s) / flush_s))
+    return max(0, math.ceil((need_s - cell_s - flush_s - keeper_share_s) / flush_s))
+
+
+def keeper_share(keeper_s: float, heat_every: int, heat_iters: int) -> float:
+    """GPU time of the clock keeper per repetition (``heat_iters`` matmuls every ``heat_every`` repetitions)."""
+
+    return heat_iters * keeper_s / heat_every if heat_every > 0 else 0.0
 
 
 def gpu_work_per_rep(cell_s: float, flush_s: float, lead: int, keeper_s: float, heat_every: int, heat_iters: int) -> float:
     """GPU time one repetition of the cold loop queues: the flushes, the cell, its share of the keeper."""
 
-    keeper = heat_iters * keeper_s / heat_every if heat_every > 0 else 0.0
-    return cell_s + (lead + 1) * flush_s + keeper
+    return cell_s + (lead + 1) * flush_s + keeper_share(keeper_s, heat_every, heat_iters)
 
 
 def add_shape_spec(spec: str) -> str:
@@ -263,7 +272,7 @@ class Bench:
         est = max(e0.elapsed_time(e1) * 1e-3, 1e-6)
         reps = int(min(max_reps, max(min_reps, target_s / est)))
         need = HOST_LEAD_FACTOR * host_call if self.lead_mode == "auto" else self.lead_s
-        lead = lead_flushes(need, est, self.flush_s) if padded else 0
+        lead = lead_flushes(need, est, self.flush_s, keeper_share(self.keeper_s, self.heat_every, self.heat_iters)) if padded else 0
         evs = [(torch.cuda.Event(True), torch.cuda.Event(True)) for _ in range(reps)]
         for j, (s, e) in enumerate(evs):
             if j % self.heat_every == 0:

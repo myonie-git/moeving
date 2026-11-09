@@ -154,13 +154,17 @@ records both sides for every cell (`host_call_us`, `gpu_rep_us`), logs the
 cells where the host is slower as `HOSTBOUND`, and stops within the first
 minute when a quarter of them are.  `--host-lead auto` then queues more of
 the protocol's own cache flush ahead of each window, enough that a
-repetition holds twice the host's launch time of GPU work.  A cell that
-already does is measured exactly as without the option; for the padded
-cells the window, and the cache state it starts from, are the same.  On the
-H200 this reproduced the fast mode of the unpadded repeats within 1-3 %,
-where a denser clock keeper (`--heat-every 1`) pushed the card into its
-power cap and read 4-8 % slow.  The six shipped cards were measured without
-the option (their hosts kept ahead of the cards).
+repetition (the flushes, the cell, its share of the clock keeper) holds
+twice the host's launch time of GPU work.  A cell that already does is
+measured exactly as without the option; for the padded cells the window,
+and the cache state it starts from, are the same.  On the H200 the padded
+small cells reproduced the fast mode of the unpadded repeats within 1 %.
+The padding is kept to what the host needs because it lowers the duty
+cycle: a power-capped card then holds a higher clock, and a padded cell of
+half a millisecond read 1-3 % faster than unpadded.  A denser clock keeper
+(`--heat-every 1`) also hides the host, but its matmuls push the card into
+the power cap and every cell read 4-8 % slow.  The six shipped cards were
+measured without the option (their hosts kept ahead of the cards).
 
 Which interpreter: `--python` runs the GPU programs; it needs vLLM, torch and
 Triton.  From a source checkout the package is put on its `PYTHONPATH`, so

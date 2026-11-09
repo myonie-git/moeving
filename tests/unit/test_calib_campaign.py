@@ -446,10 +446,13 @@ def test_host_lead_sizes_the_queue_ahead_of_a_window():
     assert bench.parse_host_lead("800") == ("fixed", pytest.approx(800e-6))
     with pytest.raises(SystemExit):
         bench.parse_host_lead("fast")
-    # H200 numbers: a 57 us cell, a 61.5 us flush, the host needs 360 us per launch
-    lead = bench.lead_flushes(2 * 360e-6, 57e-6, 61.5e-6)
-    assert lead == 10 and 57e-6 + (lead + 1) * 61.5e-6 >= 2 * 360e-6
-    assert bench.lead_flushes(2 * 360e-6, 800e-6, 61.5e-6) == 0  # a long cell is measured as without the option
+    # H200 numbers: a 57 us cell, a 61.5 us flush, a keeper of 4 x 198 us every 4 repetitions; the host needs 440 us per launch
+    share = bench.keeper_share(198e-6, 4, 4)
+    assert share == pytest.approx(198e-6) and bench.keeper_share(198e-6, 0, 4) == 0.0
+    lead = bench.lead_flushes(2 * 440e-6, 57e-6, 61.5e-6, share)
+    assert lead == 10 and bench.gpu_work_per_rep(57e-6, 61.5e-6, lead, 198e-6, 4, 4) >= 2 * 440e-6
+    # a cell that already queues twice the host's launch time is measured as without the option
+    assert bench.lead_flushes(2 * 440e-6, 621e-6, 61.5e-6, share) == 0 and bench.lead_flushes(2 * 440e-6, 600e-6, 61.5e-6, share) == 1
     assert bench.lead_flushes(0.0, 57e-6, 61.5e-6) == 0 and bench.lead_flushes(1e-3, 57e-6, 0.0) == 0
     # default cadence (keeper 4 matmuls of 198 us every 4 repetitions): 57 + 61.5 + 198 = 316.5 us queued, the host needs more
     assert bench.gpu_work_per_rep(57e-6, 61.5e-6, 0, 198e-6, 4, 4) == pytest.approx(316.5e-6)
