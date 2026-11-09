@@ -49,6 +49,12 @@ whether the machine and the environment are ready, and leaves the rest
 pending.  Every option of `compute` is accepted (`--device` picks the card the
 campaign measures, among the visible ones).
 
+A campaign that stops after its last GPU stage (at the fit, the export or
+the out-of-sample validation) has measured everything.  The capture after the
+campaign is then taken before the command returns, so nothing that is left
+needs the machine: the same command finishes the remaining stages wherever
+the directory is copied, without a GPU.
+
 `<out>/BOX_REPORT.md` is the summary.  `<out>/<name>.json` refers to
 `compute/<card>.json` and `fabric/microcalibration_*.json` by relative path,
 so the directory loads wherever it is copied:

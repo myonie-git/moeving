@@ -207,6 +207,11 @@ class Campaign:
     def _done(self, name: str) -> bool:
         return self._stage(name).get("status") == "done"
 
+    def measured(self) -> bool:
+        """Every GPU stage is finished; what remains (pool, fit, export, validation) needs no card."""
+
+        return all(self._stage(s).get("status") in ("done", "skipped") for s in ("preflight", "settle", *EXPERIMENTS))
+
     def _finish(self, name: str, status: str, **notes: Any) -> None:
         stage = self._stage(name)
         stage.update({"status": status, "finished_utc": utc_now(), **({"notes": notes} if notes else {})})
@@ -386,7 +391,12 @@ class Campaign:
         self._bench("recheck", (self.cfg.dense_shape,))
         original = load_jsonl(self.prefix("main").with_name(self.prefix("main").name + "_time.jsonl"))
         recheck = load_jsonl(self.prefix("recheck").with_name(self.prefix("recheck").name + "_time.jsonl"))
-        self._gate(recheck_gate(original, recheck, self.cfg.thresholds))
+        gate = recheck_gate(original, recheck, self.cfg.thresholds)
+        if not gate.passed:
+            # the bench finished, the drift gate did not pass: the stage is not done, or a
+            # second invocation would walk past the gate
+            self._finish("recheck", "failed", **self._stage("recheck").get("notes", {}))
+        self._gate(gate)
 
     def stage_manifest(self) -> None:
         adds = []

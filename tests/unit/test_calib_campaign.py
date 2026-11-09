@@ -168,6 +168,33 @@ def test_a_resumed_campaign_clears_the_failure_and_keeps_the_history(tmp_path: P
     assert [g["passed"] for g in state["gates"] if g["name"] == "bench_log"].count(False) == 1
 
 
+class DriftingRunner(FakeRunner):
+    """The cells measured again at the end read 20 % slower than at the start."""
+
+    def __call__(self, argv, log_path: Path, env) -> int:
+        code = super().__call__(argv, log_path, env)
+        argv = [str(a) for a in argv]
+        if "--out-prefix" in argv and argv[argv.index("--out-prefix") + 1].endswith("_recheck"):
+            path = Path(argv[argv.index("--out-prefix") + 1] + "_time.jsonl")
+            rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+            for row in rows:
+                row["cold"] = {k: v * 1.2 for k, v in row["cold"].items()}
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return code
+
+
+def test_a_failed_drift_gate_is_not_walked_past_on_the_next_run(tmp_path: Path):
+    runner = DriftingRunner()
+    for _ in range(2):  # the second invocation meets the same gate, not the stages behind it
+        campaign = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={})
+        with pytest.raises(CampaignError, match="recheck"):
+            campaign.run()
+        state = json.loads((tmp_path / "campaign" / "campaign.json").read_text())
+        assert state["stages"]["recheck"]["status"] == "failed" and state["stages"]["fit"]["status"] == "pending"
+        assert not (tmp_path / "campaign" / "a100.json").exists() and not (tmp_path / "campaign" / "a100.unverified.json").exists()
+        assert campaign.measured() is False
+
+
 def test_preflight_refuses_a_shared_gpu(tmp_path: Path):
     shared = GateResult("preflight", False, {"identity": {"name": "NVIDIA A100-SXM4-80GB"}, "foreign_processes": ["GPU-x, 4242, 1034 MiB, python"]})
     campaign = Campaign(_config(tmp_path), runner=FakeRunner(), preflight_fn=lambda: shared, env={})

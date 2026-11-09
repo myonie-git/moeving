@@ -481,12 +481,28 @@ class BoxCalibration:
         }
 
     def stage_compute(self) -> None:
-        self._require_idle("the compute campaign")
         try:
             campaign = Campaign(self.cfg.compute, runner=self.runner, preflight_fn=self.compute_preflight_fn, env=self.env)
+        except CampaignError as exc:
+            raise BoxError(str(exc)) from exc
+        if not campaign.measured():  # the CPU stages of a measured campaign can be finished anywhere
+            self._require_idle("the compute campaign")
+        try:
             profile = campaign.run()
         except CampaignError as exc:
-            raise BoxError(f"compute campaign stopped: {exc} (see compute/report.md)") from exc
+            note = ""
+            if campaign.measured():
+                # nothing left of the campaign needs the card; take the one capture that still
+                # needs the machine now, so the rest can be finished without it
+                note = "; the measurements are complete and the remaining stages need no GPU"
+                recheck = self.fabric_dir / "recheck.json"
+                if "recheck" in self.cfg.stages and not recheck.is_file():
+                    try:
+                        self._capture(recheck, rows=self.cfg.fabric_rows, log="fabric_recheck.log", core=False)
+                        note += " (the capture after the campaign was taken)"
+                    except BoxError as capture_error:
+                        note += f" (the capture after the campaign failed: {capture_error})"
+            raise BoxError(f"compute campaign stopped: {exc} (see compute/report.md){note}") from exc
         if profile is None or not Path(profile).is_file():
             raise BoxError("the compute campaign wrote no card profile")
         blob = json.loads(Path(profile).read_text(encoding="utf-8"))["cards"][self.cfg.card]

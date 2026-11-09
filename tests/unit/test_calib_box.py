@@ -185,6 +185,31 @@ def test_a_failed_capture_stops_and_resumes_without_repeating(tmp_path: Path):
     assert state["stages"]["compute"]["status"] == "pending"
 
 
+def test_a_campaign_stopped_after_measuring_leaves_nothing_that_needs_the_machine(tmp_path: Path):
+    from moeving.calib.compute.gates import GateThresholds
+    from moeving.calib.compute.validate_dense import DenseGate
+
+    out = tmp_path / "box"
+    runner = BoxRunner()
+    strict = CampaignConfig(out=out / "compute", card="a100", python="python-with-vllm", settle_seconds=1.0, thresholds=GateThresholds(dense=DenseGate(median_pct=0.5, p90_pct=1.0)))
+    first = BoxCalibration(BoxConfig(out=out, card="a100", compute=strict), runner=runner, inventory_fn=_inventory(), compute_preflight_fn=_preflight_ok, env={})
+    with pytest.raises(BoxError, match="measurements are complete.*capture after the campaign was taken"):
+        first.run()
+    assert (out / "fabric" / "recheck.json").is_file() and (out / "compute" / "a100.unverified.json").is_file()
+    gpu_programs = len(runner.calls)
+
+    # the remaining stages run where there is no card at all: nvidia-smi is not even there
+    def no_nvidia_smi() -> dict:
+        raise FileNotFoundError("nvidia-smi")
+
+    relaxed = CampaignConfig(out=out / "compute", card="a100", python="python-with-vllm", settle_seconds=1.0)
+    second = BoxCalibration(BoxConfig(out=out, card="a100", compute=relaxed), runner=runner, inventory_fn=no_nvidia_smi, compute_preflight_fn=_preflight_ok, env={})
+    platform_path = second.run()
+    assert platform_path is not None and Platform.load(platform_path).kind == "nvlink_endpoint"
+    assert len(runner.calls) == gpu_programs  # no GPU program was started
+    assert json.loads((out / "box.json").read_text())["status"] == "done"
+
+
 def test_a_busy_machine_is_refused_unless_allowed(tmp_path: Path):
     with pytest.raises(BoxError, match="other compute process"):
         _box(tmp_path / "busy", BoxRunner(), _inventory(foreign=2), stages=("receipt",)).run()
