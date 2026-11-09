@@ -72,7 +72,7 @@ def probe(seconds: float = 300.0, interval: float = 5.0, device: int = 0) -> dic
 
     import torch
 
-    from moeving.calib.provenance import smi_selector
+    from moeving.calib.provenance import smi_selector, token
 
     dev = torch.device("cuda", device)
     torch.cuda.set_device(dev)
@@ -97,8 +97,8 @@ def probe(seconds: float = 300.0, interval: float = 5.0, device: int = 0) -> dic
     settle, steady = settle_time(trace)
     return {
         "device": props.name,
-        "uuid": str(uuid) if uuid else None,
-        "smi_selector": selector,
+        "uuid_token": token(uuid) if uuid else None,  # the serial-like id itself stays on the machine
+        "sampled_by": "uuid" if uuid else "index",
         "sm": props.multi_processor_count,
         "cc": f"{props.major}.{props.minor}",
         "probe_seconds": seconds,

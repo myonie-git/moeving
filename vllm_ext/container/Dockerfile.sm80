@@ -99,7 +99,10 @@ COPY src/ /opt/moeving/src/
 COPY vllm_ext/ /opt/moeving/vllm_ext/
 COPY pyproject.toml README.md LICENSE /opt/moeving/
 
+# scipy: the one dependency of `moeving-calibrate` (the wave fit) the serving
+# environment does not already carry; --no-deps keeps every pinned package in place.
 RUN /opt/moe-compare/env-vllm/bin/python -m pip install --no-deps -e /opt/moeving \
+    && /opt/moe-compare/env-vllm/bin/python -m pip install --no-deps "scipy==1.15.3" \
     && /opt/moe-compare/env-vllm/bin/python \
       /opt/moeving/vllm_ext/container/container_image.py create \
       --architecture sm80 \

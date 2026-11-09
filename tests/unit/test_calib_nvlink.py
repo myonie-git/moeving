@@ -221,3 +221,63 @@ def test_command_line_writes_the_platform(tmp_path: Path, capsys: pytest.Capture
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["world_size"] == 8  # inferred from the files
     assert written["name"] == "box"
+
+
+HGX_TOPOLOGY = (
+    "\t\x1b[4mGPU0\tGPU1\tGPU2\tGPU3\tNIC0\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\x1b[0m\n"
+    "GPU0\t X \tNV18\tNV18\tNV18\tPXB\t0-31\t0\t\tN/A\n"
+    "GPU1\tNV18\t X \tNV18\tNV18\tPXB\t0-31\t0\t\tN/A\n"
+    "GPU2\tNV18\tNV18\t X \tNV18\tSYS\t32-63\t1\t\tN/A\n"
+    "GPU3\tNV18\tNV18\tNV18\t X \tSYS\t32-63\t1\t\tN/A\n"
+    "NIC0\tPXB\tPXB\tSYS\tSYS\t X \n"
+    "\nLegend:\n\n  X    = Self\n  NV#  = Connection traversing a bonded set of # NVLinks\n"
+)
+PCIE_TOPOLOGY = (
+    "\tGPU0\tGPU1\tGPU2\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\n"
+    "GPU0\t X \tPIX\tSYS\t0-25\t0\t\tN/A\n"
+    "GPU1\tPIX\t X \tSYS\t0-25\t0\t\tN/A\n"
+    "GPU2\tSYS\tSYS\t X \t26-51\t1\t\tN/A\n"
+)
+
+
+def test_gpu_link_classes_counts_gpu_pairs_only() -> None:
+    # the header is underlined with terminal escapes even when nvidia-smi writes to a pipe
+    assert nvlink_capture.gpu_link_classes(HGX_TOPOLOGY) == {"NV18": 12}
+    assert nvlink_capture.gpu_link_classes(PCIE_TOPOLOGY) == {"PIX": 2, "SYS": 4}
+    assert nvlink_capture.gpu_link_classes(None) == {} and nvlink_capture.gpu_link_classes("") == {}
+    # restricted to the visible cards: GPU0-GPU1 share a switch, GPU2 is across the sockets
+    assert nvlink_capture.gpu_link_classes(PCIE_TOPOLOGY, only=[0, 1]) == {"PIX": 2}
+    assert nvlink_capture.gpu_link_classes(PCIE_TOPOLOGY, only=[1, 2]) == {"SYS": 2}
+    assert nvlink_capture.visible_gpu_indices({"CUDA_VISIBLE_DEVICES": "3, 1"}) == {1, 3}
+    assert nvlink_capture.visible_gpu_indices({}) is None and nvlink_capture.visible_gpu_indices({"CUDA_VISIBLE_DEVICES": "GPU-8d06"}) is None
+
+
+def test_capture_provenance_is_publishable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(nvlink_capture, "_nvidia_smi_topology", lambda: HGX_TOPOLOGY)
+    monkeypatch.setattr(nvlink_capture, "_nvidia_smi_query", lambda: "name, driver_version\nNVIDIA H200, 570.86.15")
+    monkeypatch.setenv("NCCL_DEBUG", "WARN")
+    monkeypatch.setenv("NCCL_HOME", "/private/dir/nccl/build")
+
+    class _Torch:
+        __version__ = "2.10.0+cu128"
+
+    block = nvlink_capture.provenance_block(_Torch, ["NVIDIA H200 (sm=132)"] * 4, ["/private/dir/nvlink_capture.py", "--output", "/private/dir/run1.json"])
+    assert block["argv"] == ["nvlink_capture.py", "--output", "run1.json"]
+    assert block["gpu_link_classes"] == {"NV18": 12} and block["nccl_env"]["NCCL_DEBUG"] == "WARN" and block["nccl_env"]["NCCL_HOME"] == "build"
+    assert "/private" not in json.dumps(block)
+
+
+def test_platform_records_the_link_classes_and_flags_a_box_without_nvlink(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    base = json.loads((PROFILE_ROOT / "nvlink_a100" / "microcalibration_1.json").read_text())
+    for name, classes in (("nvlink_box", {"NV18": 56}), ("pcie_box", {"PXB": 20, "SYS": 32, "PIX": 4})):
+        payload = dict(base, provenance={"gpu_link_classes": classes})
+        source = tmp_path / f"{name}.json"
+        source.write_text(json.dumps(payload))
+        target = tmp_path / f"{name}_platform.json"
+        code = nvlink.main(["--calibration", str(source), "--card", "a100", "--card-profile", "cards/a100.json", "--name", name, "--output", str(target), "--world-size", "8"])
+        out = capsys.readouterr().out
+        assert code == 0
+        spec = json.loads(target.read_text())
+        assert spec["provenance"]["calibration_files"][0]["gpu_link_classes"] == classes
+        assert ("not NVLink" in out) == (name == "pcie_box")
+

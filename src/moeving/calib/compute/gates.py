@@ -19,12 +19,17 @@ import numpy as np
 
 from moeving.calib.compute.fit_wave import FIT_RATIOS, t_of
 from moeving.calib.compute.validate_dense import DenseGate
-from moeving.calib.provenance import smi_selector
+from moeving.calib.provenance import smi_selector, token
 
 
 @dataclass(frozen=True)
 class GateThresholds:
     cell_errors_max: int = 0
+    # The largest cell of a matrix (K = 64, 131072 assignments, the widest shape) does not fit a
+    # 24 GB card: the shipped RTX 3090 calibration has exactly one such cell.  It is the card's
+    # memory, not a failed measurement, so one is recorded and let through; more than one means
+    # the card cannot hold the matrix the profile's scope claims.
+    oom_cells_max: int = 1
     unstable_spread: float = 0.25  # med/min - 1 of one cell's cold repeats
     unstable_fraction_max: float = 0.05
     slow_fraction_max: float = 0.05  # slow-clock-phase cells the fit excluded
@@ -71,8 +76,13 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
     fields = [f.strip() for f in query.split(",")]
     keys = ("name", "uuid", "driver_version", "persistence_mode", "clocks_max_sm_mhz", "clocks_sm_mhz", "power_limit_w", "ecc_mode", "pcie_gen", "pcie_width")
     identity = dict(zip(keys, fields, strict=False))
-    foreign = [line for line in apps.splitlines() if line.strip() and identity.get("uuid", "?") in line]
-    detail = {"identity": identity, "foreign_processes": foreign}
+    uuid = identity.pop("uuid", None) or "?"
+    foreign = [line for line in apps.splitlines() if line.strip() and uuid in line]
+    if uuid != "?":
+        identity["uuid_token"] = token(uuid)
+    # the detail is copied into the published profile: no card serial, no other users' command lines
+    names = [Path(line.split(",")[-1].strip()).name for line in foreign]
+    detail = {"identity": identity, "foreign_processes": len(foreign), "foreign_process_names": names}
     passed = not foreign or allow_shared
     if foreign and allow_shared:
         detail["warning"] = "GPU shared with other processes (allowed by --allow-shared-gpu); timings are not calibration grade"
@@ -80,17 +90,36 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
 
 
 # ------------------------------------------------------------- bench logs
-_CELLERR = re.compile(r"^CELLERR", re.M)
+_CELLERR = re.compile(r"^CELLERR(?! OOM)", re.M)
+_CELLOOM = re.compile(r"^CELLERR OOM (.*)$", re.M)
 _KERNERR = re.compile(r"^KERNERR", re.M)
+_INVOCATION = re.compile(r"^# \S+ \$ ", re.M)  # the header subprocess_runner writes before every launch
+
+
+def last_invocation(text: str) -> str:
+    """The part of an appended bench log written by its latest launch.
+
+    A resumed bench skips the cells it already timed and retries the rest, so
+    the latest launch alone says which cells are still failing; errors of an
+    earlier launch that the retry cleared must not fail the gate for ever.
+    """
+
+    headers = list(_INVOCATION.finditer(text))
+    return text[headers[-1].start() :] if headers else text
 
 
 def log_gate(log_path: Path, thresholds: GateThresholds, *, require_done: bool = True) -> GateResult:
     text = Path(log_path).read_text(encoding="utf-8", errors="replace") if Path(log_path).exists() else ""
+    text = last_invocation(text)
     cell_errors = len(_CELLERR.findall(text))
+    oom_cells = [match.strip() for match in _CELLOOM.findall(text)]
     kern_errors = len(_KERNERR.findall(text))
     done = "ALL DONE" in text
-    passed = cell_errors <= thresholds.cell_errors_max and (done or not require_done)
-    return GateResult("bench_log", passed, {"cell_errors": cell_errors, "kern_errors": kern_errors, "all_done": done, "log": str(log_path)})
+    passed = cell_errors <= thresholds.cell_errors_max and len(oom_cells) <= thresholds.oom_cells_max and (done or not require_done)
+    detail = {"cell_errors": cell_errors, "oom_cells": len(oom_cells), "kern_errors": kern_errors, "all_done": done, "log": Path(log_path).name}
+    if oom_cells:
+        detail["oom_cell_list"] = oom_cells  # goes into the profile: the cells its matrix lacks
+    return GateResult("bench_log", passed, detail)
 
 
 # --------------------------------------------------------------- stability
@@ -161,6 +190,7 @@ def scope_decision(shapes_block: dict[str, Any], *, k64_measured: bool, threshol
 __all__ = [
     "GateResult",
     "GateThresholds",
+    "last_invocation",
     "log_gate",
     "preflight",
     "recheck_gate",

@@ -13,9 +13,9 @@ selector band mapping, profiler splits, resumable append-only JSONL) is shared:
                ratio A/R sweeps {1, 1.25, 1.5, 2, 3, 4, 6, 8} (capped at
                min(top_k, K)); ratios 1/1.5/3/8 enter the fit, the others are
                holdouts; plus extreme-split probes and a profiler subset.
-* ``dense`` -- one shape at fixed K, tokens per expert ratio 2d9d77008ca44d680386d1ae65ef9bed, ratio_tk6 adaece686bd9c14a968e9dbb1d0500b4,
-dense enough to resolve
-               every tile boundary; never pooled into the fit (out-of-sample).
+* ``dense`` -- one shape at fixed K, tokens per expert on a grid dense enough
+               to resolve every tile boundary; never pooled into the fit
+               (out-of-sample).
 
 The top-k 6 shapes are ordinary shapes here (``--shapes dsv4flash_tk6,...``);
 their ratio sweep caps at 6 because a row holds ``top_k`` slots.

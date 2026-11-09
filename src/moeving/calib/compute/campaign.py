@@ -11,11 +11,12 @@ stops the campaign with a report; thresholds are never relaxed automatically.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,7 @@ from moeving.calib.compute.settle import soak_seconds_for
 from moeving.calib.compute.shapes import DEFAULT_SHAPES, Shape, shape_table, write_shapes
 from moeving.calib.compute.validate_dense import validate_card
 from moeving.calib.provenance import collect as collect_provenance
-from moeving.calib.provenance import utc_now
+from moeving.calib.provenance import smi_selector, utc_now
 
 BENCH_MODULE = "moeving.calib.compute.gpu.bench_fused018"
 SETTLE_MODULE = "moeving.calib.compute.settle"
@@ -107,10 +108,51 @@ class CampaignConfig:
 
     def as_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if k not in ("thresholds", "shapes")}
-        d["out"] = str(self.out)
+        # the state file travels with the results: names, not this machine's directories
+        d["out"] = self.out.name
+        d["python"] = Path(self.python).name
         d["shapes"] = {s.name: s.as_dict() for s in self.shapes}
         d["thresholds"] = self.thresholds.as_dict()
         return d
+
+
+def gpu_program_env(base: Mapping[str, str] | None = None, *, visible: str | None = None) -> dict[str, str]:
+    """Environment of a GPU program started by the calibration commands.
+
+    * ``visible`` (when given) becomes ``CUDA_VISIBLE_DEVICES``, so the program
+      addresses the selected card(s) from device 0;
+    * ``CUDA_DEVICE_ORDER`` defaults to ``PCI_BUS_ID``: a numeric index then
+      names the card ``nvidia-smi`` lists under that index (CUDA's own default
+      order is "fastest first");
+    * a source checkout of this package is put on ``PYTHONPATH``, so ``--python``
+      may be an interpreter the package is not installed in (the serving
+      image's).  An installed package is left alone: its directory holds other
+      distributions that must not leak into another interpreter.
+    """
+
+    env = dict(os.environ if base is None else base)
+    if visible is not None:
+        env["CUDA_VISIBLE_DEVICES"] = visible
+    env.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+    root = Path(__file__).resolve().parents[3]
+    if root.name not in ("site-packages", "dist-packages"):
+        paths = [entry for entry in env.get("PYTHONPATH", "").split(os.pathsep) if entry]
+        if str(root) not in paths:
+            env["PYTHONPATH"] = os.pathsep.join([str(root), *paths])
+    return env
+
+
+def require_fit_dependencies() -> None:
+    """Fail before any measurement when this interpreter cannot run the wave fit.
+
+    The fit is the first stage that needs scipy, an hour into a campaign; the
+    measurements would survive, but the run would stop there.
+    """
+
+    from importlib.util import find_spec
+
+    if find_spec("scipy") is None:
+        raise CampaignError('the wave fit needs scipy in the interpreter running this command: pip install "moeving[calib]"')
 
 
 def subprocess_runner(argv: Sequence[str], log_path: Path, env: dict[str, str]) -> int:
@@ -139,6 +181,11 @@ class Campaign:
         self.runner = runner
         self.preflight_fn = preflight_fn or (lambda: preflight(config.device, allow_shared=config.allow_shared_gpu))
         self.env = dict(env) if env is not None else None
+        try:
+            # the one physical card this campaign measures, as nvidia-smi and CUDA_VISIBLE_DEVICES name it
+            self.gpu_selector = smi_selector(config.device, self.env)
+        except ValueError as exc:
+            raise CampaignError(str(exc)) from exc
         self.state_path = self.cfg.out / "campaign.json"
         self.state: dict[str, Any] = self._load_state()
         self.fit: CardFit | None = None
@@ -202,9 +249,13 @@ class Campaign:
     def run(self) -> Path | None:
         """Run every pending stage; returns the profile path when all gates passed."""
 
+        if not self._done("fit"):
+            require_fit_dependencies()
         self.cfg.out.mkdir(parents=True, exist_ok=True)
         self.cfg.results.mkdir(exist_ok=True)
         self.cfg.logs.mkdir(exist_ok=True)
+        if self.state.get("status") != "done":
+            self.state["status"] = "running"  # a resumed campaign is no longer the failed one
         self._save()
         try:
             for stage in STAGES:
@@ -252,7 +303,8 @@ class Campaign:
             self._finish("settle", "done", soak_seconds=float(self.cfg.soak_seconds), source="configured")
             return
         out = self.cfg.out / "settle.json"
-        argv = [self.cfg.python, "-m", SETTLE_MODULE, "--seconds", str(self.cfg.settle_seconds), "--device", str(self.cfg.device), "--out", str(out)]
+        # device 0: CUDA_VISIBLE_DEVICES pins the physical card (see _env)
+        argv = [self.cfg.python, "-m", SETTLE_MODULE, "--seconds", str(self.cfg.settle_seconds), "--device", "0", "--out", str(out)]
         code = self.runner(argv, self.cfg.logs / "settle.log", self._env())
         if code != 0 or not out.is_file():
             raise CampaignError(f"settle probe failed (exit {code})")
@@ -264,11 +316,14 @@ class Campaign:
         return float(self._stage("settle").get("notes", {}).get("soak_seconds", self.cfg.soak_seconds or 0.0))
 
     def _env(self) -> dict[str, str]:
-        import os
+        """Environment of the GPU programs: the calibrated card is their only visible device.
 
-        env = dict(os.environ if self.env is None else self.env)
-        env.setdefault("CUDA_VISIBLE_DEVICES", env.get("CUDA_VISIBLE_DEVICES", str(self.cfg.device)))
-        return env
+        Every GPU program therefore addresses the card as device 0, whichever
+        combination of ``--device`` and ``CUDA_VISIBLE_DEVICES`` selected it, and
+        the preflight, the settle probe and the benches all see the same card.
+        """
+
+        return gpu_program_env(self.env, visible=self.gpu_selector)
 
     def _bench(self, experiment: str, shapes: Sequence[str], *, ks: Sequence[int] | None = None) -> None:
         prefix = self.prefix(experiment)
@@ -303,7 +358,7 @@ class Campaign:
         gate.detail["exit_code"] = code
         if code != 0:
             gate = GateResult(gate.name, False, gate.detail)
-        self._finish(experiment, "done" if gate.passed else "failed", prefix=str(prefix), shapes=list(shapes), exit_code=code)
+        self._finish(experiment, "done" if gate.passed else "failed", prefix=prefix.name, shapes=list(shapes), exit_code=code)
         self._gate(gate)
 
     def stage_main(self) -> None:
@@ -451,6 +506,9 @@ __all__ = [
     "Campaign",
     "CampaignConfig",
     "CampaignError",
+    "Runner",
+    "gpu_program_env",
+    "require_fit_dependencies",
     "slugify_card",
     "subprocess_runner",
 ]

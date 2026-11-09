@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from moeving.calib import provenance
+from moeving.calib.compute import gates
 from moeving.calib.compute.campaign import (
     STAGES,
     Campaign,
@@ -45,11 +47,13 @@ class FakeRunner:
 
     def __init__(self, fail_stage: str | None = None):
         self.calls: list[list[str]] = []
+        self.envs: list[dict[str, str]] = []
         self.fail_stage = fail_stage
 
     def __call__(self, argv, log_path: Path, env) -> int:
         argv = [str(a) for a in argv]
         self.calls.append(argv)
+        self.envs.append(dict(env))
         log_path.parent.mkdir(parents=True, exist_ok=True)
         if "moeving.calib.compute.settle" in argv:
             out = Path(argv[argv.index("--out") + 1])
@@ -114,6 +118,11 @@ def test_full_campaign_reproduces_the_packaged_a100_profile(tmp_path: Path):
     benches = [c for c in runner.calls if "moeving.calib.compute.gpu.bench_fused018" in c]
     assert len(benches) == 8 and all(c[0] == "python-with-vllm" and "--soak-seconds" in c and c[c.index("--soak-seconds") + 1] == "40.0" for c in benches)
     assert [c[c.index("--experiment") + 1] for c in benches] == ["main", "ratio", "k64", "main", "ratio", "k64", "dense", "main"]
+    # every GPU program sees one card and addresses it as device 0
+    assert all(env["CUDA_VISIBLE_DEVICES"] == "0" for env in runner.envs)
+    assert all(c[c.index("--device") + 1] == "0" for c in runner.calls)
+    # the profile is published: no directory of the machine it was measured on
+    assert str(tmp_path) not in profile_path.read_text()
     fresh = load_wave_profile(profile_path)
     packaged = load_wave_profile(card_profile_path("a100"))
     # the fit of the shipped data differs from the pinned fit only in the documented tk6 leaf history
@@ -147,11 +156,116 @@ def test_failed_bench_gate_stops_the_campaign_with_a_report(tmp_path: Path):
     assert "FAILED" in (tmp_path / "campaign" / "report.md").read_text()
 
 
+def test_a_resumed_campaign_clears_the_failure_and_keeps_the_history(tmp_path: Path):
+    with pytest.raises(CampaignError):
+        Campaign(_config(tmp_path), runner=FakeRunner(fail_stage="k64"), preflight_fn=_preflight_ok, env={}).run()
+    runner = FakeRunner()
+    profile = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}).run()
+    state = json.loads((tmp_path / "campaign" / "campaign.json").read_text())
+    assert profile.is_file() and state["status"] == "done" and state["stages"]["k64"]["status"] == "done"
+    # main and ratio were done before the failure and are not measured again
+    assert [c[c.index("--experiment") + 1] for c in runner.calls if "--experiment" in c] == ["k64", "main", "ratio", "k64", "dense", "main"]
+    assert [g["passed"] for g in state["gates"] if g["name"] == "bench_log"].count(False) == 1
+
+
 def test_preflight_refuses_a_shared_gpu(tmp_path: Path):
     shared = GateResult("preflight", False, {"identity": {"name": "NVIDIA A100-SXM4-80GB"}, "foreign_processes": ["GPU-x, 4242, 1034 MiB, python"]})
     campaign = Campaign(_config(tmp_path), runner=FakeRunner(), preflight_fn=lambda: shared, env={})
     with pytest.raises(CampaignError, match="preflight"):
         campaign.run()
+
+
+@pytest.mark.parametrize(
+    ("device", "visible", "expected"),
+    [
+        (0, None, "0"),
+        (5, None, "5"),  # --device 5 with nothing exported
+        (0, "5", "5"),  # CUDA_VISIBLE_DEVICES=5
+        (1, "4,5", "5"),  # the second visible card
+        (0, "GPU-8d06,GPU-1f2e", "GPU-8d06"),
+    ],
+)
+def test_gpu_programs_see_only_the_calibrated_card(tmp_path: Path, device: int, visible: str | None, expected: str):
+    seen = []
+
+    def runner(argv, log_path: Path, env) -> int:
+        argv = [str(a) for a in argv]
+        seen.append((argv, dict(env)))
+        Path(argv[argv.index("--out") + 1]).write_text(json.dumps({"settle_s": 20.0, "steady_mhz": 1400.0, "trace": []}))
+        return 0
+
+    env = {} if visible is None else {"CUDA_VISIBLE_DEVICES": visible}
+    campaign = Campaign(_config(tmp_path, device=device), runner=runner, preflight_fn=_preflight_ok, env=env)
+    campaign.cfg.out.mkdir(parents=True)
+    campaign.stage_settle()
+    argv, run_env = seen[0]
+    assert run_env["CUDA_VISIBLE_DEVICES"] == expected and argv[argv.index("--device") + 1] == "0"
+    assert campaign._env()["CUDA_VISIBLE_DEVICES"] == expected
+
+
+def test_device_outside_the_visible_set_is_refused(tmp_path: Path):
+    with pytest.raises(CampaignError, match="CUDA_VISIBLE_DEVICES"):
+        Campaign(_config(tmp_path, device=3), runner=FakeRunner(), preflight_fn=_preflight_ok, env={"CUDA_VISIBLE_DEVICES": "4,5"})
+
+
+def test_preflight_detail_carries_no_serial_and_no_command_lines(monkeypatch: pytest.MonkeyPatch):
+    uuid = "GPU-8d0697b4-b30a-96b9-1bb0-1b8f9fa655f4"
+
+    def fake_smi(args):
+        if any(str(a).startswith("--query-gpu") for a in args):
+            return f"NVIDIA H200, {uuid}, 570.86.15, Enabled, 1980 MHz, 0 MHz, 700.00 W, Enabled, 5, 16\n"
+        return f"{uuid}, 4242, 1034 MiB, /home/someone/env/bin/python\nGPU-other, 7, 10 MiB, python\n"
+
+    monkeypatch.setattr(gates, "_smi", fake_smi)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    refused = gates.preflight(0)
+    assert not refused.passed and refused.detail["foreign_processes"] == 1
+    assert refused.detail["foreign_process_names"] == ["python"]
+    text = json.dumps(refused.detail)
+    assert uuid not in text and "/home/someone" not in text
+    assert refused.detail["identity"]["name"] == "NVIDIA H200" and len(refused.detail["identity"]["uuid_token"]) == 16
+    allowed = gates.preflight(0, allow_shared=True)
+    assert allowed.passed and "warning" in allowed.detail
+
+
+def test_public_argv_keeps_options_and_drops_directories():
+    argv = ["/opt/env/bin/moeving-calibrate", "compute", "--out", "/data/private/runs/h200", "--python=/opt/env/bin/python", "--device", "3", "--venue", "8x H200"]
+    assert provenance.public_argv(argv) == ["moeving-calibrate", "compute", "--out", "h200", "--python=python", "--device", "3", "--venue", "8x H200"]
+
+
+def test_log_gate_reads_the_latest_launch_and_lets_one_oom_cell_through(tmp_path: Path):
+    thresholds = GateThresholds()
+    log = tmp_path / "k64.log"
+    oom = "CELLERR OOM {'exp': 'grid', 'k': 64, 'total': 131072}\n"
+    log.write_text("META {}\n" + oom + "ALL DONE\n")
+    one = gates.log_gate(log, thresholds)
+    assert one.passed and one.detail["oom_cells"] == 1 and one.detail["cell_errors"] == 0
+    assert one.detail["oom_cell_list"] == ["{'exp': 'grid', 'k': 64, 'total': 131072}"]
+    log.write_text("META {}\n" + oom + oom + "ALL DONE\n")
+    assert not gates.log_gate(log, thresholds).passed  # the card cannot hold the matrix
+    log.write_text("META {}\nCELLERR {'k': 8}: RuntimeError: boom\nALL DONE\n")
+    assert not gates.log_gate(log, thresholds).passed  # any other cell error still stops the campaign
+    # a resumed bench appends: the first launch failed a cell, the second cleared it and repeats the OOM
+    log.write_text(
+        "\n# 2026-11-09T10:08:47Z $ python -m bench --experiment k64\nMETA {}\nCELLERR {'k': 8}: RuntimeError: transient\n" + oom + "ALL DONE\n"
+        "\n# 2026-11-09T10:20:00Z $ python -m bench --experiment k64\nMETA {}\n" + oom + "ALL DONE\n"
+    )
+    resumed = gates.log_gate(log, thresholds)
+    assert resumed.passed and resumed.detail["cell_errors"] == 0 and resumed.detail["oom_cells"] == 1
+    # an unfinished latest launch is not done, whatever the earlier one printed
+    log.write_text("\n# t $ python -m bench\nALL DONE\n\n# t $ python -m bench\nMETA {}\n")
+    assert not gates.log_gate(log, thresholds).passed
+
+
+def test_a_missing_fit_dependency_stops_before_any_measurement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    import importlib.util
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a, **k: None if name == "scipy" else real(name, *a, **k))
+    runner = FakeRunner()
+    with pytest.raises(CampaignError, match="scipy"):
+        Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}).run()
+    assert runner.calls == []
 
 
 def test_dense_gate_failure_keeps_the_profile_unverified(tmp_path: Path):

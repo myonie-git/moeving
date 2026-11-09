@@ -9,7 +9,7 @@ import platform
 import socket
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -23,10 +23,33 @@ def sha256_file(path: str | Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def token(value: object) -> str:
+    """A stable, non-identifying token of an identifier (sha256, 16 hex)."""
+
+    return hashlib.sha256(str(value).encode()).hexdigest()[:16]
+
+
 def hashed_hostname() -> str:
     """A stable, non-identifying host token (sha256 of the hostname, 16 hex)."""
 
-    return hashlib.sha256(socket.gethostname().encode()).hexdigest()[:16]
+    return token(socket.gethostname())
+
+
+def public_argv(argv: Sequence[object]) -> list[str]:
+    """``argv`` with every filesystem path reduced to its last component.
+
+    A profile is published; the directories it was measured in are not part of
+    what was measured.
+    """
+
+    out = []
+    for arg in argv:
+        text = str(arg)
+        head, sep, tail = text.partition("=") if text.startswith("-") else ("", "", text)
+        if os.sep in tail:
+            tail = Path(tail).name
+        out.append(f"{head}{sep}{tail}")
+    return out
 
 
 def package_versions(python: str | None = None, names: Sequence[str] = ("torch", "vllm", "triton", "numpy", "scipy")) -> dict[str, str]:
@@ -52,18 +75,30 @@ def package_versions(python: str | None = None, names: Sequence[str] = ("torch",
         return {}
 
 
-def smi_selector(device: int = 0) -> str:
+def nccl_environment(environ: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The ``NCCL_*`` settings a capture ran under; directory values keep their last component."""
+
+    env = os.environ if environ is None else environ
+    return {key: (Path(value).name if os.sep in value else value) for key, value in sorted(env.items()) if key.startswith("NCCL_")}
+
+
+def smi_selector(device: int = 0, environ: Mapping[str, str] | None = None) -> str:
     """The ``nvidia-smi -i`` selector of torch device ``device``.
 
     ``CUDA_VISIBLE_DEVICES`` remaps torch's device indices; its entries are
-    physical indices or GPU UUIDs, both of which nvidia-smi accepts.
+    physical indices or GPU UUIDs, both of which nvidia-smi accepts.  The same
+    string, exported as ``CUDA_VISIBLE_DEVICES``, makes that one card device 0
+    of a subprocess.  ``environ`` defaults to this process's environment.
     """
 
-    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    visible = (os.environ if environ is None else environ).get("CUDA_VISIBLE_DEVICES")
     if visible:
         entries = [v.strip() for v in visible.split(",") if v.strip()]
-        if 0 <= int(device) < len(entries):
-            return entries[int(device)]
+        if not 0 <= int(device) < len(entries):
+            raise ValueError(f"device {device} is not among CUDA_VISIBLE_DEVICES={visible} ({len(entries)} visible)")
+        return entries[int(device)]
+    if int(device) < 0:
+        raise ValueError(f"device index must be >= 0, got {device}")
     return str(int(device))
 
 
@@ -80,7 +115,12 @@ def nvidia_smi_identity(device: int = 0) -> dict[str, str]:
     except (OSError, subprocess.SubprocessError):
         return {}
     fields = [f.strip() for f in out.split(",")]
-    return dict(zip([k.replace(".", "_") for k in keys], fields, strict=False))
+    identity = dict(zip([k.replace(".", "_") for k in keys], fields, strict=False))
+    if identity.get("uuid"):
+        # the card's serial-like id stays on the machine; the token still tells two runs on one card apart
+        identity["uuid_token"] = token(identity["uuid"])
+    identity.pop("uuid", None)
+    return identity
 
 
 def image_digest() -> str | None:
@@ -105,9 +145,21 @@ def collect(*, device: int = 0, python: str | None = None, argv: Sequence[str] |
         "device_index": device,
         "stack": package_versions(python),
         "image_digest": image_digest(),
-        "argv": list(argv) if argv is not None else list(sys.argv),
+        "argv": public_argv(argv if argv is not None else sys.argv),
         "scripts_sha256": {Path(p).name: sha256_file(p) for p in scripts if Path(p).is_file()},
     }
 
 
-__all__ = ["collect", "hashed_hostname", "image_digest", "nvidia_smi_identity", "package_versions", "sha256_file", "smi_selector", "utc_now"]
+__all__ = [
+    "collect",
+    "hashed_hostname",
+    "image_digest",
+    "nccl_environment",
+    "nvidia_smi_identity",
+    "package_versions",
+    "public_argv",
+    "sha256_file",
+    "smi_selector",
+    "token",
+    "utc_now",
+]

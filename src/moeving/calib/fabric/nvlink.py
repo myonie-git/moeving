@@ -125,16 +125,34 @@ def fit_from_files(paths: Sequence[str | Path], *, uniform_only: bool = False) -
         return fit_nvlink_fabric(_uniform_only_paths(resolved, Path(tmp)))
 
 
-def _file_record(path: Path, payload: Mapping[str, Any]) -> dict[str, Any]:
+def _recorded(path: str | Path, relative_to: Path | None) -> str:
+    """``path`` as the platform JSON records it: relative when it lies under ``relative_to``.
+
+    The evaluator resolves relative entries against the platform JSON's own
+    directory, so a platform written next to its inputs stays loadable when
+    the directory is moved, and carries no directory of the machine it was
+    written on.
+    """
+
+    if relative_to is not None and Path(path).is_absolute():
+        try:
+            return Path(path).resolve().relative_to(Path(relative_to).resolve()).as_posix()
+        except ValueError:
+            pass
+    return str(path)
+
+
+def _file_record(path: Path, payload: Mapping[str, Any], relative_to: Path | None = None) -> dict[str, Any]:
     runtime = dict(payload.get("runtime", {}))
     return {
-        "path": str(path),
+        "path": _recorded(path, relative_to),
         "sha256": sha256_file(path),
         "schema": payload.get("schema"),
         "world_size": runtime.get("world_size"),
         "samples": sample_counts(payload["fabric"]["samples"]),
         "runtime": runtime,
         "reference_row_bytes": payload["fabric"].get("reference_row_bytes"),
+        "gpu_link_classes": dict(payload.get("provenance", {}).get("gpu_link_classes") or {}),
     }
 
 
@@ -147,16 +165,22 @@ def build_platform_spec(
     world_size: int,
     description: str | None = None,
     uniform_only: bool = False,
+    relative_to: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Specification dict for an ``nvlink_endpoint`` platform (not yet written)."""
+    """Specification dict for an ``nvlink_endpoint`` platform (not yet written).
 
+    ``relative_to`` is the directory the platform JSON will be written in;
+    absolute input paths under it are recorded relative to it.
+    """
+
+    base = Path(relative_to) if relative_to is not None else None
     if not calibration_paths:
         raise ValueError("at least one microcalibration file is required")
     resolved = [Path(path) for path in calibration_paths]
     records = []
     for path in resolved:
         payload = load_calibration(path)
-        record = _file_record(path, payload)
+        record = _file_record(path, payload, base)
         recorded_world = record["world_size"]
         if recorded_world is not None and int(recorded_world) != int(world_size):
             raise ValueError(
@@ -189,9 +213,9 @@ def build_platform_spec(
         "kind": "nvlink_endpoint",
         "world_size": int(world_size),
         "card": str(card),
-        "card_profile": str(card_profile),
+        "card_profile": _recorded(card_profile, base),
         "fabric": {key: float(value) for key, value in fabric.items()},
-        "fabric_calibration": [str(path) for path in resolved],
+        "fabric_calibration": [_recorded(path, base) for path in resolved],
         "contract": {"phase_release": "rank_ready", "schedule": "settled"},
         "provenance": {
             "calibration_files": records,
@@ -252,6 +276,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             world_size=world,
             description=args.description,
             uniform_only=args.uniform_only,
+            relative_to=args.output.resolve().parent,
         )
         target = write_platform(args.output, spec)
     except (OSError, ValueError, KeyError) as exc:
@@ -263,6 +288,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"startup {fabric['multi_startup_ns'] / 1e3:.1f} us, "
         f"single-destination rx {fabric['single_destination_rx_bytes_per_ns']:.3f} B/ns"
     )
+    classes: dict[str, int] = {}
+    for record in spec["provenance"]["calibration_files"]:
+        for link, count in record["gpu_link_classes"].items():
+            classes[link] = classes.get(link, 0) + int(count)
+    if classes and not all(link.startswith("NV") for link in classes):
+        print(
+            f"note: the captures saw GPU pairs joined by {sorted(classes)}, not NVLink only; "
+            "the endpoint model is meant for NVLink / NVSwitch boxes (PCIe boxes: fabric pcie)"
+        )
     return 0
 
 

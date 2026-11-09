@@ -37,11 +37,12 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import socket
 import statistics
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -353,10 +354,12 @@ def measure_core(
 
 
 def _nvidia_smi_query() -> str | None:
+    visible = [v.strip() for v in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if v.strip()]
     try:
         result = subprocess.run(
             [
                 "nvidia-smi",
+                *(["-i", ",".join(visible)] if visible else []),
                 "--query-gpu=name,driver_version,clocks.max.sm",
                 "--format=csv",
             ],
@@ -370,17 +373,72 @@ def _nvidia_smi_query() -> str | None:
     return result.stdout.strip() or None
 
 
+_ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def _nvidia_smi_topology() -> str | None:
+    """``nvidia-smi topo -m``: the link class (NV#, PIX, PHB, NODE, SYS) joining every GPU pair."""
+
+    try:
+        result = subprocess.run(["nvidia-smi", "topo", "-m"], capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def visible_gpu_indices(environ: Mapping[str, str] | None = None) -> set[int] | None:
+    """Physical indices named by ``CUDA_VISIBLE_DEVICES``; ``None`` when all cards are visible or it lists ids."""
+
+    entries = [v.strip() for v in (os.environ if environ is None else environ).get("CUDA_VISIBLE_DEVICES", "").split(",") if v.strip()]
+    if entries and all(entry.isdigit() for entry in entries):
+        return {int(entry) for entry in entries}
+    return None
+
+
+def gpu_link_classes(topology: str | None, only: Iterable[int] | None = None) -> dict[str, int]:
+    """Count the GPU-to-GPU link classes of an ``nvidia-smi topo -m`` matrix.
+
+    ``{"NV18": 56}`` on an eight-GPU NVSwitch box (every ordered pair over 18
+    NVLink lanes); ``PIX`` / ``PHB`` / ``NODE`` / ``SYS`` entries mean the pair
+    talks over PCIe, where the endpoint model of this chain does not apply.
+    ``only`` restricts the count to pairs of those physical indices.
+    """
+
+    counts: dict[str, int] = {}
+    if not topology:
+        return counts
+    keep = None if only is None else {f"GPU{int(index)}" for index in only}
+    header: list[str] = []
+    for line in _ANSI.sub("", topology).splitlines():  # nvidia-smi underlines the header even off a terminal
+        cells = line.split()
+        if not cells:
+            continue
+        if cells[0] == "GPU0" and len(cells) > 1 and cells[1].startswith("GPU"):
+            header = cells
+            continue
+        if header and cells[0].startswith("GPU") and cells[0][3:].isdigit() and (keep is None or cells[0] in keep):
+            for column, value in zip(header, cells[1:], strict=False):
+                if column.startswith("GPU") and column != cells[0] and value != "X" and (keep is None or column in keep):
+                    counts[value] = counts.get(value, 0) + 1
+    return counts
+
+
 def provenance_block(torch: Any, devices: Sequence[str], argv: Sequence[str]) -> dict[str, Any]:
-    """Machine identity without secrets: hashed hostname, device names, driver."""
+    """Machine identity without secrets: hashed hostname, device names, driver, link classes."""
+
+    from moeving.calib.provenance import nccl_environment, public_argv
 
     host_digest = hashlib.sha256(socket.gethostname().encode("utf-8")).hexdigest()[:16]
+    topology = _nvidia_smi_topology()
     return {
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "host_sha256_16": host_digest,
         "devices": list(devices),
         "nvidia_smi": _nvidia_smi_query(),
+        "gpu_link_classes": gpu_link_classes(topology, visible_gpu_indices()),
+        "nccl_env": nccl_environment(),
         "torch": str(torch.__version__),
-        "argv": list(argv),
+        "argv": public_argv(argv),
         "generator": "moeving-calibrate fabric nvlink capture",
     }
 
