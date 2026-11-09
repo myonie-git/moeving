@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,7 @@ import pytest
 from moeving.calib import provenance
 from moeving.calib.compute import gates
 from moeving.calib.compute.campaign import (
+    PREFIX_SUFFIX,
     STAGES,
     Campaign,
     CampaignConfig,
@@ -24,6 +27,7 @@ from moeving.calib.compute.campaign import (
 )
 from moeving.calib.compute.gates import GateResult, GateThresholds
 from moeving.calib.compute.validate_dense import DenseGate
+from moeving.calib.occupancy import App, Card, CardWatch, Reading
 from moeving.calib.rebuild import default_data_dir
 from moeving.evaluator.compute.fused_wave import card_profile_path, load_wave_profile
 
@@ -312,3 +316,124 @@ def test_subset_of_experiments_keeps_scope_at_32(tmp_path: Path):
     assert sorted(int(b) for b in fresh["cards"]["a100"]["shapes"]["qwen235b"]["selectors"]) == [1, 8, 16, 32]
     state = json.loads((tmp_path / "campaign" / "campaign.json").read_text())
     assert state["stages"]["k64"]["status"] == "skipped" and state["stages"]["tk6"]["status"] == "skipped"
+
+
+# ------------------------------------------------------------------ card watch
+class Neighbour:
+    """A scripted ``nvidia-smi`` for card 0: idle, or with somebody else's job on it."""
+
+    def __init__(self, present: bool = False) -> None:
+        self.present = present
+        self.looked = threading.Event()
+
+    def __call__(self, selectors) -> Reading:
+        self.looked.set()
+        apps = (App(555, 9000, "/home/somebody/train.py"),) if self.present else ()
+        return Reading((Card("0", "GPU-x", 9000 if self.present else 4, 100 if self.present else 0, apps),), others_busy=2)
+
+
+def _watch(tmp_path: Path, neighbour: Neighbour) -> CardWatch:
+    return CardWatch(["0"], log=tmp_path / "campaign" / "occupancy.jsonl", interval=0.01, idle_pause=0.0, reader=neighbour, own_pids=lambda: {100}, resolves=lambda pid: True)
+
+
+class InterruptedRunner(FakeRunner):
+    """During ``stage`` another job lands on the card; the watch stops our program (``terminate``)."""
+
+    def __init__(self, stage: str, neighbour: Neighbour):
+        super().__init__()
+        self.stage = stage
+        self.neighbour = neighbour
+        self.stopped = threading.Event()
+        self.interrupted = False
+
+    def __call__(self, argv, log_path: Path, env) -> int:
+        code = super().__call__(argv, log_path, env)
+        argv = [str(a) for a in argv]
+        if self.interrupted or "--out-prefix" not in argv:
+            return code
+        prefix = Path(argv[argv.index("--out-prefix") + 1])
+        if prefix.name != "a100fused018" + PREFIX_SUFFIX[self.stage]:
+            return code
+        self.interrupted = True
+        self.neighbour.looked.clear()
+        assert self.neighbour.looked.wait(5)  # one clean look inside the stage
+        self.neighbour.present = True
+        with prefix.with_name(prefix.name + "_time.jsonl").open("a") as handle:
+            handle.write(json.dumps({"key": "timed-while-shared", "ts": time.time() + 3600}) + "\n")
+        assert self.stopped.wait(5), "the watch did not stop the program"
+        self.neighbour.present = False  # the other job has left by the time the campaign is run again
+        return -15
+
+    def terminate(self) -> None:
+        self.stopped.set()
+
+
+def test_another_job_on_the_card_stops_the_stage_and_its_rows_are_discarded(tmp_path: Path):
+    neighbour = Neighbour()
+    runner = InterruptedRunner("ratio", neighbour)
+    campaign = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}, watch=_watch(tmp_path, neighbour))
+    with pytest.raises(CampaignError, match="another compute process appeared on the measured card during stage 'ratio'"):
+        campaign.run()
+    state = json.loads((tmp_path / "campaign" / "campaign.json").read_text())
+    assert state["stages"]["main"]["status"] == "done" and state["stages"]["ratio"]["status"] == "failed"
+    assert [(s["stage"], s["cards"]) for s in state["sightings"]] == [("ratio", {"0": ["train.py"]})]
+    assert "1 row(s) timed since the card was last seen clean were discarded" in state["stages"]["ratio"]["notes"]["error"]
+    measured = (tmp_path / "campaign" / "results" / "a100fused018_ratio_time.jsonl").read_text()
+    assert "timed-while-shared" not in measured and measured == (RESULTS / "a100fused018_ratio_time.jsonl").read_text()
+    # the same command once the card is free: the stage is measured, and the profile says what happened
+    profile_path = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}, watch=_watch(tmp_path, neighbour)).run()
+    watched = json.loads(profile_path.read_text())["cards"]["a100"]["calibration_provenance"]["card_watch"]
+    assert watched["interruptions_by_other_jobs"] == 1 and watched["shared_with_other_jobs"] == 0 and watched["stages_watched"] == 9
+    assert "INTERRUPTED in stage ratio" in (tmp_path / "campaign" / "report.md").read_text()
+    kept = "".join(path.read_text() for path in (tmp_path / "campaign").rglob("*") if path.is_file() and path.suffix in (".json", ".jsonl", ".md"))
+    assert "somebody" not in kept  # other users' directories stay out of what is published
+
+
+def test_a_card_that_is_not_idle_before_a_stage_is_not_measured(tmp_path: Path):
+    runner = FakeRunner()
+    campaign = Campaign(_config(tmp_path), runner=runner, preflight_fn=_preflight_ok, env={}, watch=_watch(tmp_path, Neighbour(present=True)))
+    with pytest.raises(CampaignError, match=r"not idle before stage 'settle': card 0: 1 compute process\(es\) \(train.py\)"):
+        campaign.run()
+    assert runner.calls == []
+
+
+class LookedAtRunner(FakeRunner):
+    """Every program runs long enough for the watch to look once."""
+
+    def __init__(self, neighbour: Neighbour):
+        super().__init__()
+        self.neighbour = neighbour
+
+    def __call__(self, argv, log_path: Path, env) -> int:
+        self.neighbour.looked.clear()
+        code = super().__call__(argv, log_path, env)
+        assert self.neighbour.looked.wait(5)
+        return code
+
+
+def test_a_shared_card_that_was_allowed_is_measured_and_recorded_as_shared(tmp_path: Path):
+    neighbour = Neighbour(present=True)
+    campaign = Campaign(_config(tmp_path, allow_shared_gpu=True), runner=LookedAtRunner(neighbour), preflight_fn=_preflight_ok, env={}, watch=_watch(tmp_path, neighbour))
+    profile_path = campaign.run()
+    watched = json.loads(profile_path.read_text())["cards"]["a100"]["calibration_provenance"]["card_watch"]
+    assert watched["interruptions_by_other_jobs"] == 0 and watched["shared_with_other_jobs"] == 9 and watched["samples"] >= 9
+    assert watched["other_cards_busy_max"] == 2
+
+
+def test_a_campaign_given_its_own_preflight_starts_no_live_watch(tmp_path: Path):
+    assert Campaign(_config(tmp_path), runner=FakeRunner(), preflight_fn=_preflight_ok, env={}).watch is None
+    live = Campaign(_config(tmp_path), runner=FakeRunner(), env={"CUDA_VISIBLE_DEVICES": "4,5"})
+    assert live.watch is not None and live.watch.selectors == ["4"] and live.watch.interval == 5.0
+    assert Campaign(_config(tmp_path, watch_interval=0.0), runner=FakeRunner(), env={}).watch is None
+
+
+def test_preflight_refuses_memory_that_no_listed_process_explains(monkeypatch: pytest.MonkeyPatch):
+    def fake_smi(args):
+        if any(a.startswith("--query-gpu") for a in args):
+            return "NVIDIA H200, GPU-aaaa, 580.159.03, Disabled, 1980 MHz, 1980 MHz, 700.00 W, Enabled, 5, 16, 30000 MiB\n"
+        return ""
+
+    monkeypatch.setattr(gates, "_smi", fake_smi)
+    result = gates.preflight(0)
+    assert not result.passed and result.detail["memory_used_mib"] == 30000 and "no compute process listed" in result.detail["unexplained_memory"]
+    assert gates.preflight(0, allow_shared=True).passed

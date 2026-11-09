@@ -19,6 +19,7 @@ import numpy as np
 
 from moeving.calib.compute.fit_wave import FIT_RATIOS, t_of
 from moeving.calib.compute.validate_dense import DenseGate
+from moeving.calib.occupancy import IDLE_MEMORY_MAX_MIB
 from moeving.calib.provenance import smi_selector, token
 
 
@@ -66,7 +67,7 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
             [
                 "-i",
                 smi_selector(device),
-                "--query-gpu=name,uuid,driver_version,persistence_mode,clocks.max.sm,clocks.sm,power.limit,ecc.mode.current,pcie.link.gen.current,pcie.link.width.current",
+                "--query-gpu=name,uuid,driver_version,persistence_mode,clocks.max.sm,clocks.sm,power.limit,ecc.mode.current,pcie.link.gen.current,pcie.link.width.current,memory.used",
                 "--format=csv,noheader",
             ]
         ).strip()
@@ -74,19 +75,27 @@ def preflight(device: int = 0, *, allow_shared: bool = False) -> GateResult:
     except (OSError, subprocess.SubprocessError) as exc:
         return GateResult("preflight", allow_shared, {"error": f"nvidia-smi unavailable: {exc}"})
     fields = [f.strip() for f in query.split(",")]
-    keys = ("name", "uuid", "driver_version", "persistence_mode", "clocks_max_sm_mhz", "clocks_sm_mhz", "power_limit_w", "ecc_mode", "pcie_gen", "pcie_width")
+    keys = ("name", "uuid", "driver_version", "persistence_mode", "clocks_max_sm_mhz", "clocks_sm_mhz", "power_limit_w", "ecc_mode", "pcie_gen", "pcie_width", "memory_used")
     identity = dict(zip(keys, fields, strict=False))
     uuid = identity.pop("uuid", None) or "?"
+    used = re.match(r"\s*(\d+)", identity.pop("memory_used", "") or "")
     foreign = [line for line in apps.splitlines() if line.strip() and uuid in line]
     if uuid != "?":
         identity["uuid_token"] = token(uuid)
     # the detail is copied into the published profile: no card serial, no other users' command lines
     names = [Path(line.split(",")[-1].strip()).name for line in foreign]
     detail = {"identity": identity, "foreign_processes": len(foreign), "foreign_process_names": names}
-    passed = not foreign or allow_shared
-    if foreign and allow_shared:
+    # memory in use that no listed process explains: a driver that hides other containers'
+    # processes, or a display server large enough to matter
+    hidden = bool(used) and not foreign and int(used.group(1)) > IDLE_MEMORY_MAX_MIB
+    if used:
+        detail["memory_used_mib"] = int(used.group(1))
+    if hidden:
+        detail["unexplained_memory"] = f"{used.group(1)} MiB in use on the card and no compute process listed for it"
+    shared = bool(foreign) or hidden
+    if shared and allow_shared:
         detail["warning"] = "GPU shared with other processes (allowed by --allow-shared-gpu); timings are not calibration grade"
-    return GateResult("preflight", passed, detail)
+    return GateResult("preflight", not shared or allow_shared, detail)
 
 
 # ------------------------------------------------------------- bench logs

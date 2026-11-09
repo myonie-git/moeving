@@ -37,6 +37,7 @@ from moeving.calib.compute.pool import load_jsonl, write_manifest
 from moeving.calib.compute.settle import soak_seconds_for
 from moeving.calib.compute.shapes import DEFAULT_SHAPES, Shape, shape_table, write_shapes
 from moeving.calib.compute.validate_dense import validate_card
+from moeving.calib.occupancy import CardWatch, drop_rows_since
 from moeving.calib.provenance import collect as collect_provenance
 from moeving.calib.provenance import smi_selector, utc_now
 
@@ -84,6 +85,7 @@ class CampaignConfig:
     device: int = 0
     python: str = sys.executable
     allow_shared_gpu: bool = False
+    watch_interval: float = 5.0  # seconds between looks at who is on the card; 0 turns the watch off
     thresholds: GateThresholds = field(default_factory=GateThresholds)
     stack_note: str | None = None
     venue: str | None = None
@@ -155,15 +157,44 @@ def require_fit_dependencies() -> None:
         raise CampaignError('the wave fit needs scipy in the interpreter running this command: pip install "moeving[calib]"')
 
 
-def subprocess_runner(argv: Sequence[str], log_path: Path, env: dict[str, str]) -> int:
-    """Default runner: run ``argv`` with stdout+stderr appended to ``log_path``."""
+class SubprocessRunner:
+    """Default runner: run ``argv`` with stdout+stderr appended to ``log_path``.
 
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as handle:
-        handle.write(f"\n# {utc_now()} $ {shlex.join(str(a) for a in argv)}\n")
-        handle.flush()
-        completed = subprocess.run([str(a) for a in argv], stdout=handle, stderr=subprocess.STDOUT, env=env, check=False)
-    return completed.returncode
+    ``terminate()`` stops the program that is running; the card watch calls it
+    from its own thread when another job lands on the measured card.
+    """
+
+    def __init__(self) -> None:
+        self._process: subprocess.Popen[bytes] | None = None
+
+    def __call__(self, argv: Sequence[str], log_path: Path, env: dict[str, str]) -> int:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(f"\n# {utc_now()} $ {shlex.join(str(a) for a in argv)}\n")
+            handle.flush()
+            process = subprocess.Popen([str(a) for a in argv], stdout=handle, stderr=subprocess.STDOUT, env=env)
+            self._process = process
+            try:
+                return process.wait()
+            except BaseException:  # interrupted: the GPU program must not outlive its controller
+                process.kill()
+                process.wait()
+                raise
+            finally:
+                self._process = None
+
+    def terminate(self, grace: float = 20.0) -> None:
+        process = self._process
+        if process is None or process.poll() is not None:
+            return
+        process.terminate()
+        try:
+            process.wait(timeout=grace)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+subprocess_runner = SubprocessRunner()
 
 
 class Campaign:
@@ -176,6 +207,7 @@ class Campaign:
         runner: Runner = subprocess_runner,
         preflight_fn: Callable[[], GateResult] | None = None,
         env: dict[str, str] | None = None,
+        watch: CardWatch | None = None,
     ) -> None:
         self.cfg = config
         self.runner = runner
@@ -186,6 +218,11 @@ class Campaign:
             self.gpu_selector = smi_selector(config.device, self.env)
         except ValueError as exc:
             raise CampaignError(str(exc)) from exc
+        # The live checks come as a pair: a campaign given its own preflight (a replay, a test)
+        # is not looking at this machine's card, and gets no live watch either unless one is passed.
+        if watch is None and preflight_fn is None and config.watch_interval > 0:
+            watch = CardWatch([self.gpu_selector], log=config.out / "occupancy.jsonl", interval=config.watch_interval)
+        self.watch = watch
         self.state_path = self.cfg.out / "campaign.json"
         self.state: dict[str, Any] = self._load_state()
         self.fit: CardFit | None = None
@@ -310,7 +347,10 @@ class Campaign:
         out = self.cfg.out / "settle.json"
         # device 0: CUDA_VISIBLE_DEVICES pins the physical card (see _env)
         argv = [self.cfg.python, "-m", SETTLE_MODULE, "--seconds", str(self.cfg.settle_seconds), "--device", "0", "--out", str(out)]
-        code = self.runner(argv, self.cfg.logs / "settle.log", self._env())
+        code = self._launch("settle", argv, self.cfg.logs / "settle.log")
+        if self._sighting("settle"):
+            out.unlink(missing_ok=True)
+            raise CampaignError(self._interrupted("settle"))
         if code != 0 or not out.is_file():
             raise CampaignError(f"settle probe failed (exit {code})")
         probe = json.loads(out.read_text(encoding="utf-8"))
@@ -329,6 +369,70 @@ class Campaign:
         """
 
         return gpu_program_env(self.env, visible=self.gpu_selector)
+
+    # -- the card stays ours ------------------------------------------------
+    def _launch(self, stage: str, argv: Sequence[str], log: Path) -> int:
+        """Run one GPU program of the campaign with the card watched (:mod:`moeving.calib.occupancy`).
+
+        The card must be idle before the program starts.  While it runs, the
+        watch looks every few seconds; when another compute process appears it
+        stops our program and the stage's record says since when the card was
+        no longer ours.
+        """
+
+        env = self._env()
+        watch, shared = self.watch, self.cfg.allow_shared_gpu
+        if watch is None:
+            return self.runner(argv, log, env)
+        try:
+            busy = watch.wait_idle()
+        except (OSError, subprocess.SubprocessError) as exc:
+            if shared:  # no nvidia-smi and the caller said so: nothing to watch with
+                return self.runner(argv, log, env)
+            raise CampaignError(f"cannot ask nvidia-smi whether the card is idle: {exc}") from exc
+        if busy and not shared:
+            raise CampaignError(f"the card is not idle before stage {stage!r}: {'; '.join(busy)}. Rerun the same command when it is free; the campaign continues at this stage")
+        with watch.during(stage, stop=None if shared else getattr(self.runner, "terminate", None)) as session:
+            code = self.runner(argv, log, env)
+        self._stage(stage)["occupancy"] = session.report
+        sighting = session.report.get("sighting")
+        if sighting:
+            self.state.setdefault("sightings", []).append({"stage": stage, "utc": utc_now(), "shared_allowed": shared, **sighting})
+        self._save()
+        return code
+
+    def _sighting(self, stage: str) -> dict[str, Any] | None:
+        """Another job's arrival on the card during the stage's last run (None when shared cards are allowed)."""
+
+        if self.cfg.allow_shared_gpu:
+            return None
+        return (self._stage(stage).get("occupancy") or {}).get("sighting")
+
+    def _interrupted(self, stage: str, discarded: int | None = None) -> str:
+        sighting = self._sighting(stage) or {}
+        who = "; ".join(f"card {index}: {', '.join(names)}" for index, names in sighting.get("cards", {}).items()) or "?"
+        kept = "" if discarded is None else f" {discarded} row(s) timed since the card was last seen clean were discarded."
+        return f"another compute process appeared on the measured card during stage {stage!r} ({who}); our program was stopped.{kept} Rerun the same command when the card is free; the stage continues with what is missing"
+
+    def card_watch_summary(self) -> dict[str, Any] | None:
+        """What the watch saw over the GPU stages (goes into the profile's provenance)."""
+
+        reports = [r for r in (self._stage(s).get("occupancy") for s in ("settle", *EXPERIMENTS)) if r]
+        if not reports:
+            return None
+        busy = [r["other_cards_busy_max"] for r in reports if r.get("other_cards_busy_max") is not None]
+        load = [r["load_average_median"] for r in reports if r.get("load_average_median") is not None]
+        sightings = self.state.get("sightings", [])
+        return {
+            "stages_watched": len(reports),
+            "interval_s": reports[0].get("interval_s"),
+            "samples": sum(int(r.get("samples", 0)) for r in reports),
+            "failed_samples": sum(int(r.get("failed_samples", 0)) for r in reports),
+            "interruptions_by_other_jobs": sum(1 for s in sightings if not s.get("shared_allowed")),
+            "shared_with_other_jobs": sum(1 for s in sightings if s.get("shared_allowed")),
+            "other_cards_busy_max": max(busy) if busy else None,
+            "host_load_average_max_of_stage_medians": max(load) if load else None,
+        }
 
     def _bench(self, experiment: str, shapes: Sequence[str], *, ks: Sequence[int] | None = None) -> None:
         prefix = self.prefix(experiment)
@@ -358,7 +462,12 @@ class Campaign:
         for spec in self.custom_shape_specs():
             argv += ["--shape-spec", spec]
         log = self.cfg.logs / f"{experiment}.log"
-        code = self.runner(argv, log, self._env())
+        code = self._launch(experiment, argv, log)
+        sighting = self._sighting(experiment)
+        if sighting:
+            # cells finished after the card was last seen clean may have shared it
+            discarded = sum(drop_rows_since(prefix.with_name(prefix.name + suffix), float(sighting["last_clean_t"])) for suffix in ("_time.jsonl", "_kern.jsonl"))
+            raise CampaignError(self._interrupted(experiment, discarded))
         gate = log_gate(log, self.cfg.thresholds)
         gate.detail["exit_code"] = code
         if code != 0:
@@ -435,6 +544,9 @@ class Campaign:
         scope = scope_decision(fit.block["shapes"], k64_measured=self._done("k64"), thresholds=self.cfg.thresholds)
         provenance = dict(self.state.get("provenance", {}))
         provenance.update({"campaign": str(self.cfg.out.name), "stages": {s: self._stage(s).get("status") for s in STAGES}, "soak_seconds": self.soak()})
+        watched = self.card_watch_summary()
+        if watched:
+            provenance["card_watch"] = watched
         profile = build_card_profile(
             card=self.card,
             wave_card=fit.block,
@@ -478,7 +590,16 @@ class Campaign:
     def stage_report(self, failed: str | None = None) -> None:
         lines = [f"# MoEving compute calibration: {self.state.get('card', self.cfg.card or '?')}", ""]
         prov = self.state.get("provenance", {})
-        lines += [f"- status: {'FAILED: ' + failed if failed else 'passed'}", f"- created: {self.state.get('created_utc')}", f"- gpu: {prov.get('gpu')}", f"- stack: {prov.get('stack')}", f"- image: {prov.get('image_digest')}", f"- soak seconds: {self.soak()}", ""]
+        lines += [f"- status: {'FAILED: ' + failed if failed else 'passed'}", f"- created: {self.state.get('created_utc')}", f"- gpu: {prov.get('gpu')}", f"- stack: {prov.get('stack')}", f"- image: {prov.get('image_digest')}", f"- soak seconds: {self.soak()}"]
+        watched = self.card_watch_summary()
+        if watched:
+            lines.append(
+                f"- card watch: {watched['samples']} looks every {watched['interval_s']} s over {watched['stages_watched']} GPU stage(s); "
+                f"interrupted by another job {watched['interruptions_by_other_jobs']} time(s); other cards busy at most {watched['other_cards_busy_max']}"
+            )
+            for s in self.state.get("sightings", []):
+                lines.append(f"- {'shared' if s.get('shared_allowed') else 'INTERRUPTED'} in stage {s['stage']} at {s['utc']}: {s.get('cards')}")
+        lines.append("")
         lines += ["## Stages", "", "| stage | status | started | finished |", "|---|---|---|---|"]
         for s in STAGES:
             st = self._stage(s)
@@ -517,6 +638,7 @@ __all__ = [
     "CampaignConfig",
     "CampaignError",
     "Runner",
+    "SubprocessRunner",
     "gpu_program_env",
     "require_fit_dependencies",
     "slugify_card",

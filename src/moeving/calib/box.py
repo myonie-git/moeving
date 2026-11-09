@@ -63,6 +63,7 @@ from moeving.calib.fabric.nvlink import (
     write_platform,
 )
 from moeving.calib.fabric.nvlink_capture import DEFAULT_FABRIC_ROWS, gpu_link_classes
+from moeving.calib.occupancy import CardWatch
 from moeving.calib.provenance import (
     hashed_hostname,
     image_digest,
@@ -214,10 +215,16 @@ class BoxCalibration:
         inventory_fn: Inventory | None = None,
         compute_preflight_fn: Callable[[], GateResult] | None = None,
         env: dict[str, str] | None = None,
+        watch: CardWatch | None = None,
     ) -> None:
         self.cfg = config
         self.runner = runner
         self.env = dict(env) if env is not None else None
+        # a box given its own inventory (a test, a replay) is not looking at this machine: no live watch
+        if watch is None and inventory_fn is None and config.compute.watch_interval > 0:
+            visible = [v.strip() for v in (os.environ if self.env is None else self.env).get("CUDA_VISIBLE_DEVICES", "").split(",") if v.strip()]
+            watch = CardWatch(visible or None, log=config.out / "occupancy.jsonl", interval=config.compute.watch_interval)
+        self.watch = watch
         self.inventory_fn = inventory_fn or (lambda: machine_inventory(self.env))
         self.compute_preflight_fn = compute_preflight_fn
         self.state_path = self.cfg.out / "box.json"
@@ -331,6 +338,32 @@ class BoxCalibration:
                 "(--allow-shared-gpu records a warning instead)"
             )
 
+    def _launch(self, label: str, argv: Sequence[str], log: Path, env: dict[str, str]) -> int:
+        """Run one GPU program on the visible cards, watched (:mod:`moeving.calib.occupancy`).
+
+        Another job landing on a visible card stops the program; the caller
+        discards what it wrote.
+        """
+
+        watch, shared = self.watch, self.cfg.allow_shared_gpu
+        if watch is None:
+            return self.runner(argv, log, env)
+        with watch.during(label, stop=None if shared else getattr(self.runner, "terminate", None)) as session:
+            code = self.runner(argv, log, env)
+        report = session.report
+        watched = self.state.setdefault("card_watch", {"interval_s": watch.interval, "programs": 0, "samples": 0, "failed_samples": 0, "sightings": []})
+        watched["programs"] += 1
+        watched["samples"] += int(report.get("samples", 0))
+        watched["failed_samples"] += int(report.get("failed_samples", 0))
+        sighting = report.get("sighting")
+        if sighting:
+            watched["sightings"].append({"program": label, "utc": utc_now(), "shared_allowed": shared, **sighting})
+        self._save()
+        if sighting and not shared:
+            who = "; ".join(f"card {index}: {', '.join(names)}" for index, names in sighting.get("cards", {}).items())
+            raise BoxError(f"another compute process appeared on a visible card during {label} ({who}); our program was stopped and its output discarded. Run the same command again when the machine is idle")
+        return code
+
     def stage_receipt(self) -> None:
         if "compute" in self.cfg.stages and self._stage("compute").get("status") != "done":
             try:
@@ -410,7 +443,11 @@ class BoxCalibration:
         ]
         if core and self.cfg.core_profile:
             argv += ["--core-profiles", self.cfg.core_profile]
-        code = self.runner(argv, self.logs / log, gpu_program_env(self.env))
+        try:
+            code = self._launch(f"the capture {output.name}", argv, self.logs / log, gpu_program_env(self.env))
+        except BoxError:
+            output.unlink(missing_ok=True)  # written while the cards were shared
+            raise
         if code != 0 or not output.is_file():
             raise BoxError(f"fabric capture failed (exit {code}); see logs/{log}")
         payload = load_calibration(output)
@@ -428,7 +465,7 @@ class BoxCalibration:
         smoke.mkdir(exist_ok=True)
         log = self.logs / "smoke_bench.log"
         argv = [self.python, "-m", BENCH_MODULE, "--experiment", "main", "--shapes", "qwen30b", "--max-a", "64", "--out-prefix", str(smoke / "bench"), "--device", "0"]
-        code = self.runner(argv, log, gpu_program_env(self.env, visible=smi_selector(self.cfg.compute.device, self.env)))
+        code = self._launch("the smoke bench", argv, log, gpu_program_env(self.env, visible=smi_selector(self.cfg.compute.device, self.env)))
         text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
         errors = len(re.findall(r"^CELLERR", text, re.M))
         if code != 0 or "ALL DONE" not in text or errors:
@@ -654,6 +691,11 @@ class BoxCalibration:
         for stage in ("fabric", "compute"):
             if self._notes(stage).get("foreign_processes_after"):
                 lines.append(f"- WARNING: another compute process was on the cards when the {stage} stage ended; the machine did not stay idle")
+        watched = self.state.get("card_watch")
+        if watched:
+            stopped = [s for s in watched["sightings"] if not s.get("shared_allowed")]
+            lines.append(f"- card watch (smoke and fabric programs): {watched['samples']} looks every {watched['interval_s']} s over {watched['programs']} program(s); stopped by another job {len(stopped)} time(s)")
+            lines += [f"- {'shared' if s.get('shared_allowed') else 'STOPPED'}: {s['program']} at {s['utc']}: {s.get('cards')}" for s in watched["sightings"]]
         lines += ["", "## Stages", "", "| stage | status | started | finished |", "|---|---|---|---|"]
         for stage in STAGES:
             st = self._stage(stage)

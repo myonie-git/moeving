@@ -60,6 +60,7 @@ def _campaign_config(args: argparse.Namespace, out: Path):
         device=args.device,
         python=args.python,
         allow_shared_gpu=args.allow_shared_gpu,
+        watch_interval=args.watch_interval,
         thresholds=thresholds,
         venue=args.venue,
     )
@@ -291,7 +292,8 @@ def build_parser() -> argparse.ArgumentParser:
         c.add_argument("--heat-iters", type=int, default=4)
         c.add_argument("--dense-median-pct", type=float, default=5.0)
         c.add_argument("--dense-p90-pct", type=float, default=12.0)
-        c.add_argument("--allow-shared-gpu", action="store_true")
+        c.add_argument("--allow-shared-gpu", action="store_true", help="measure although other compute processes are on the card (recorded; not calibration grade)")
+        c.add_argument("--watch-interval", type=float, default=5.0, help="seconds between looks at who else is on the measured card while a GPU program runs; another job stops the stage (0: do not watch)")
         c.add_argument("--venue", help="free-text venue note recorded in the profile")
 
     c = sub.add_parser("compute", help="calibrate the local GPU's fused-MoE compute model")

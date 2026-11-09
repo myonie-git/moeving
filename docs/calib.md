@@ -47,7 +47,10 @@ continues after the last finished stage, and a capture that already exists is
 not repeated.  `--only receipt,smoke` runs a five-minute visit that tells
 whether the machine and the environment are ready, and leaves the rest
 pending.  Every option of `compute` is accepted (`--device` picks the card the
-campaign measures, among the visible ones).
+campaign measures, among the visible ones).  On a shared machine the smoke
+and fabric programs are watched on every visible card the way the campaign
+watches its one card (section 1): another job stops the capture, the file is
+not kept, and the same command later takes it again.
 
 A campaign that stops after its last GPU stage (at the fit, the export or
 the out-of-sample validation) has measured everything.  The capture after the
@@ -83,7 +86,7 @@ What happens, in order:
 
 | stage | what | gate |
 |---|---|---|
-| preflight | GPU identity, driver, clocks, power cap; other processes on the card | none allowed (`--allow-shared-gpu` records a warning instead) |
+| preflight | GPU identity, driver, clocks, power cap; other processes on the card, memory in use that no listed process explains | none allowed (`--allow-shared-gpu` records a warning instead) |
 | settle | heat the card, sample the SM clock until it stays within 3 % | the soak the benches use = 1.5 × settle + 10 s |
 | main | grid K × B, fine sweeps, ragged, resident cells, profiler subset, selector bands for 1/8/16/32 resident experts | no cell errors, bench finished (one cell that exceeds the card's memory is recorded and let through, see below) |
 | ratio | the coalescing campaign: assignments-per-row ratio sweep at fixed (K, A), extreme-split probes, profiler subset | same |
@@ -123,6 +126,22 @@ Which card: `--device N` is the N-th visible card, so `--device 5` alone and
 The preflight, the clock probe and the benches all run on that one card: the
 GPU programs are started with only it visible (`CUDA_DEVICE_ORDER=PCI_BUS_ID`
 unless you set another order).
+
+Shared machines: where no scheduler reserves a card, another user's job can
+land on it in the middle of a campaign, so the campaign keeps watching the
+card it measures.  Before every GPU stage the card must show no compute
+process.  While a stage runs, `nvidia-smi` is asked every five seconds
+(`--watch-interval`).  When another job appears, the stage's program is
+stopped, the rows timed since the card was last seen clean are discarded,
+and the run stops saying so; the same command later measures what is
+missing.  `occupancy.jsonl` keeps every look (counts and memory, no process
+ids, no paths), and the profile's provenance carries the totals under
+`card_watch`, among them how often the campaign was interrupted and how many
+other cards of the machine were busy.  In a container, start it with
+`--pid=host`: `nvidia-smi` lists processes under the host's PIDs, which the
+watch can only match to its own programs from the host's PID namespace;
+without it the watch counts processes per card, and a second one is taken
+for somebody else's.
 
 Which interpreter: `--python` runs the GPU programs; it needs vLLM, torch and
 Triton.  From a source checkout the package is put on its `PYTHONPATH`, so

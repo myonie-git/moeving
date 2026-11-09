@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import shutil
 import tarfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -19,9 +20,10 @@ from moeving.calib import box
 from moeving.calib.box import STAGES, BoxCalibration, BoxConfig, BoxError
 from moeving.calib.cli import main
 from moeving.calib.compute.campaign import BENCH_MODULE, CampaignConfig
+from moeving.calib.occupancy import CardWatch
 from moeving.evaluator import Platform
 from moeving.evaluator.platform import PROFILE_ROOT, fit_nvlink_fabric
-from tests.unit.test_calib_campaign import FakeRunner, _preflight_ok
+from tests.unit.test_calib_campaign import FakeRunner, Neighbour, _preflight_ok
 
 pytest.importorskip("scipy")
 
@@ -353,3 +355,47 @@ def test_command_line_help_and_bad_arguments(capsys: pytest.CaptureFixture[str],
     assert info.value.code == 0 and "resumable" in capsys.readouterr().out
     assert main(["nvlink-box", "--out", str(tmp_path / "x"), "--card", "h200", "--only", "receipt,bogus"]) == 2
     assert "unknown stages" in capsys.readouterr().err
+
+
+class SharedCaptureRunner(BoxRunner):
+    """Another job lands on a card during one capture; the watch stops the capture."""
+
+    def __init__(self, capture: int, neighbour: Neighbour):
+        super().__init__()
+        self.shared_capture = capture
+        self.neighbour = neighbour
+        self.stopped = threading.Event()
+
+    def __call__(self, argv, log_path: Path, env) -> int:
+        code = super().__call__(argv, log_path, env)
+        if box.CAPTURE_MODULE in [str(a) for a in argv] and self.captures == self.shared_capture:
+            self.neighbour.present = True
+            assert self.stopped.wait(5), "the watch did not stop the capture"
+            self.neighbour.present = False
+            return -15
+        return code
+
+    def terminate(self) -> None:
+        self.stopped.set()
+
+
+def test_another_job_during_a_capture_stops_it_and_the_file_is_not_kept(tmp_path: Path):
+    out = tmp_path / "box"
+    neighbour = Neighbour()
+    runner = SharedCaptureRunner(2, neighbour)  # capture 1 is the smoke's, 2 the first fitted run
+
+    def make() -> BoxCalibration:
+        compute = CampaignConfig(out=out / "compute", card="a100", python="python-with-vllm", settle_seconds=1.0)
+        watch = CardWatch(None, log=out / "occupancy.jsonl", interval=0.01, idle_pause=0.0, reader=neighbour, own_pids=lambda: {100}, resolves=lambda pid: True)
+        return BoxCalibration(BoxConfig(out=out, card="a100", compute=compute), runner=runner, inventory_fn=_inventory(), compute_preflight_fn=_preflight_ok, env={}, watch=watch)
+
+    with pytest.raises(BoxError, match=r"another compute process appeared on a visible card during the capture microcalibration_1.json \(card 0: train.py\)"):
+        make().run()
+    assert not (out / "fabric" / "microcalibration_1.json").exists()
+    state = json.loads((out / "box.json").read_text())
+    assert state["stages"]["fabric"]["status"] == "failed" and len(state["card_watch"]["sightings"]) == 1
+    # run again once the machine is idle
+    assert make().run() == out / "a100_nvlink_8x.json"
+    assert json.loads((out / "box.json").read_text())["status"] == "done"
+    report = (out / "BOX_REPORT.md").read_text()
+    assert "stopped by another job 1 time(s)" in report and "somebody" not in report

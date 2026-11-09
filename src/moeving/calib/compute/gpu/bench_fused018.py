@@ -356,7 +356,7 @@ class Campaign:
                 if dev is not None and "CUDA" in str(dev) and us > 0:
                     evs.append({"name": str(ev.name)[:80], "us": float(us)})
             self.fh_kern.write(json.dumps({"key": key, "invokes": invokes,
-                                           "events": evs}) + "\n")
+                                           "events": evs, "ts": time.time()}) + "\n")
             self.fh_kern.flush()
         except Exception as exc:                       # profiling is best-effort
             print(f"KERNERR {key}: {type(exc).__name__}: {exc}", flush=True)
