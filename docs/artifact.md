@@ -51,7 +51,9 @@ recorded predictions).
 
 * **Calibration (§3):** `moeving-calibrate compute` on the target GPU
   produces the card profile the evaluator consumes; `fabric` and `topology`
-  produce the platform JSON.  A calibration run needs the machine idle.
+  produce the platform JSON.  On an NVLink / NVSwitch machine
+  `moeving-calibrate nvlink-box` runs both and writes the platform JSON in one
+  resumable command.  A calibration run needs the machine idle.
 * **Serving (§5):** `python -m moeving.vllm_ext.online` runs the refresh
   controller beside a live vLLM 0.18.0 engine and installs placements through
   vLLM's own expert-rearrangement path (see `docs/vllm_ext.md` for the

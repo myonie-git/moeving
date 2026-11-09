@@ -21,6 +21,46 @@ and three platforms (`a100_sxm_8x`, `rtx3090_pcie_8x`, `wafer_4x4_16`).
 `moeving-calibrate rebuild` re-derives the six card profiles from the raw
 measurements in `calib/data/ffn` (see `calib/README.md`).
 
+## Quick path: a whole NVLink / NVSwitch machine, `nvlink-box`
+
+A new machine of this kind needs both pieces.  With every GPU idle, in the
+serving image (or any environment with vLLM 0.18.0 and torch):
+
+```
+moeving-calibrate nvlink-box --out runs/h200box --card h200 --name h200_hgx_8x
+```
+
+| stage | what | stops when |
+|---|---|---|
+| receipt | cards, GPU link classes (`nvidia-smi topo -m`), NVLink link states, CPU, software stack | another compute process is on a visible card; the visible cards differ; fewer than three cards |
+| smoke | the fused-kernel bench on a tiny matrix and a short all-to-all capture, about two minutes | either fails |
+| fabric | three all-to-all captures on every card (section 2), plus one at 1024-4096 rows per edge that the fit never sees | a capture fails |
+| compute | the compute campaign of one card (section 1), in `<out>/compute` | a campaign gate fails |
+| recheck | one more capture after the campaign | the capture fails |
+| platform | the endpoint fit; `<out>/<name>.json` | the fit fails |
+| check | the platform loads and prices a synthetic step; the fitted lines against the two captures the fit did not see | the platform does not load or price |
+| archive | `<out>.tar.gz` and its sha256 | |
+
+The fabric stage comes first because it needs every card idle at once; the
+campaign needs one.  State is in `<out>/box.json`: the same command again
+continues after the last finished stage, and a capture that already exists is
+not repeated.  `--only receipt,smoke` runs a five-minute visit that tells
+whether the machine and the environment are ready, and leaves the rest
+pending.  Every option of `compute` is accepted (`--device` picks the card the
+campaign measures, among the visible ones).
+
+`<out>/BOX_REPORT.md` is the summary.  `<out>/<name>.json` refers to
+`compute/<card>.json` and `fabric/microcalibration_*.json` by relative path,
+so the directory loads wherever it is copied:
+`Platform.load("runs/h200box/h200_hgx_8x.json")`.
+
+What the check stage reports and does not gate: the fitted endpoint lines
+against the large-message capture.  The three fitted runs use 2-512 rows per
+edge, where the measured time is mostly startup and the startup moves by tens
+of percent between runs; the rate rests on the largest message.  A step of
+4096-16384 tokens sends 512-2048 rows per edge, so the large-message capture
+is where the fitted rate meets the sizes it is used at.
+
 ## 1. A new NVIDIA GPU: `compute`
 
 Run on the machine with the GPU, inside the frozen serving image (vLLM 0.18.0,
@@ -39,7 +79,7 @@ What happens, in order:
 |---|---|---|
 | preflight | GPU identity, driver, clocks, power cap; other processes on the card | none allowed (`--allow-shared-gpu` records a warning instead) |
 | settle | heat the card, sample the SM clock until it stays within 3 % | the soak the benches use = 1.5 × settle + 10 s |
-| main | grid K × B, fine sweeps, ragged, resident cells, profiler subset, selector bands for 1/8/16/32 resident experts | no cell errors, bench finished |
+| main | grid K × B, fine sweeps, ragged, resident cells, profiler subset, selector bands for 1/8/16/32 resident experts | no cell errors, bench finished (one cell that exceeds the card's memory is recorded and let through, see below) |
 | ratio | the coalescing campaign: assignments-per-row ratio sweep at fixed (K, A), extreme-split probes, profiler subset | same |
 | k64 | K = 48/64 anchors, replica-slot cells | same |
 | tk6, tk6ratio, tk6k64 | the same three for the two top-k 6 shapes | same |
@@ -51,7 +91,15 @@ What happens, in order:
 
 A failed gate stops the run; `report.md` says which one and why, and
 `<card>.unverified.json` keeps the profile for inspection.  Thresholds are
-never relaxed automatically.
+never relaxed automatically.  The same command again resumes: finished stages
+are skipped, a bench retries only the cells it has not timed, and its gate
+reads the latest launch.
+
+Memory: the largest cell of the K = 64 matrix (131072 assignments on the
+widest shape) does not fit a 24 GB card; the shipped RTX 3090 calibration
+lacks exactly that cell.  A bench may therefore lose one cell to the card's
+memory; the cell is listed in the gate record inside the profile.  Two or
+more stop the run: the card cannot hold the matrix the scope claims.
 
 Shapes: the seven expert geometries of the shipped calibrations are measured
 by default (Qwen3-235B/30B, DeepSeek-V4 Flash/Pro at top-k 8 and 6, DeepSeek
@@ -63,6 +111,21 @@ evaluator matches a served model to a calibrated shape by
 Cost: 30–60 minutes of GPU time per card (the B200 profile took 34 minutes).
 Card ids are derived from the GPU name (`NVIDIA GeForce RTX 3090` →
 `rtx3090`); pass `--card` to choose.
+
+Which card: `--device N` is the N-th visible card, so `--device 5` alone and
+`CUDA_VISIBLE_DEVICES=5` alone both measure the card `nvidia-smi` lists as 5.
+The preflight, the clock probe and the benches all run on that one card: the
+GPU programs are started with only it visible (`CUDA_DEVICE_ORDER=PCI_BUS_ID`
+unless you set another order).
+
+Which interpreter: `--python` runs the GPU programs; it needs vLLM, torch and
+Triton.  From a source checkout the package is put on its `PYTHONPATH`, so
+it does not have to be installed there; an installed copy must be installed
+in that interpreter too.  The interpreter that runs `moeving-calibrate`
+itself fits the measurements and needs SciPy; the command checks this before
+it measures anything.  An image built from `vllm_ext/container` carries
+SciPy; an environment that only has vLLM may not (`pip install scipy` there,
+or run the command from another interpreter with `--python` pointing at it).
 
 Boundaries: the compute model is the vLLM 0.18 fused MoE Triton kernel.  A
 GPU that cannot run that image (a new CUDA architecture needing a rebuilt
@@ -166,5 +229,8 @@ Every profile and platform JSON carries: the software stack seen by the bench
 interpreter, the container image digest when the environment declares one
 (`MOEVING_IMAGE_DIGEST` or `/etc/moeving-image`), a hashed host token, the
 GPU identity from `nvidia-smi`, the sha256 of every input file, the campaign
-stages and gates, and the validation statistics.  No hostnames, addresses or
-rental identities are recorded.
+stages and gates, and the validation statistics.  A fabric capture also
+records the link class joining every GPU pair and the `NCCL_*` settings it ran
+under.  No hostnames, addresses or rental identities are recorded; a card's
+serial id is reduced to a token, command lines keep file names without their
+directories, and other users' processes are counted, not listed.

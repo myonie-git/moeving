@@ -17,7 +17,7 @@ CASES = DATA.parent / "pcie_rtx3090" / "phase_cases_w4_20260729.json"
 
 
 def test_help_of_every_subcommand(capsys):
-    for argv in (["--help"], ["compute", "--help"], ["fabric", "--help"], ["fabric", "nvlink", "--help"], ["fabric", "pcie", "--help"], ["topology", "--help"], ["topology", "graph", "--help"]):
+    for argv in (["--help"], ["nvlink-box", "--help"], ["compute", "--help"], ["fabric", "--help"], ["fabric", "nvlink", "--help"], ["fabric", "pcie", "--help"], ["topology", "--help"], ["topology", "graph", "--help"]):
         with pytest.raises(SystemExit) as info:
             main(argv)
         assert info.value.code == 0, argv

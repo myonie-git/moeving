@@ -2,6 +2,8 @@
 
 Sub-commands (each prints ``--help``):
 
+* ``nvlink-box``         one-command calibration of a whole NVLink / NVSwitch
+                         machine (compute + fabric) -> ``<out>/<name>.json``
 * ``compute``            one-command compute calibration of the local GPU
                          (settle probe, five benches, gates, fit, export, dense
                          validation) -> ``<out>/<card>.json``
@@ -32,16 +34,16 @@ from moeving.calib.platform_json import write_platform_spec
 
 
 # ------------------------------------------------------------------ compute
-def _cmd_compute(args: argparse.Namespace) -> int:
-    from moeving.calib.compute.campaign import Campaign, CampaignConfig, CampaignError
+def _campaign_config(args: argparse.Namespace, out: Path):
+    from moeving.calib.compute.campaign import CampaignConfig
     from moeving.calib.compute.gates import GateThresholds
     from moeving.calib.compute.shapes import DEFAULT_SHAPES, parse_shape
     from moeving.calib.compute.validate_dense import DenseGate
 
     shapes = list(DEFAULT_SHAPES) + [parse_shape(spec) for spec in args.shape_spec]
     thresholds = GateThresholds(dense=DenseGate(median_pct=args.dense_median_pct, p90_pct=args.dense_p90_pct))
-    config = CampaignConfig(
-        out=Path(args.out),
+    return CampaignConfig(
+        out=out,
         card=args.card,
         tag=args.tag,
         shapes=tuple(shapes),
@@ -61,8 +63,14 @@ def _cmd_compute(args: argparse.Namespace) -> int:
         thresholds=thresholds,
         venue=args.venue,
     )
-    campaign = Campaign(config)
+
+
+def _cmd_compute(args: argparse.Namespace) -> int:
+    from moeving.calib.compute.campaign import Campaign, CampaignError
+
+    config = _campaign_config(args, Path(args.out))
     try:
+        campaign = Campaign(config)
         profile = campaign.run()
     except CampaignError as exc:
         print(f"calibration stopped: {exc}", file=sys.stderr)
@@ -70,6 +78,49 @@ def _cmd_compute(args: argparse.Namespace) -> int:
         return 2
     print(f"card profile: {profile}")
     print(f"report: {config.out / 'report.md'}")
+    return 0
+
+
+def _int_list(text: str) -> tuple[int, ...]:
+    return tuple(int(item) for item in text.split(",") if item.strip())
+
+
+def _cmd_nvlink_box(args: argparse.Namespace) -> int:
+    from moeving.calib.box import STAGES, BoxCalibration, BoxConfig, BoxError
+
+    out = Path(args.out)
+    try:
+        config = BoxConfig(
+            out=out,
+            card=args.card,
+            compute=_campaign_config(args, out / "compute"),
+            name=args.name,
+            world=args.world,
+            fabric_runs=args.fabric_runs,
+            fabric_rows=_int_list(args.fabric_rows),
+            holdout_rows=_int_list(args.holdout_rows),
+            core_profile=args.core_profile,
+            smoke=not args.no_smoke,
+            allow_shared_gpu=args.allow_shared_gpu,
+            description=args.description,
+            stages=tuple(s for s in args.only.split(",") if s) if args.only else STAGES,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    box = BoxCalibration(config)
+    try:
+        platform = box.run()
+    except BoxError as exc:
+        print(f"calibration stopped: {exc}", file=sys.stderr)
+        print(f"report: {out / 'BOX_REPORT.md'} (run the same command again to resume)", file=sys.stderr)
+        return 2
+    print(f"report: {out / 'BOX_REPORT.md'}")
+    if platform is not None:
+        print(f"platform: {platform}")
+    if box.state.get("status") != "done":
+        pending = [s for s in STAGES if box.state["stages"][s].get("status") not in ("done", "skipped")]
+        print(f"stages still pending: {', '.join(pending)}")
     return 0
 
 
@@ -223,28 +274,51 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="moeving-calibrate", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    def compute_options(c: argparse.ArgumentParser) -> None:
+        c.add_argument("--tag", help="data tag of the result files (default: card id)")
+        c.add_argument("--python", default=sys.executable, help="interpreter with vLLM 0.18 + torch (runs the GPU programs)")
+        c.add_argument("--device", type=int, default=0, help="card the compute campaign measures (index among the visible cards)")
+        c.add_argument("--experiments", default="main,ratio,k64,tk6,tk6ratio,tk6k64,dense,recheck")
+        c.add_argument("--shape-spec", action="append", default=[], help="extra shape name:hidden:inter:experts:topk")
+        c.add_argument("--main-shapes", help="comma list of shapes for main/k64 (default: the five top-k-8 shapes)")
+        c.add_argument("--tk6-shapes", help="comma list of shapes for tk6/tk6k64 (default: the two top-k-6 shapes; empty to skip)")
+        c.add_argument("--dense-shape", default="qwen235b")
+        c.add_argument("--dense-ks", default="8,32")
+        c.add_argument("--max-a", type=int, default=131072)
+        c.add_argument("--soak-seconds", type=float, help="skip the settle probe and soak this long")
+        c.add_argument("--settle-seconds", type=float, default=300.0)
+        c.add_argument("--heat-every", type=int, default=4)
+        c.add_argument("--heat-iters", type=int, default=4)
+        c.add_argument("--dense-median-pct", type=float, default=5.0)
+        c.add_argument("--dense-p90-pct", type=float, default=12.0)
+        c.add_argument("--allow-shared-gpu", action="store_true")
+        c.add_argument("--venue", help="free-text venue note recorded in the profile")
+
     c = sub.add_parser("compute", help="calibrate the local GPU's fused-MoE compute model")
     c.add_argument("--out", required=True, help="campaign directory (resumable)")
     c.add_argument("--card", help="card id (default: derived from the GPU name)")
-    c.add_argument("--tag", help="data tag of the result files (default: card id)")
-    c.add_argument("--python", default=sys.executable, help="interpreter with vLLM 0.18 + torch (runs the benches)")
-    c.add_argument("--device", type=int, default=0)
-    c.add_argument("--experiments", default="main,ratio,k64,tk6,tk6ratio,tk6k64,dense,recheck")
-    c.add_argument("--shape-spec", action="append", default=[], help="extra shape name:hidden:inter:experts:topk")
-    c.add_argument("--main-shapes", help="comma list of shapes for main/k64 (default: the five top-k-8 shapes)")
-    c.add_argument("--tk6-shapes", help="comma list of shapes for tk6/tk6k64 (default: the two top-k-6 shapes; empty to skip)")
-    c.add_argument("--dense-shape", default="qwen235b")
-    c.add_argument("--dense-ks", default="8,32")
-    c.add_argument("--max-a", type=int, default=131072)
-    c.add_argument("--soak-seconds", type=float, help="skip the settle probe and soak this long")
-    c.add_argument("--settle-seconds", type=float, default=300.0)
-    c.add_argument("--heat-every", type=int, default=4)
-    c.add_argument("--heat-iters", type=int, default=4)
-    c.add_argument("--dense-median-pct", type=float, default=5.0)
-    c.add_argument("--dense-p90-pct", type=float, default=12.0)
-    c.add_argument("--allow-shared-gpu", action="store_true")
-    c.add_argument("--venue", help="free-text venue note recorded in the profile")
+    compute_options(c)
     c.set_defaults(func=_cmd_compute)
+
+    b = sub.add_parser(
+        "nvlink-box",
+        help="calibrate a whole NVLink / NVSwitch machine: compute + fabric -> platform JSON",
+        description="receipt, smoke, fabric captures on every card, the compute campaign of one card, a fabric recheck, "
+        "the platform JSON, a load check and an archive; resumable (run the same command again).",
+    )
+    b.add_argument("--out", required=True, help="output directory (resumable); the platform JSON is <out>/<name>.json")
+    b.add_argument("--card", required=True, help="card id of the profile, e.g. h200")
+    b.add_argument("--name", help="platform name (default: <card>_nvlink_<world>x)")
+    b.add_argument("--world", type=int, help="rank count (default: every visible card)")
+    b.add_argument("--fabric-runs", type=int, default=3, help="independent captures the endpoint fit pools")
+    b.add_argument("--fabric-rows", default="2,8,64,512", help="rows per edge of the fitted captures")
+    b.add_argument("--holdout-rows", default="1024,2048,4096", help="rows per edge of the capture the fit never sees (empty to skip)")
+    b.add_argument("--core-profile", default="qwen235b", help="model whose fused kernel is timed on every rank during the captures (empty to skip)")
+    b.add_argument("--no-smoke", action="store_true", help="skip the two-minute smoke stage")
+    b.add_argument("--only", help="comma list of stages to run now (receipt,smoke,fabric,compute,recheck,platform,check,archive)")
+    b.add_argument("--description", help="description written into the platform JSON")
+    compute_options(b)
+    b.set_defaults(func=_cmd_nvlink_box)
 
     v = sub.add_parser("validate", help="dense out-of-sample gate of a card profile")
     v.add_argument("--card", required=True)

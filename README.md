@@ -90,6 +90,7 @@ paper's claims to the package.
 ## Calibrate a new platform
 
 ```
+moeving-calibrate nvlink-box --out runs/h200box --card h200 --name h200_hgx_8x             # a whole NVLink machine -> platform JSON
 moeving-calibrate compute --out runs/h200 --python /opt/moe-compare/env-vllm/bin/python   # a new GPU -> card profile
 moeving-calibrate fabric nvlink ...   |   fabric pcie ...                                   # a new machine -> platform JSON
 moeving-calibrate topology graph ... / fit ... / platform ...                              # a new interconnect topology
