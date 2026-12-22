@@ -9,9 +9,9 @@ included.
 
 | paper | package | needs | doc |
 |---|---|---|---|
-| §3 latency model of the MoE decode step (compute, dispatch/combine on NVLink, PCIe/NUMA and 2-D mesh) | `moeving.evaluator` | CPU (`numba` optional) | `docs/evaluator.md` |
-| §4 placement search (warm start, incremental pricing, replicas, floor) | `moeving.optimizer` | CPU, many cores help | `docs/optimizer.md` |
-| §3 calibration of a new GPU / machine / topology | `moeving.calib` (`moeving-calibrate`) | the GPU or machine being calibrated; Nsight for the PCIe phase | `docs/calib.md` |
+| §4.2 latency model of the MoE decode step (compute, dispatch/combine on NVLink, PCIe/NUMA and 2-D mesh) | `moeving.evaluator` | CPU (`numba` optional) | `docs/evaluator.md` |
+| §4.3 placement search (warm start, incremental pricing, replicas, floor) | `moeving.optimizer` | CPU, many cores help | `docs/optimizer.md` |
+| §4.2 calibration of a new GPU / machine / topology | `moeving.calib` (`moeving-calibrate`) | the GPU or machine being calibrated; Nsight for the PCIe phase | `docs/calib.md` |
 | §5 serving runtime: drift-triggered refresh, certificate, layer-atomic switch; day replay | `moeving.runtime`, `experiments/e2e` | CPU | `docs/runtime.md` |
 | §5 vLLM integration: placement install, replay runners, trace capture, online loop | `moeving.vllm_ext`, `vllm_ext/` | GPUs with vLLM 0.18.0 | `docs/vllm_ext.md` |
 | §6 workloads | `moeving.data`, corpora on the Hub | disk (24 GB / 64 GB per corpus) | `docs/data.md` |
@@ -37,7 +37,7 @@ recorded predictions).
 
 ## Reproducing the mechanisms without GPUs
 
-* **Placement quality (§4):** `python -c "from moeving.optimizer import optimize; ..."` on any
+* **Placement quality (§4.3):** `python -c "from moeving.optimizer import optimize; ..."` on any
   corpus window (see `docs/optimizer.md`); every packaged platform ships its
   calibrated profiles.
 * **Runtime behaviour (§5, §6):** `experiments/e2e/run_e2e.py` replays a
@@ -49,7 +49,7 @@ recorded predictions).
 
 ## Reproducing the hardware side
 
-* **Calibration (§3):** `moeving-calibrate compute` on the target GPU
+* **Calibration (§4.2):** `moeving-calibrate compute` on the target GPU
   produces the card profile the evaluator consumes; `fabric` and `topology`
   produce the platform JSON.  On an NVLink / NVSwitch machine
   `moeving-calibrate nvlink-box` runs both and writes the platform JSON in one
