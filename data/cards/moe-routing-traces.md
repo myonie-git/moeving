@@ -16,7 +16,7 @@ size_categories:
 
 Per-token expert routing of real LLM requests served through an MoE model,
 recorded for the study of expert placement in MoE serving (the MoEving
-artifact: <REPO_URL>).  No prompt or generated text is included.
+artifact: https://github.com/myonie-git/moeving).  No prompt or generated text is included.
 
 ## Corpora
 

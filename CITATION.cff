@@ -1,0 +1,49 @@
+cff-version: 1.2.0
+message: If you use MoEving, please cite the paper below.
+title: MoEving
+type: software
+license: Apache-2.0
+repository-code: https://github.com/myonie-git/moeving
+authors:
+  - family-names: Xing
+    given-names: Yicheng
+    affiliation: Tsinghua University
+  - family-names: Wang
+    given-names: Xiayi
+    affiliation: Peking University
+  - family-names: Feng
+    given-names: Dahu
+    affiliation: Tsinghua University
+  - family-names: Zhang
+    given-names: Jianan
+    affiliation: Peking University
+  - family-names: Zhao
+    given-names: Yuping
+    affiliation: Peking University
+  - family-names: Zhao
+    given-names: Rong
+    affiliation: Tsinghua University
+preferred-citation:
+  type: generic
+  title: "Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving"
+  year: 2026
+  url: https://github.com/myonie-git/moeving
+  authors:
+    - family-names: Xing
+      given-names: Yicheng
+      affiliation: Tsinghua University
+    - family-names: Wang
+      given-names: Xiayi
+      affiliation: Peking University
+    - family-names: Feng
+      given-names: Dahu
+      affiliation: Tsinghua University
+    - family-names: Zhang
+      given-names: Jianan
+      affiliation: Peking University
+    - family-names: Zhao
+      given-names: Yuping
+      affiliation: Peking University
+    - family-names: Zhao
+      given-names: Rong
+      affiliation: Tsinghua University

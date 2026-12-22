@@ -11,6 +11,10 @@
 
 Chasing the drifting optimum of expert placement in MoE serving.
 
+Yicheng Xing<sup>1</sup>, Xiayi Wang<sup>2</sup>, Dahu Feng<sup>1</sup>,
+Jianan Zhang<sup>2</sup>, Yuping Zhao<sup>2</sup>, Rong Zhao<sup>1</sup><br>
+<sup>1</sup> Tsinghua University, <sup>2</sup> Peking University
+
 MoEving is the artifact of the paper *Beyond Token Balance: Chasing the
 Drifting Optimum of Expert Placement in MoE Serving*.  It is being assembled
 component by component:
@@ -98,6 +102,17 @@ moeving-calibrate topology graph ... / fit ... / platform ...                   
 
 One command per case, gates instead of hand review, provenance in every
 output; see `docs/calib.md`.
+
+## Citation
+
+```bibtex
+@misc{xing2026beyond,
+  title  = {Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving},
+  author = {Xing, Yicheng and Wang, Xiayi and Feng, Dahu and Zhang, Jianan and Zhao, Yuping and Zhao, Rong},
+  year   = {2026},
+  url    = {https://github.com/myonie-git/moeving}
+}
+```
 
 ## License
 

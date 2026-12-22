@@ -19,7 +19,7 @@ included.
 ## Setting up
 
 ```
-git clone <REPO_URL> && cd moeving
+git clone https://github.com/myonie-git/moeving && cd moeving
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[fast,dev]"          # + [data] for the corpora, [vllm] for the GPU side
 pytest -q                             # ~4 minutes; GPU-side tests skip without torch / vLLM
