@@ -27,7 +27,11 @@ preferred-citation:
   type: generic
   title: "Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving"
   year: 2026
-  url: https://github.com/myonie-git/moeving
+  url: https://arxiv.org/abs/2612.37069
+  identifiers:
+    - type: other
+      value: arXiv:2612.37069
+      description: arXiv preprint
   authors:
     - family-names: Xing
       given-names: Yicheng

@@ -7,8 +7,8 @@
 
 [![CI](https://github.com/myonie-git/moeving/actions/workflows/ci.yml/badge.svg)](https://github.com/myonie-git/moeving/actions/workflows/ci.yml)
 
-Code for the paper *Beyond Token Balance: Chasing the Drifting Optimum of
-Expert Placement in MoE Serving*.
+Code for the paper [Beyond Token Balance: Chasing the Drifting Optimum of
+Expert Placement in MoE Serving](https://arxiv.org/abs/2612.37069).
 
 Yicheng Xing<sup>1</sup>, Xiayi Wang<sup>2</sup>, Dahu Feng<sup>1</sup>,
 Jianan Zhang<sup>2</sup>, Yuping Zhao<sup>2</sup>, Rong Zhao<sup>1</sup><br>
@@ -73,10 +73,13 @@ python -m moeving.vllm_ext.online --model-dir <model> --platform a100_sxm_8x --m
 
 ```bibtex
 @misc{xing2026beyond,
-  title  = {Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving},
-  author = {Xing, Yicheng and Wang, Xiayi and Feng, Dahu and Zhang, Jianan and Zhao, Yuping and Zhao, Rong},
-  year   = {2026},
-  url    = {https://github.com/myonie-git/moeving}
+  title         = {Beyond Token Balance: Chasing the Drifting Optimum of Expert Placement in MoE Serving},
+  author        = {Xing, Yicheng and Wang, Xiayi and Feng, Dahu and Zhang, Jianan and Zhao, Yuping and Zhao, Rong},
+  year          = {2026},
+  eprint        = {2612.37069},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DC},
+  url           = {https://arxiv.org/abs/2612.37069}
 }
 ```
 

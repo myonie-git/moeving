@@ -29,6 +29,7 @@ data = ["huggingface_hub>=0.20"]
 
 [project.urls]
 Repository = "https://github.com/myonie-git/moeving"
+Paper = "https://arxiv.org/abs/2612.37069"
 
 [project.scripts]
 moeving-calibrate = "moeving.calib.cli:main"
